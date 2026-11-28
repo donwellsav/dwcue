@@ -14,7 +14,6 @@ The audit used the [current playback research](live-event-playback-research.md),
 
 ## Evidence and priority
 
-- **Headless native:** actual current native regression objects, built with `LIVEPLAY_TEST_NO_DEVICE_ROUTING`, with the engine not started. Manual buffers and transport/control state are examined; no PA, physical interface or network equipment is used.
 - **In memory:** current TypeScript/JavaScript functions execute with Vue and modeled dependencies. This establishes dispatch/control behavior, not actual hardware or live-server consequences.
 - **Filesystem:** the actual backup implementation runs with an inert project-path provider/logger and disposable files.
 - **Source confirmed:** the caller and callee establish the defect; its proposed runtime regression has not yet been run.
@@ -193,18 +192,3 @@ Updater installation is explicit and cleanup is guarded; no automatic-update sho
 These are carried forward from [the research report](live-event-playback-research.md), not counted as new APP findings: synchronous filesystem work can stall a control worker; an unfinished delivery can pass copy/readiness checks; FFmpeg video recognition does not establish browser decode; capture freshness does not establish picture progress; renderer failure destroys audience coverage; and upcoming-video preparation needs measurement before choosing additional decoders. The shared audio decoder's finite read-ahead remains a storage-failure boundary.
 
 The app's existing local-copy/upload/readiness checks should be retained. No blanket conversion, automatic gain change, full-show RAM cache, always-on second decoder or broad refactor is recommended by this audit.
-
-## Runnable evidence and next checks
-
-[Evidence directory](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/observations.json) contains logs, exact source/native-object hashes, and standalone checks. Thirteen isolated cases cover nine APP findings: five native cases, six in-memory client/lifecycle cases, and two backup cases. Seven other APP findings remain source-confirmed. These are exposure checks: **they pass when the described current defect is observed**, not when it is fixed.
-
-- [Client/MIDI/project/close check](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/client-control-check.cjs): `node /Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/client-control-check.cjs`.
-- [Native check runner](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/run-native-playback-check.py) and [entrypoint](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/native-playback-check.cpp): run the Python file against the already-built current headless test objects. The runner compiles only a disposable entrypoint; it does not rebuild or change the app.
-- [Backup check](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/backup-retention-check.py): run the Python file. It compiles the real backup implementation with inert project/logger interfaces and requires a non-root process for its unreadable-source fixture.
-- [Client log](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/client-results.log), [native log](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/native-results.log), [backup log](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/backup-results.log), [provenance](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/app-wide-audit/provenance.json).
-
-For fixes, keep one narrow desired-behavior regression at each shared boundary and run the existing affected client/native checks. Start with the common, directly exercised paths: APP-01/02/03/04/05, then the used show features and recovery paths. Test the normal workflow as well as each refusal/cancellation case. Revalidate before calling a corrected source tree ready to package.
-
-The full release/build/hardware gates were not rerun for documentation-only output. No changes were packaged, installed or published.
-
-Not checked: actual customer media/hardware, acoustic or physical LTC output, Windows/Linux execution, long-show soak, real storage failure frequency, GPU failures or physical A/V synchronization. This is a code audit with bounded proofs, not hardware show acceptance.

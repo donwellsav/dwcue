@@ -3,8 +3,11 @@
     <fieldset class="test-card-fieldset" :disabled="disabled">
       <legend>{{ t('testCard.cardType') }}</legend>
       <div class="test-card-grid test-card-grid--two test-card-preset-row">
-        <InlineChoicePicker class="test-card-preset" :label="t('testCard.preset')" :value="selectedPresetId"
+        <div class="builtin-preset-choice"><InlineChoicePicker class="test-card-preset" :label="t('testCard.preset')" :value="selectedPresetId"
           :options="presetOptions" :disabled="disabled" @change="onPresetChange" />
+          <Btn v-if="!visualOnly" type="button" text="" icon="arrow_back" title="Move this card earlier in the list" aria-label="Move this card earlier in the list" :disabled="disabled || presetOrder.indexOf(selectedPresetId) === 0" @click="stepPreset(selectedPresetId, -1)" />
+          <Btn v-if="!visualOnly" type="button" text="" icon="arrow_forward" title="Move this card later in the list" aria-label="Move this card later in the list" :disabled="disabled || presetOrder.indexOf(selectedPresetId) === presetOrder.length - 1" @click="stepPreset(selectedPresetId, 1)" />
+        </div>
         <label class="test-card-control test-card-name">
           <span>{{ t('testCard.name') }}</span>
           <input :value="config.name" type="text" maxlength="120" @input="updateName">
@@ -80,7 +83,7 @@
         <label v-for="level in visibleBarLevels" :key="level">
           <input
             type="radio"
-            name="test-card-bars-level"
+            :name="barsLevelGroup"
             :value="level"
             :checked="config.bars.level === level"
             @change="updateBars({ level })"
@@ -198,7 +201,7 @@
     <fieldset class="test-card-fieldset" :disabled="disabled">
       <legend>{{ t('testCard.cardLayout') }}</legend>
       <div class="test-card-checks">
-        <CheckControl :label="t('testCard.fixedCardSize')" :checked="config.windowed" @change="setWindowed" />
+        <CheckControl v-if="!visualOnly" :label="t('testCard.fixedCardSize')" :checked="config.windowed" @change="setWindowed" />
         <CheckControl
           :label="t('testCard.fillCanvas')"
           :checked="config.fullsize"
@@ -231,7 +234,7 @@
           <label v-for="rotation in ROTATIONS" :key="rotation">
             <input
               type="radio"
-              name="test-card-rotation"
+              :name="rotationGroup"
               :value="rotation"
               :checked="config.notFilledCard.rotate === rotation"
               @change="updateNotFilled({ rotate: rotation })"
@@ -280,7 +283,9 @@ import {
   TEST_CARD_PRESETS,
   createTestCardConfig,
 } from '../../electron/test-card-config.mjs';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, useId } from 'vue';
+const rotationGroup = `card-rotation-${useId()}`;
+const barsLevelGroup = `card-bars-level-${useId()}`;
 
 const CheckControl = defineComponent({
   name: 'TestCardCheckControl',
@@ -337,6 +342,7 @@ const NumberControl = defineComponent({
 const props = withDefaults(defineProps<{
   config: TestCardConfig;
   disabled?: boolean;
+  visualOnly?: boolean;
 }>(), {
   disabled: false,
 });
@@ -382,9 +388,8 @@ const DEGHOST_SPEEDS = [
   { value: 11, labelKey: 'testCard.maximum' },
 ] as const;
 
-const presetOptions = computed(() => TEST_CARD_PRESETS.map(preset => ({
-  value: preset.id, label: t(`testCard.presets.${preset.id}`),
-})));
+const { ordered: presetOrder, step: stepPreset } = useCardOrder('video-card-built-in-order', computed(() => TEST_CARD_PRESETS.map(preset => preset.id)));
+const presetOptions = computed(() => presetOrder.value.filter(id => !props.visualOnly || id !== 'audio-sync').map(id => ({ value: id, label: t(`testCard.presets.${id}`) })));
 const selectedPresetId = computed(() => {
   const match = TEST_CARD_PRESETS.find((preset) => preset.cardType === props.config.cardType
     && (preset.cardType !== 'bars' || preset.barsType === props.config.bars.type));
@@ -580,6 +585,9 @@ async function pickImage(files: FileList | undefined, target: ImageTarget): Prom
 
 
 <style>
+.builtin-preset-choice { display: flex; align-items: center; gap: var(--spacing-xs); min-width: 0; }
+.builtin-preset-choice > .test-card-preset { flex: 1; min-width: 0; }
+.builtin-preset-choice > .btn { flex: none; }
 .test-card-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

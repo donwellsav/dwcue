@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Local single-architecture macOS build. FFmpeg recognizes ./src/configure and
+# uses SRC_PATH=src instead of an absolute source path containing whitespace.
+set -euo pipefail
+cd "@BUILD_DIR@"
+ln -s "@SOURCE_PATH@" src
+mkdir -p tmp
+export TMPDIR=tmp TMP=tmp TEMP=tmp
+export CFLAGS='@cflags.rsp'
+export ASFLAGS='@cflags.rsp'
+export LDFLAGS='@ldflags.rsp'
+options=( @CONFIGURE_OPTIONS@ )
+installed='@CURRENT_INSTALLED_DIR@'
+relative='@DWCUE_FFMPEG_DEPENDENCY_PREFIX@'
+for i in "${!options[@]}"; do
+    options[$i]="${options[$i]//"$installed"/"$relative"}"
+done
+if [[ '@BUILD_ARCH@' == 'arm64' ]]; then
+    assembly=(--enable-asm --disable-x86asm)
+else
+    assembly=(--enable-asm --enable-x86asm)
+fi
+sh ./src/configure '--prefix=@DWCUE_FFMPEG_INSTALL_PREFIX@' "${options[@]}" \
+    --arch='@BUILD_ARCH@' "${assembly[@]}" \
+    --extra-cflags=-arch --extra-cflags='@OSX_ARCHS@' \
+    --extra-ldflags=-arch --extra-ldflags='@OSX_ARCHS@'
+make -j@VCPKG_CONCURRENCY@ V=1
+make install

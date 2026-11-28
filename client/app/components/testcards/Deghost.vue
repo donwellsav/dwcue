@@ -1,32 +1,41 @@
 <template>
   <div id="Deghost" :style="deghostStyle">
     <InfoCircle :config="config" :info="info" class="info" />
-    <div :id="particleTargetId" class="particles" />
+    <div ref="particleTarget" :id="particleTargetId" class="particles" />
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import InfoCircle from './InfoCircle.vue'
 
 const props = defineProps({
   config: Object,
-  info: Object
+  info: Object,
+  passive: { type: Boolean, default: false },
+  ownerDocument: { type: Object, default: null },
+  canvasWidth: Number,
+  canvasHeight: Number
 })
 
+const particleTarget = ref(null)
+let particleWindow
+let particlesScriptWindow
 let particlesScriptPromise
 
-function loadParticlesScript() {
-  if (window.particlesJS) return Promise.resolve()
-  if (particlesScriptPromise) return particlesScriptPromise
+function loadParticlesScript(view) {
+  if (view.particlesJS) return Promise.resolve()
+  if (particlesScriptPromise && particlesScriptWindow === view) return particlesScriptPromise
+  particlesScriptWindow = view
 
   particlesScriptPromise = new Promise((resolve, reject) => {
-    const source = new URL('./assets/testcards/particles.js', document.baseURI).href
-    const existing = document.querySelector(`script[src="${source}"]`)
-    const script = existing ?? document.createElement('script')
+    const page = view.document
+    const source = new URL('./assets/testcards/particles.js', page.baseURI).href
+    const existing = page.querySelector(`script[src="${source}"]`)
+    const script = existing ?? page.createElement('script')
 
     const handleLoad = () => {
-      if (window.particlesJS) resolve()
+      if (view.particlesJS) resolve()
       else reject(new Error('particles.js loaded without registering particlesJS'))
     }
     const handleError = () => reject(new Error('Unable to load particles.js'))
@@ -37,7 +46,7 @@ function loadParticlesScript() {
     if (!existing) {
       script.src = source
       script.async = true
-      document.head.appendChild(script)
+      page.head.appendChild(script)
     }
   })
 
@@ -95,7 +104,7 @@ const particlesConfig = computed(() => ({
       width: 2
     },
     move: {
-      enable: true,
+      enable: !props.passive,
       speed: props.config.deghost.speed,
       direction: 'none',
       random: true,
@@ -124,8 +133,8 @@ let mounted = false
 let renderGeneration = 0
 
 function findParticleEntryIndex() {
-  if (!Array.isArray(window.pJSDom)) return -1
-  return window.pJSDom.findIndex((entry) => (
+  if (!Array.isArray(particleWindow?.pJSDom)) return -1
+  return particleWindow.pJSDom.findIndex((entry) => (
     entry?.pJS?.canvas?.el?.parentElement?.id === particleTargetId
   ))
 }
@@ -134,9 +143,9 @@ function destroyParticles() {
   const index = findParticleEntryIndex()
   if (index < 0) return
 
-  const entry = window.pJSDom[index]
+  const entry = particleWindow.pJSDom[index]
   entry.pJS.fn.vendors.destroypJS()
-  window.pJSDom.splice(index, 1)
+  particleWindow.pJSDom.splice(index, 1)
 }
 
 async function renderParticles() {
@@ -145,10 +154,13 @@ async function renderParticles() {
   destroyParticles()
 
   try {
-    await loadParticlesScript()
     await nextTick()
-    if (!mounted || generation !== renderGeneration) return
-    window.particlesJS(particleTargetId, particlesConfig.value)
+    const view = particleTarget.value?.ownerDocument.defaultView
+    if (!view || !mounted || generation !== renderGeneration) return
+    await loadParticlesScript(view)
+    if (!mounted || generation !== renderGeneration || particleTarget.value?.ownerDocument.defaultView !== view) return
+    particleWindow = view
+    view.particlesJS(particleTargetId, particlesConfig.value)
   } catch (error) {
     console.error('Unable to initialize Deghost particles', error)
   }
@@ -157,7 +169,8 @@ async function renderParticles() {
 watch(
   () => [
     props.config.deghost.density,
-    props.config.deghost.speed
+    props.config.deghost.speed,
+    props.passive, props.ownerDocument, props.canvasWidth, props.canvasHeight
   ],
   renderParticles
 )

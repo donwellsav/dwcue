@@ -12,7 +12,7 @@
           orient="vertical"
           class="volume-slider-vertical"
           :min="-60"
-          :max="10"
+          :max="12"
           step="0.1"
           :value="volumeDB"
           :aria-label="t('properties.volume')"
@@ -21,7 +21,7 @@
           :style="{ '--volume-handle-color': trackColor }"
         />
         <div class="volume-markers">
-          <span>+10</span>
+          <span>+12</span>
           <span>0</span>
           <span>-12</span>
           <span>-24</span>
@@ -34,6 +34,15 @@
 
     <!-- Waveform Display -->
     <div class="waveform-section">
+      <div class="waveform-heading">
+        <strong>{{ t('properties.waveform') }}</strong>
+      </div>
+      <div v-if="!multiSelect" class="waveform-legend" :style="{ '--waveform-peak': trackColor }">
+        <span><i class="peak-key" aria-hidden="true"></i>{{ t('waveform.peak') }}</span>
+        <span><i class="rms-key" aria-hidden="true"></i>{{ rmsAvailable.every(Boolean) && rmsAvailable.length ? t('waveform.rms') : t('waveform.rmsUnavailable') }}</span>
+        <span><i class="source-key" aria-hidden="true"></i>{{ t('waveform.sourceOutline') }}</span>
+        <span>{{ t('waveform.cueGain') }} {{ volumeDB.toFixed(1) }} dB</span>
+      </div>
       <!-- Waveform Tools -->
       <div class="waveform-controls">
         <Teleport v-if="!multiSelect" defer to="#properties-transport-host">
@@ -142,6 +151,9 @@
         </div>
       </div>
 
+      <div v-if="!multiSelect" class="waveform-marker-list">
+        <span v-for="marker in waveformMarkers" :key="marker.key">{{ marker.label }} <b>{{ formatTimeDetailed(marker.time) }}</b></span>
+      </div>
       <!-- Waveform Canvas Container. Kept mounted in ALL modes so the
            ResizeObserver target is stable; only its contents swap between the
            single-item canvas and the multi-selection message. -->
@@ -149,6 +161,8 @@
         class="waveform-container"
         ref="waveformContainer"
         @wheel.prevent="handleWheel"
+        @pointermove="inspectWaveform"
+        @pointerleave="inspectionPoint = null"
       >
         <!-- Multi-selection: the single-item canvas can't represent many items. -->
         <div v-if="multiSelect" class="waveform-multi-message">
@@ -294,9 +308,22 @@
           <span class="zoom-level-text">{{ zoomLabel }}</span>
         </div>
       </div>
+      <div v-if="!multiSelect" class="waveform-inspection">
+        {{ inspectionText || t('waveform.inspectHint') }}
+      </div>
+      <details v-if="!multiSelect" class="waveform-analysis">
+        <summary>{{ t('waveform.fileAnalysis') }}</summary>
+        <div>{{ t('waveform.integrated') }}: {{ analysisValue(displayedWaveform?.integrated_lufs, 'LUFS') }} · {{ t('waveform.truePeak') }}: {{ analysisValue(displayedWaveform?.true_peak_dbtp, 'dBTP') }}</div>
+        <div>{{ t('waveform.analysisScope') }}</div>
+        <div>{{ t('waveform.detail') }}: {{ waveformData?.length?.toLocaleString() ?? '—' }} {{ t('waveform.buckets') }}</div>
+      </details>
     </div>
 
-    <!-- Time Display (moved to right side) -->
+    <!-- Precision editing supports the waveform rather than taking its width.
+         Multi-selection opens the controls because there is no single waveform. -->
+    <details class="waveform-precision" :open="multiSelect">
+      <summary>{{ t('properties.cueTiming') }} · {{ t('properties.fadeSettings') }} · {{ t('properties.transitions') }}</summary>
+      <div class="waveform-precision-grid">
     <section class="time-display-section">
       <h4>{{ t('properties.cueTiming') }}</h4>
       <div class="time-field">
@@ -480,6 +507,8 @@
         <span>{{ t('properties.startNextFadeOut') }}</span>
       </label>
     </section>
+      </div>
+    </details>
 
   </div>
 </template>
@@ -669,6 +698,57 @@ const waveformLanes = computed<WaveformLane[]>(() => {
   return wf.peaks && wf.peaks.length > 0 ? [{ peaks: wf.peaks, rms: wf.rms }] : [];
 });
 
+// An absent/incomplete RMS trace is not a measurement: never substitute peaks.
+const rmsAvailable = computed(() => waveformLanes.value.map(lane =>
+  !!lane.rms && lane.rms.length === lane.peaks.length &&
+  lane.rms.every(value => Number.isFinite(value) && value >= 0),
+));
+const channelLabel = (index: number) => {
+  const count = waveformLanes.value.length;
+  if (count === 2) return index === 0 ? 'L' : 'R';
+  return count === 1 ? t('waveform.monoCombined') : `${t('waveform.channel')} ${index + 1}`;
+};
+const analysisValue = (value: number | null | undefined, unit: string) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? `${value.toFixed(1)} ${unit}` : t('waveform.unavailable');
+const inspectionPoint = ref<{ fraction: number; lane: number } | null>(null);
+const inspectWaveform = (event: PointerEvent) => {
+  const rect = waveformContainer.value?.getBoundingClientRect();
+  if (!rect || rect.width <= 0 || rect.height <= 24 || props.multiSelect) return;
+  inspectionPoint.value = {
+    fraction: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+    lane: Math.min(waveformLanes.value.length - 1, Math.max(0,
+      Math.floor((event.clientY - rect.top - 24) / (rect.height - 24) * waveformLanes.value.length))),
+  };
+};
+const inspectionText = computed(() => {
+  const point = inspectionPoint.value;
+  const lane = point && waveformLanes.value[point.lane];
+  if (!point || !lane || duration.value <= 0) return '';
+  const time = visibleStart.value + point.fraction * visibleDuration.value;
+  const index = Math.min(lane.peaks.length - 1, Math.max(0, Math.floor(time / duration.value * lane.peaks.length)));
+  const db = (value: number | undefined) => value === 0 ? '−∞ dBFS'
+    : value !== undefined && Number.isFinite(value) && value > 0
+      ? `${(20 * Math.log10(value)).toFixed(1)} dBFS` : t('waveform.unavailable');
+  return `${channelLabel(point.lane)} · ${formatTimeDetailed(time)} · ${t('waveform.sourceBucket')} · ${t('waveform.peak')} ${db(lane.peaks[index])} · ${t('waveform.rms')} ${rmsAvailable.value[point.lane] ? db(lane.rms?.[index]) : t('waveform.unavailable')}`;
+});
+
+const waveformMarkers = computed(() => {
+  const markers = [
+    { key: 'in', label: t('waveform.in'), time: inPoint.value },
+    { key: 'out', label: t('waveform.out'), time: outPoint.value },
+  ];
+  const add = (key: string, time: number) => {
+    if (Number.isFinite(time) && time >= inPoint.value && time <= outPoint.value)
+      markers.push({ key, label: t(`waveform.${key}`), time });
+  };
+  if ((props.audioItem.playFade ?? 0) > 0) add('fadeIn', inPoint.value + props.audioItem.playFade!);
+  if ((props.audioItem.stopFade ?? 0) > 0) add('fadeOut', outPoint.value - props.audioItem.stopFade!);
+  if ((props.audioItem.crossFade ?? 0) > 0) add('crossFade', outPoint.value - props.audioItem.crossFade!);
+  if (props.audioItem.startNextEnabled) add('next', startNextTime.value);
+  return markers.sort((a, b) => a.time - b.time);
+});
+
 // ---- Self-healing waveform regeneration -------------------------------------
 // Occasionally an item ends up with no waveform (e.g. a server re-sync that
 // stripped peaks before the client cache had seen them). Rather than make the
@@ -692,7 +772,7 @@ const resolveMediaPath = (): string => {
 // The playlist's compact 1,000-bucket waveform is enough for rows, but not
 // for deep editor zoom. Fetch the server's highest-resolution display trace while
 // Properties is open; saved analysis and information colours stay unchanged.
-const DETAIL_WAVEFORM_BUCKETS = 16384;
+const DETAIL_WAVEFORM_BUCKETS = 65536;
 const waveformLoadError = ref('');
 const detailedWaveformLoading = ref(false);
 const waveformGenerationRequesting = ref(false);
@@ -839,7 +919,8 @@ const volumeDB = computed({
     return 20 * Math.log10(linear);
   },
   set: (db: number) => {
-    const linear = db <= -60 ? 0 : Math.pow(10, db / 20);
+    const clamped = Math.max(-60, Math.min(12, db));
+    const linear = clamped <= -60 ? 0 : Math.pow(10, clamped / 20);
     emit('update:volume', linear);
   }
 });
@@ -1358,13 +1439,13 @@ const drawWaveform = () => {
   // Draw time grid (always shown, behind waveform if present)
   ctx.strokeStyle = rootStyle.getPropertyValue('--color-border').trim();
   ctx.lineWidth = 1;
-  ctx.font = `11px ${rootStyle.getPropertyValue('--font-mono').trim()}`;
-  ctx.fillStyle = rootStyle.getPropertyValue('--color-text-tertiary').trim();
+  ctx.font = `13px ${rootStyle.getPropertyValue('--font-mono').trim()}`;
+  ctx.fillStyle = rootStyle.getPropertyValue('--color-text-primary').trim();
 
   // Calculate dynamic time step based on visible duration and zoom level
-  // Goal: Show grid lines every ~50-100 pixels
+  // Allow room for larger timeline labels, including long cues at high zoom.
   const pixelsPerSecond = canvasWidth.value / visibleDuration.value;
-  const targetPixelsPerGrid = 75; // Ideal spacing between grid lines
+  const targetPixelsPerGrid = 110;
   
   // Calculate initial time step
   let timeStep = targetPixelsPerGrid / pixelsPerSecond;
@@ -1375,6 +1456,7 @@ const drawWaveform = () => {
     Math.abs(curr - timeStep) < Math.abs(prev - timeStep) ? curr : prev
   );
 
+  let previousLabelRight = -Infinity;
   for (let time = Math.ceil(visibleStart.value / timeStep) * timeStep; time <= visibleEnd.value; time += timeStep) {
     const x = (time - visibleStart.value) * pixelsPerSecond;
     
@@ -1403,14 +1485,20 @@ const drawWaveform = () => {
       const seconds = Math.floor(time % 60);
       label = `${minutes}:${seconds.toString().padStart(2, '0')}`;
     }
-    ctx.fillText(label, x + 4, 12);
+    const labelLeft = x + 4;
+    const labelRight = labelLeft + ctx.measureText(label).width;
+    if (labelLeft >= previousLabelRight + 10 && labelRight <= canvasWidth.value - 4) {
+      ctx.fillText(label, labelLeft, 16);
+      previousLabelRight = labelRight;
+    }
   }
 
   if (hasWaveform.value && waveformLanes.value.length > 0 && duration.value > 0) {
     // One lane per source channel (#47): a stereo file draws L above R, mono
     // (and legacy single-array waveforms) fills the full height as before.
     const lanes = waveformLanes.value;
-    const laneHeight = canvasHeight / lanes.length;
+    // Keep waveforms out of the time ruler: labels must remain readable.
+    const laneHeight = (canvasHeight - 24) / lanes.length;
     const volumeMultiplier = props.audioItem?.volume ?? 1;
 
     const rmsColor = `#${(0xffffff ^ Number.parseInt(trackColor.value.slice(1), 16))
@@ -1420,7 +1508,7 @@ const drawWaveform = () => {
       Math.min(Math.max(linear, 0), 1);
 
     lanes.forEach((lane, laneIndex) => {
-      const laneCenter = laneIndex * laneHeight + laneHeight / 2;
+      const laneCenter = 24 + laneIndex * laneHeight + laneHeight / 2;
       const peaks = lane.peaks;
       const rms = lane.rms;
       const totalPeaks = peaks.length;
@@ -1440,7 +1528,7 @@ const drawWaveform = () => {
       // RMS uses power averaging so mastered material still has visible shape.
       const pointCount = Math.min(
         visibleCount,
-        Math.max(2, Math.floor(canvasWidth.value)),
+        Math.max(2, Math.ceil(canvasWidth.value * dpr)),
       );
       const bucketsPerPoint = visibleCount / pointCount;
       const halfHeight = Math.max(1, laneHeight / 2 - 2);
@@ -1471,7 +1559,7 @@ const drawWaveform = () => {
         }
 
         const audiblePeak = Math.max(0, peak * volumeMultiplier);
-        const measuredRms = rmsCount > 0 ? Math.sqrt(rmsPower / rmsCount) : peak;
+        const measuredRms = rmsCount > 0 ? Math.sqrt(rmsPower / rmsCount) : 0;
         const audibleRms = Math.min(audiblePeak, Math.max(0, measuredRms * volumeMultiplier));
         samples.push({
           x: pointCount === 1 ? 0 : (point / (pointCount - 1)) * canvasWidth.value,
@@ -1495,8 +1583,8 @@ const drawWaveform = () => {
         return path;
       };
 
-      // Peak matches the playlist cue colour; RMS uses its complementary hue
-      // so the energy body stays distinct for every preset track colour.
+      // Preserve cue-coloured peaks and the complementary RMS body.
+      // The legend uses the same colours and outline/body distinction.
 
       ctx.strokeStyle = 'rgba(128, 128, 128, 0.28)';
       ctx.lineWidth = 1;
@@ -1506,9 +1594,11 @@ const drawWaveform = () => {
       ctx.globalAlpha = 0.18;
       ctx.fill(envelopePath('peak'));
 
-      ctx.fillStyle = rmsColor;
-      ctx.globalAlpha = 0.82;
-      ctx.fill(envelopePath('rms'));
+      if (rmsAvailable.value[laneIndex]) {
+        ctx.fillStyle = rmsColor;
+        ctx.globalAlpha = 0.82;
+        ctx.fill(envelopePath('rms'));
+      }
 
       ctx.strokeStyle = trackColor.value;
       ctx.globalAlpha = 0.95;
@@ -1526,11 +1616,17 @@ const drawWaveform = () => {
         if (laneIndex > 0) {
           ctx.strokeStyle = 'rgba(128, 128, 128, 0.15)';
           ctx.beginPath();
-          ctx.moveTo(0, laneIndex * laneHeight);
-          ctx.lineTo(canvasWidth.value, laneIndex * laneHeight);
+          ctx.moveTo(0, 24 + laneIndex * laneHeight);
+          ctx.lineTo(canvasWidth.value, 24 + laneIndex * laneHeight);
           ctx.stroke();
         }
       }
+      ctx.font = `bold 12px ${rootStyle.getPropertyValue('--font-sans').trim()}`;
+      const label = `${channelLabel(laneIndex)}${rmsAvailable.value[laneIndex] ? '' : ` · ${t('waveform.rmsUnavailable')}`}`;
+      ctx.fillStyle = bgColor || '#000';
+      ctx.fillRect(3, 26 + laneIndex * laneHeight, ctx.measureText(label).width + 8, 18);
+      ctx.fillStyle = rootStyle.getPropertyValue('--color-text-primary').trim();
+      ctx.fillText(label, 7, 39 + laneIndex * laneHeight);
     });
   } else {
     // Draw "No Waveform Data" message
@@ -1549,6 +1645,11 @@ const drawWaveform = () => {
   ctx.lineTo(canvasWidth.value, middleY);
   ctx.stroke();
 
+  // Keep fade overlays below the ruler, so they cannot obscure time labels.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 24, canvasWidth.value, canvasHeight - 24);
+  ctx.clip();
   // Draw fade visualizations (always, regardless of playback state)
   if (duration.value > 0) {
     const pixelsPerSecond = canvasWidth.value / visibleDuration.value;
@@ -1656,6 +1757,25 @@ const drawWaveform = () => {
     }
   }
 
+  ctx.restore();
+
+  // Label markers without collisions; the wrapping DOM list above always
+  // exposes every label/time, including off-screen or coincident markers.
+  ctx.font = `bold 12px ${rootStyle.getPropertyValue('--font-sans').trim()}`;
+  let markerLabelRight = -Infinity;
+  for (const marker of waveformMarkers.value) {
+    if (duration.value <= 0 || marker.time < visibleStart.value || marker.time > visibleEnd.value) continue;
+    const x = (marker.time - visibleStart.value) * pixelsPerSecond;
+    const width = ctx.measureText(marker.label).width + 10;
+    const left = Math.max(2, Math.min(x + 3, canvasWidth.value - width - 2));
+    if (width > canvasWidth.value - 4 || left < markerLabelRight + 6) continue;
+    ctx.fillStyle = bgColor || '#000';
+    ctx.fillRect(left, canvasHeight - 21, width, 18);
+    ctx.fillStyle = rootStyle.getPropertyValue('--color-text-primary').trim();
+    ctx.fillText(marker.label, left + 5, canvasHeight - 8);
+    markerLabelRight = left + width;
+  }
+
   const drawPlayheadMarker = (position: number | null, color: string, preview: boolean) => {
     if (position === null || duration.value <= 0) return;
     const relativeTime = position - visibleStart.value;
@@ -1759,10 +1879,20 @@ watch(() => props.multiSelect, (multi) => {
   }));
 });
 
+// Redraw at native resolution when moved between different-density displays.
+let pixelRatioQuery: MediaQueryList | null = null;
+const watchPixelRatio = () => {
+  pixelRatioQuery?.removeEventListener('change', watchPixelRatio);
+  pixelRatioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+  pixelRatioQuery.addEventListener('change', watchPixelRatio);
+  throttledDraw();
+};
+
 // Watch for canvas width changes
 const resizeObserver = ref<ResizeObserver | null>(null);
 
 onMounted(() => {
+  watchPixelRatio();
   // Wait for layout to settle (nextTick ensures the DOM is painted; rAF
   // ensures the browser has committed the layout pass so clientWidth is real).
   nextTick(() => {
@@ -1789,6 +1919,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  pixelRatioQuery?.removeEventListener('change', watchPixelRatio);
   // Clear any pending draw / self-heal operations
   if (drawTimeout) clearTimeout(drawTimeout);
   if (ensureWaveformTimer) clearTimeout(ensureWaveformTimer);
@@ -1805,38 +1936,43 @@ onUnmounted(() => {
 <style scoped>
 .waveform-trimmer {
   display: grid;
-  grid-template-columns: 64px minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  /* The waveform owns the main row at every panel width. */
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto;
   gap: var(--spacing-sm);
   min-width: 0;
   min-height: 188px;
   flex: 1;
 }
 
-.waveform-trimmer:not(:has(.fade-controls-section)) {
-  grid-template-columns: 64px minmax(0, 1fr) minmax(160px, 20%);
+.waveform-precision {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-top: 1px solid var(--color-border);
 }
 
-@container (max-width: 980px) {
-  .waveform-trimmer:has(.fade-controls-section) {
-    grid-template-columns: 64px repeat(3, minmax(0, 1fr));
-  }
-  .waveform-trimmer:has(.fade-controls-section) .waveform-section { grid-column: 2 / -1; }
-  .waveform-trimmer:has(.fade-controls-section) .time-display-section { grid-column: 2; }
+.waveform-precision > summary {
+  padding: 8px 0;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.waveform-precision > summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.waveform-precision-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-sm);
 }
 
 @container (max-width: 660px) {
-  .waveform-trimmer {
-    grid-template-columns: 64px minmax(0, 1fr);
-  }
-  .waveform-trimmer:has(.fade-controls-section),
-  .waveform-trimmer:not(:has(.fade-controls-section)) {
-    grid-template-columns: 64px minmax(0, 1fr);
-  }
-  .waveform-trimmer .time-display-section,
-  .waveform-trimmer:has(.fade-controls-section) .time-display-section,
-  .waveform-trimmer .fade-controls-section,
-  .waveform-trimmer .transition-controls-section {
-    grid-column: 1 / -1;
+  .waveform-precision-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1863,8 +1999,10 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 600;
   color: var(--color-text-primary);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1960,7 +2098,11 @@ onUnmounted(() => {
   height: 100%;
   font-size: 12px;
   color: var(--color-text-secondary);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 .time-display-section,
@@ -2025,6 +2167,30 @@ onUnmounted(() => {
 }
 
 /* Waveform Section */
+.waveform-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.waveform-trim-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.waveform-trim-summary span { white-space: nowrap; }
+.waveform-trim-summary b {
+  margin-inline-start: 4px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .waveform-section {
   flex: 1;
   display: flex;
@@ -2254,9 +2420,9 @@ onUnmounted(() => {
 .scroll-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -2px;
+  width: 18px;
+  height: 18px;
+  margin-top: -4px;
   background: var(--color-surface-raised);
   border: 2px solid var(--color-accent);
   cursor: pointer;
@@ -2273,8 +2439,8 @@ onUnmounted(() => {
 
 .zoom-slider::-moz-range-thumb,
 .scroll-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   background: var(--color-surface-raised);
   border: 2px solid var(--color-accent);
   border-radius: 50%;
@@ -2474,12 +2640,49 @@ onUnmounted(() => {
   text-align: right;
 }
 
+.waveform-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  span { display: inline-flex; align-items: center; gap: 5px; }
+  i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; }
+  .peak-key { border: 2px solid var(--waveform-peak); }
+  .rms-key { background: var(--waveform-peak); filter: invert(1); opacity: .82; }
+  .source-key { border-top: 1px solid var(--color-text-secondary); height: 0; }
+}
+.waveform-marker-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  b { color: var(--color-text-primary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+}
+.waveform-analysis, .waveform-inspection {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.waveform-analysis summary { cursor: pointer; color: var(--color-text-primary); }
+.waveform-inspection { min-height: 18px; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.waveform-section button:focus-visible, .waveform-section summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.waveform-section .trim-silence-btn, .waveform-section .normalize-btn {
+  min-height: 32px;
+  font-size: 13px;
+}
+
 /* Waveform Container */
 .waveform-container {
   position: relative;
   width: 100%;
   flex: 1;
-  min-height: 120px;
+  min-height: 240px;
   background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
@@ -2569,8 +2772,8 @@ onUnmounted(() => {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 20px;
-  height: 32px;
+  width: 24px;
+  height: 36px;
   background: var(--color-surface);
   border: 2px solid currentColor;
   border-radius: var(--border-radius-sm);
@@ -2582,12 +2785,12 @@ onUnmounted(() => {
 }
 
 .trim-handle-in .trim-grip {
-  left: -10px;
+  left: -12px;
   color: rgb(34, 197, 94);
 }
 
 .trim-handle-out .trim-grip {
-  right: -10px;
+  right: -12px;
   color: rgb(239, 68, 68);
 }
 

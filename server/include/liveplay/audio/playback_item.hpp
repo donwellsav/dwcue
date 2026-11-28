@@ -271,9 +271,7 @@ public:
                              ChannelCount   out_channel_count,
                              std::size_t    frame_count) noexcept;
 
-#ifndef LIVEPLAY_TEST_ACCESS
 private:
-#endif
     PlaybackItemDesc desc_;
     std::mutex preparation_mutex_;
 
@@ -339,10 +337,6 @@ private:
     // Set when a playing cue's jump flushes its queue, cleared by its first
     // new audio: the wait for that audio is part of the jump, not a miss.
     bool                       seek_refill_wait_ = false;
-#ifdef LIVEPLAY_TEST_ACCESS
-    // Runs after a jump releases the decoder, before seek_seconds returns.
-    std::function<void()>      after_seek_unlock_for_test_;
-#endif
     std::atomic<float>          gain_target_linear_{1.0f};
     std::atomic<float>          gain_current_linear_{1.0f};     // smoothed
     std::atomic<float>          group_gain_target_{1.0f};

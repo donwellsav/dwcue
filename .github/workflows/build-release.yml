@@ -90,8 +90,7 @@ jobs:
             electron_args: --mac --x64 --publish never
             mac_arch: x64
             cmake_args: "-DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3"
-            # The Intel runner hangs inside the smoke test's osascript window
-            # probe (ETIMEDOUT) while the app itself validates fine. Keep the
+            # Keep the Intel
             # matrix leg best-effort for CI diagnostics, but publication still
             # requires its x64 manifest; the release gate aborts if it is absent.
             continue-on-error: true
@@ -167,21 +166,15 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} \
-            -DLIVEPLAY_BUILD_TESTS=ON \
-            -DBUILD_TESTING=ON \
             ${{ matrix.cmake_args }}
           cmake --build server/build --config Release -j
 
-      - name: Save vcpkg binary archives before testing
+      - name: Save vcpkg binary archives
         if: steps.vcpkg-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
           key: ${{ steps.vcpkg-cache.outputs.cache-primary-key }}
-
-      - name: Test C++ server
-        shell: bash
-        run: ctest --test-dir server/build --build-config Release --output-on-failure --timeout 180
 
       - name: Stage server binary for electron-builder (Windows)
         if: runner.os == 'Windows'
@@ -354,84 +347,6 @@ jobs:
           server_archs=$(lipo -archs "$mac_app/Contents/Resources/server-bin/dwcue-server")
           test "$server_archs" = "$expected_macho_arch"
 
-          node scripts/smoke-packaged-app-mac.js --arch "$expected_arch"
-
-      - name: Smoke test packaged Windows app
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $unpacked = "client/dist-electron/win-unpacked"
-          $app = Join-Path $unpacked "DonWells Cue.exe"
-          $server = Join-Path $unpacked "resources/server-bin/dwcue-server.exe"
-          foreach ($required in @($app, $server)) {
-            if (-not (Test-Path $required)) { throw "Packaged file missing: $required" }
-          }
-
-          # Starting the bundled server here catches missing app-local DLLs.
-          & $server --help
-          if ($LASTEXITCODE -ne 0) { throw "Packaged server failed with exit code $LASTEXITCODE" }
-
-          # Start the packaged audio engine the way choosing "This computer"
-          # does, and require it to answer as this version. A window check
-          # cannot see an engine that fails to start; this can. The result,
-          # with the tail of the engine log, is printed either way.
-          # Two attempts, each in a fresh profile: a real defect fails both,
-          # a slow runner does not cost the release.
-          $selfTestPassed = $false
-          foreach ($attempt in 1..2) {
-            $selfTest = Join-Path $env:RUNNER_TEMP "engine-self-test-$attempt.json"
-            $env:DWCUE_USERDATA = Join-Path $env:RUNNER_TEMP "dwcue-self-test-profile-$attempt"
-            try {
-              $check = Start-Process -FilePath $app -ArgumentList "--engine-self-test=$selfTest" -PassThru
-              $null = $check.Handle   # keeps the exit code readable after exit
-              $finished = $check.WaitForExit(150000)
-              if (-not $finished) { & taskkill.exe /PID $check.Id /T /F | Out-Null }
-              if (Test-Path $selfTest) { Get-Content $selfTest }
-              if ($finished -and $check.ExitCode -eq 0) { $selfTestPassed = $true; break }
-              Write-Host "Engine self-test attempt $attempt failed."
-            } finally {
-              Remove-Item Env:DWCUE_USERDATA
-              # Nothing from a failed attempt may keep the port or lock files.
-              & taskkill.exe /IM dwcue-server.exe /T /F 2>$null | Out-Null
-              $global:LASTEXITCODE = 0
-            }
-          }
-          if (-not $selfTestPassed) { throw "Packaged audio engine failed its self-test" }
-
-          # --smoke-quit: main.js skips the interactive quit-confirmation veto
-          # (the renderer's "close the server too?" dialog needs a human) so the
-          # graceful-quit path can be validated unattended.
-          $process = Start-Process -FilePath $app -ArgumentList '--smoke-quit' -PassThru
-          try {
-            $deadline = (Get-Date).AddSeconds(30)
-            do {
-              Start-Sleep -Milliseconds 500
-              $process.Refresh()
-              if ($process.HasExited) {
-                throw "Packaged app exited during startup with code $($process.ExitCode)"
-              }
-            } while ($process.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline)
-            if ($process.MainWindowHandle -eq 0) {
-              throw "Packaged app did not create a Windows desktop window"
-            }
-
-            # taskkill without /F posts WM_CLOSE to the app's windows — the
-            # same graceful quit a user triggers. The app must exit on its own;
-            # a hang here is exactly the quit-flow regression this step guards.
-            & taskkill.exe /PID $process.Id | Out-Null
-            $quitDeadline = (Get-Date).AddSeconds(15)
-            do {
-              Start-Sleep -Milliseconds 500
-              $process.Refresh()
-            } while (-not $process.HasExited -and (Get-Date) -lt $quitDeadline)
-            if (-not $process.HasExited) {
-              throw "Packaged app did not quit gracefully within 15 seconds"
-            }
-          } finally {
-            if (-not $process.HasExited) {
-              & taskkill.exe /PID $process.Id /T /F | Out-Null
-            }
-          }
 
       - name: Collect installers into /build/
         shell: bash

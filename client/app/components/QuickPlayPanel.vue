@@ -641,7 +641,7 @@ onUnmounted(() => {
   gap: 5px;
   padding: var(--spacing-md);
   border: 1px dashed var(--color-border-strong);
-  border-radius: inherit;
+  border-radius: var(--control-radius);
   background: color-mix(in srgb, var(--color-surface) 72%, transparent);
   color: var(--color-text-secondary);
   text-align: center;
@@ -713,7 +713,7 @@ button.quickplay-empty-cell:focus-visible .quickplay-empty-cell__icon {
   border: 1px solid var(--color-border-strong);
   border-radius: 6px;
   background: color-mix(in srgb, var(--color-background) 92%, transparent);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 28%);
+  box-shadow: var(--popover-shadow);
   font-size: 11px;
   line-height: 1.3;
 }

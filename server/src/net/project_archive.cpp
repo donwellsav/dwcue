@@ -558,6 +558,9 @@ std::optional<PackedShow> pack_linked_media(const fs::path& project_folder,
                     }
                 }
             }
+        }
+        // Group standby images travel with the show just like cue images.
+        if (item.value("type", std::string{}) == "audio" || item.value("type", std::string{}) == "group") {
             const auto image = item.find("imagePath");
             if (image != item.end()) {
                 if (const auto source = outside(*image)) {

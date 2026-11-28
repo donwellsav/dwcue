@@ -1,11 +1,18 @@
 <template>
-  <div class="main-workspace" :class="{ 'show-mode': uiMode === 'playback' }">
+  <TabsRoot v-model="workspaceTab" as="div" activation-mode="manual" class="main-workspace" :class="{ 'show-mode': uiMode === 'playback' }">
     <!-- Show Mode reuses the full editor layout (header, transport, resizable/
          detachable playlist⇄QuickPlay split). It is not a separate view: the child
          components read useUiMode() and hide their edit affordances, and
          nothing else: every size, waveform, colour, duration, behaviour flag
          and warning renders exactly as in Edit Mode. -->
-    <ProjectHeader :inert="recoveryOpen" />
+    <ProjectHeader :inert="recoveryOpen">
+      <template #workspace-navigation>
+        <TabsList class="workspace-tabs" aria-label="Main workspace" :inert="recoveryOpen || decisionOpen">
+          <TabsTrigger value="cues" class="workspace-tab">Cues</TabsTrigger>
+          <TabsTrigger value="cards" class="workspace-tab" @click="showProjectSettings = false">Cards</TabsTrigger>
+        </TabsList>
+      </template>
+    </ProjectHeader>
     <PlaybackControls />
     <LevelCheckBar :inert="recoveryOpen" />
 
@@ -46,7 +53,7 @@
         </div>
       </aside>
 
-      <div class="workspace-panels">
+      <TabsContent value="cues" force-mount v-show="workspaceTab === 'cues'" class="workspace-panels">
         <div
           v-if="quickPlayVisible"
           v-show="!recoveryOpen || !quickPlayFullscreen"
@@ -103,9 +110,12 @@
             </PlaylistView>
           </div>
         </div>
-      </div>
+      </TabsContent>
+      <TabsContent v-if="cardsMounted" value="cards" force-mount v-show="workspaceTab === 'cards'" class="cards-tabpanel" :inert="recoveryOpen || decisionOpen">
+        <CardsWorkspace :active="workspaceTab === 'cards' && !showProjectSettings" :blocked="recoveryOpen || decisionOpen" @detached="workspaceTab = $event ? 'cues' : 'cards'" @hide="workspaceTab = 'cues'" />
+      </TabsContent>
 
-      <aside class="output-console" :class="{ 'output-console--collapsed': metersCollapsed }"
+      <aside v-show="workspaceTab === 'cues'" class="output-console" :class="{ 'output-console--collapsed': metersCollapsed }"
         :aria-label="t('properties.output')" :inert="recoveryOpen">
         <!-- Folded away, the strip is a slim rail: the playlist gets the width
              back on a small screen. The limiter keeps working either way. -->
@@ -214,7 +224,7 @@
       </aside>
     </div>
 
-    <div id="preview-lower-panel" class="preview-lower-panel" aria-live="polite"></div>
+    <div v-show="workspaceTab === 'cues'" id="preview-lower-panel" class="preview-lower-panel" aria-live="polite"></div>
 
     <div v-if="!recoveryOpen" class="workspace-status">
       <AudioLoadProgress />
@@ -225,7 +235,7 @@
           aria-controls="workspace-import-host" @click="toggleRepairReview" />
       </div>
     </div>
-    <ShortcutsBar :inert="recoveryOpen" />
+    <ShortcutsBar v-show="workspaceTab === 'cues'" :inert="recoveryOpen" />
 
     <div v-show="lowerPanelOpen" ref="lowerPanel" class="lower-workspace-panel"
       :class="{ 'lower-workspace-panel--deciding': decisionOpen, 'lower-workspace-panel--browsing-files': filePicker }"
@@ -265,10 +275,13 @@
       </section>
       <div v-show="decisionOpen" id="workspace-project-decision"></div>
     </div>
-  </div>
+  </TabsRoot>
 </template>
 
 <script setup lang="ts">
+import { TabsRoot, TabsList, TabsTrigger, TabsContent } from 'reka-ui';
+import CardsWorkspace from './cards/CardsWorkspace.vue';
+import { useWorkspaceTab } from '~/composables/useWorkspaceTab';
 import { isTextEntry } from '~/utils/textEntry';
 import LevelCheckBar from './LevelCheckBar.vue';
 import PreShowCheckPanel from './PreShowCheckPanel.vue';
@@ -310,9 +323,19 @@ const server = useLiveplayServer();
 const { uiMode, uiFontScale, regularPlaylistRowHeight, folderPlaylistRowHeight } = useUiMode();
 const { levels: outputTargetLevels } = useOutputTarget();
 const showProjectSettings = useState('showProjectSettings', () => false);
+const { workspaceTab } = useWorkspaceTab();
+const cardsMounted = ref(workspaceTab.value === 'cards');
+watch(workspaceTab, tab => {
+  if (tab === 'cards') {
+    cardsMounted.value = true;
+    // Docking returns here without clicking the Cards tab. Restore design space.
+    showProjectSettings.value = false;
+  }
+}, { flush: 'sync' });
 const quickPlayImportSlot = useState<number | null>('quickPlayImportSlot', () => null);
 const visibleImportPanel = computed(() => {
   const panel = workspaceImportPanel.value;
+  if (workspaceTab.value === 'cards' && panel !== 'show-check' && panel !== 'video-capture') return null;
   if (panel === 'delete-selection') return !showProjectSettings.value && pendingDelete.value ? panel : null;
   if (panel === 'repair') return !showProjectSettings.value && projectRepair.value ? panel : null;
   // Read-only, so the Pre-show check is available in Show Mode as well.
@@ -353,7 +376,7 @@ const editableSelectedItem = computed(() => {
   return null;
 });
 const showCueProperties = computed(() =>
-  !showProjectSettings.value && !visibleImportPanel.value && propertiesPanelOpen.value && !!editableSelectedItem.value);
+  workspaceTab.value === 'cues' && !showProjectSettings.value && !visibleImportPanel.value && propertiesPanelOpen.value && !!editableSelectedItem.value);
 const lowerPanelOpen = computed(() => decisionOpen || showProjectSettings.value || !!visibleImportPanel.value || !!showCueProperties.value);
 const filePicker = useState<'cue' | 'standby' | 'replace-media' | null>('workspaceFilePicker', () => null);
 // Leave room for one row, cue or folder, when the lower panel is maximized.
@@ -391,6 +414,7 @@ const noteEditRequest = useState<string | null>('playlistNoteEditRequest', () =>
 // The video check works in the background from the moment a show is open (see
 // useVideoPreflight): it needs an owner that is always there.
 if (import.meta.client && window.electronAPI?.videoOutput?.checkFrame) useVideoPreflight();
+if (import.meta.client && window.cardStudio) useAssignedCardTimers();
 const playlistSearchFocusRequest = useState<number>('playlistSearchFocusRequest', () => 0);
 const importExpanded = useState<boolean>('ImportPanel.expanded', () => false);
 const tallImportPanel = computed(() => !showProjectSettings.value && !!visibleImportPanel.value && !autoSizeImportPanel.value
@@ -900,7 +924,7 @@ function handlePanelKeydown(event: KeyboardEvent, beforeTabNavigation = false) {
 }
 
 const handleKeydown = (e: KeyboardEvent) => {
-  if (e.defaultPrevented || projectHydrationStatus.value !== 'ready') return;
+  if (workspaceTab.value === 'cards' || e.defaultPrevented || projectHydrationStatus.value !== 'ready') return;
   // Save on F1 key (alternative to big play button)
   if (e.key === 'F1') {
     e.preventDefault();
@@ -993,6 +1017,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+.workspace-tabs { display: inline-flex; flex: none; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--color-border); border-radius: var(--control-radius); background: var(--color-background); }
+.workspace-tab { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; min-width: 56px; padding: 2px 8px; border: 1px solid transparent; border-radius: max(2px, calc(var(--control-radius) - 2px)); color: var(--color-text-secondary); background: transparent; font: 550 13px / 20px var(--font-sans); cursor: pointer; }
+.workspace-tab[data-state='active'] { color: var(--color-text-primary); border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border)); background: var(--color-accent-soft); box-shadow: var(--control-shadow); }
+.workspace-tab:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
+.workspace-tab:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
+.cards-tabpanel { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .main-workspace {
   width: 100%;
   height: 100%;

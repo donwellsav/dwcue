@@ -30,9 +30,9 @@
         type="button"
         class="lc-btn lc-btn--primary"
         :disabled="!currentItem"
-        :title="t('levelCheck.replay')"
-        :aria-label="t('levelCheck.replay')"
-        @click="playCurrent"
+        :title="t(playing ? 'actions.stop' : 'levelCheck.replay')"
+        :aria-label="t(playing ? 'actions.stop' : 'levelCheck.replay')"
+        @click="playing ? stopCurrent() : playCurrent()"
       >
         <span class="material-symbols-rounded" aria-hidden="true">{{ playing ? 'stop' : 'play_arrow' }}</span>
       </button>
@@ -64,7 +64,7 @@ import { isTextEntry } from '~/utils/textEntry';
 const { t } = useLocalization();
 const {
   active, index, items, currentItem, currentWindow, playing,
-  exit, next, prev, playCurrent,
+  exit, next, prev, playCurrent, stopCurrent,
 } = useLevelCheck();
 
 const formatTime = (seconds: number): string => {

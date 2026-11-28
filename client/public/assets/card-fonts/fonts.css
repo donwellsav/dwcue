@@ -1,0 +1,46 @@
+/* Unmodified OFL fonts; see per-family OFL.txt and manifest.json. No local() source. */
+@font-face { font-family: "DWCue-inter"; src: url("./inter/Inter%5Bopsz%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-inter"; src: url("./inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-roboto"; src: url("./roboto/Roboto%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-roboto"; src: url("./roboto/Roboto-Italic%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-notosans"; src: url("./notosans/NotoSans%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-notosans"; src: url("./notosans/NotoSans-Italic%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-notoserif"; src: url("./notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-notoserif"; src: url("./notoserif/NotoSerif-Italic%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-notosansmono"; src: url("./notosansmono/NotoSansMono%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-robotocondensed"; src: url("./robotocondensed/RobotoCondensed%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-robotocondensed"; src: url("./robotocondensed/RobotoCondensed-Italic%5Bwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-oswald"; src: url("./oswald/Oswald%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 200 700; font-display: block; }
+@font-face { font-family: "DWCue-barlowcondensed"; src: url("./barlowcondensed/BarlowCondensed-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-barlowcondensed"; src: url("./barlowcondensed/BarlowCondensed-Italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-bebasneue"; src: url("./bebasneue/BebasNeue-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-anton"; src: url("./anton/Anton-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-abrilfatface"; src: url("./abrilfatface/AbrilFatface-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-playfairdisplay"; src: url("./playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 400 900; font-display: block; }
+@font-face { font-family: "DWCue-playfairdisplay"; src: url("./playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 400 900; font-display: block; }
+@font-face { font-family: "DWCue-lora"; src: url("./lora/Lora%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 400 700; font-display: block; }
+@font-face { font-family: "DWCue-lora"; src: url("./lora/Lora-Italic%5Bwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 400 700; font-display: block; }
+@font-face { font-family: "DWCue-sourceserif4"; src: url("./sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 200 900; font-display: block; }
+@font-face { font-family: "DWCue-sourceserif4"; src: url("./sourceserif4/SourceSerif4-Italic%5Bopsz%2Cwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 200 900; font-display: block; }
+@font-face { font-family: "DWCue-dmserifdisplay"; src: url("./dmserifdisplay/DMSerifDisplay-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-dmserifdisplay"; src: url("./dmserifdisplay/DMSerifDisplay-Italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-spacegrotesk"; src: url("./spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 300 700; font-display: block; }
+@font-face { font-family: "DWCue-montserrat"; src: url("./montserrat/Montserrat%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-montserrat"; src: url("./montserrat/Montserrat-Italic%5Bwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-poppins"; src: url("./poppins/Poppins-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-poppins"; src: url("./poppins/Poppins-Italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-nunitosans"; src: url("./nunitosans/NunitoSans%5BYTLC%2Copsz%2Cwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 200 1000; font-display: block; }
+@font-face { font-family: "DWCue-nunitosans"; src: url("./nunitosans/NunitoSans-Italic%5BYTLC%2Copsz%2Cwdth%2Cwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 200 1000; font-display: block; }
+@font-face { font-family: "DWCue-atkinsonhyperlegible"; src: url("./atkinsonhyperlegible/AtkinsonHyperlegible-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-atkinsonhyperlegible"; src: url("./atkinsonhyperlegible/AtkinsonHyperlegible-Italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-jetbrainsmono"; src: url("./jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 800; font-display: block; }
+@font-face { font-family: "DWCue-jetbrainsmono"; src: url("./jetbrainsmono/JetBrainsMono-Italic%5Bwght%5D.ttf") format("truetype"); font-style: italic; font-weight: 100 800; font-display: block; }
+@font-face { font-family: "DWCue-ibmplexmono"; src: url("./ibmplexmono/IBMPlexMono-Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-ibmplexmono"; src: url("./ibmplexmono/IBMPlexMono-Italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: block; }
+@font-face { font-family: "DWCue-firacode"; src: url("./firacode/FiraCode%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 300 700; font-display: block; }
+@font-face { font-family: "DWCue-orbitron"; src: url("./orbitron/Orbitron%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 400 900; font-display: block; }
+@font-face { font-family: "DWCue-oxanium"; src: url("./oxanium/Oxanium%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 200 800; font-display: block; }
+@font-face { font-family: "DWCue-caveat"; src: url("./caveat/Caveat%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 400 700; font-display: block; }
+@font-face { font-family: "DWCue-dancingscript"; src: url("./dancingscript/DancingScript%5Bwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 400 700; font-display: block; }
+@font-face { font-family: "DWCue-notosansarabic"; src: url("./notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }
+@font-face { font-family: "DWCue-notosansdevanagari"; src: url("./notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf") format("truetype"); font-style: normal; font-weight: 100 900; font-display: block; }

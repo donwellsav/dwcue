@@ -26,18 +26,20 @@
     </div>
 
     <ul class="capture-controls__pictures">
-      <li>
+      <li v-if="!hideStandbyClear">
         <span class="capture-controls__label">{{ t('standbyCapture.standbyPicture') }}</span>
-        <img v-if="standbyUrl" class="capture-controls__thumb" :src="standbyUrl" alt="" />
+        <span v-if="standbyCard" class="capture-controls__text">Card · {{ standbyCard.name }}</span>
+        <img v-else-if="standbyUrl" class="capture-controls__thumb" :src="standbyUrl" alt="" />
         <span v-else class="capture-controls__none">{{ t('settings.videoOutputStandbyNone') }}</span>
-        <Btn v-if="standbyPath && !hideStandbyClear" type="button" :text="t('standbyCapture.clearButton')"
+        <Btn v-if="(standbyPath || standbyCard) && !hideStandbyClear" type="button" :text="t('standbyCapture.clearButton')"
           @click="clearPicture('standby')" />
       </li>
       <li v-if="captureCue">
         <span class="capture-controls__label">{{ t('standbyCapture.cuePicture', { cue: cueLabel(captureCue) }) }}</span>
-        <img v-if="cueUrl" class="capture-controls__thumb" :src="cueUrl" alt="" />
+        <span v-if="captureCue.card" class="capture-controls__text">Card · {{ captureCue.card.name }}</span>
+        <img v-else-if="cueUrl" class="capture-controls__thumb" :src="cueUrl" alt="" />
         <span v-else class="capture-controls__none">{{ t('standbyCapture.none') }}</span>
-        <Btn v-if="captureCue.imagePath" type="button" :text="t('standbyCapture.clearButton')"
+        <Btn v-if="captureCue.imagePath || captureCue.card" type="button" :text="t('standbyCapture.clearButton')"
           @click="clearPicture('cue')" />
       </li>
     </ul>
@@ -55,7 +57,7 @@ defineProps<{ hideStandbyClear?: boolean }>();
 const { t } = useLocalization();
 const {
   captureStill, undoCapture, clearPicture, canUndo, standbyCapturePending, lastCapture,
-  captureCue, cueLabel, standbyPath, pictureUrl,
+  captureCue, cueLabel, standbyPath, standbyCard, pictureUrl,
 } = useVideoStandbyCapture();
 
 const api = import.meta.client ? window.electronAPI?.videoOutput : undefined;

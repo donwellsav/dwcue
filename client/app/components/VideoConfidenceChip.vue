@@ -42,6 +42,7 @@ const pictureLabel = computed(() => {
   if (status.value?.recoveryRequired) return t('videoConfidence.heldBlack');
   const state = health.value?.state;
   if (!state) return t('videoConfidence.unconfirmed');
+  if (state === 'card') return t('testCard.preset');
   if (state === 'playing') return frameAge.value === null ? t('videoConfidence.frameUnconfirmed')
     : t('videoConfidence.frameAge', { seconds: frameAge.value });
   return t(`videoConfidence.states.${state}`);

@@ -49,7 +49,7 @@ struct Waveform {
 };
 
 // Decode `path` and produce `bucket_count` waveform buckets. `bucket_count`
-// is clamped to [16, 16384]. Loudness is integrated per ITU-R BS.1770 with
+// is clamped to [16, 65536]. Loudness is integrated per ITU-R BS.1770 with
 // absolute + relative gating; true peak is 4x oversampled. The optional range
 // affects only those two analysis values — waveform buckets always cover the
 // full file. Real-time-irrelevant — runs on a worker thread.

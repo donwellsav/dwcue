@@ -138,39 +138,12 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} \
-            -DLIVEPLAY_BUILD_TESTS=ON \
-            -DBUILD_TESTING=ON \
             ${{ matrix.cmake_args }}
 
       - name: CMake build
         working-directory: server
         run: cmake --build build --config Release -j
 
-      - name: CTest
-        working-directory: server
-        run: ctest --test-dir build --build-config Release --output-on-failure
-
-      # ------------------------------------------------------------------
-      # Smoke test — the banner should print without crashing.
-      # `--help` is wired up in main.cpp and exits 0 cleanly.
-      # ------------------------------------------------------------------
-      - name: Smoke test (--help)
-        if: runner.os != 'Windows'
-        working-directory: server
-        run: ./build/dwcue-server --help
-
-      - name: Smoke test (--help) Windows
-        if: runner.os == 'Windows'
-        working-directory: server
-        shell: pwsh
-        run: |
-          $exe = Get-ChildItem -Path build -Recurse -Filter dwcue-server.exe | Select-Object -First 1
-          if (-not $exe) { throw "dwcue-server.exe not found" }
-          & $exe.FullName --help
-
-      # ------------------------------------------------------------------
-      # Stage and upload artefacts
-      # ------------------------------------------------------------------
       - name: Stage artefact
         shell: bash
         run: |

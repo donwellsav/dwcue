@@ -6,6 +6,7 @@
         alt="DonWells Cue"
         class="header-logo"
       />
+      <slot name="workspace-navigation" />
       <div class="header-name-line">
         <h2
           v-if="silenceSeconds === null && !warning"
@@ -458,7 +459,7 @@ onMounted(() => {
   background-color: transparent;
   border-color: var(--color-border);
   border-radius: var(--control-radius);
-  box-shadow: none;
+  box-shadow: var(--control-shadow);
 }
 
 .header-right :deep(.video-toggle--active) {
@@ -551,12 +552,13 @@ onMounted(() => {
 
 .autosave-toggle__track--on .autosave-toggle__thumb {
   transform: translateX(14px);
+  background-color: var(--color-text-on-accent);
 }
 
 /* Operational clocks stay side-by-side in one stable, tabular strip. */
 .clock-pair {
   display: flex;
-  gap: 0;
+  gap: 4px;
   align-items: stretch;
   min-width: 0;
   padding-left: var(--spacing-sm);
@@ -569,10 +571,9 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 3px 10px;
-  border: 0;
-  border-left: 1px solid var(--color-border);
-  border-radius: 0;
-  background-color: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius);
+  background-color: var(--color-control);
   transition: color var(--transition-base);
   min-width: 104px;
   height: 40px;

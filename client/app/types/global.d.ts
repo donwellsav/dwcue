@@ -393,7 +393,7 @@ declare global {
     sourceItemUuid: string | null;
     fileRevision: string | null;
     preparedSeconds: number | null;
-    state: 'idle' | 'still' | 'paused' | 'loading' | 'seeking' | 'playing' | 'clock-wait' | 'error';
+    state: 'idle' | 'still' | 'card' | 'paused' | 'loading' | 'seeking' | 'playing' | 'clock-wait' | 'error';
     mediaTime: number | null;
     presentedFrames: number | null;
     presentedAgeMs: number | null;

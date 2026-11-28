@@ -31,7 +31,7 @@ export function peakWindow(item: AudioItem): PeakWindow | null {
   const outPt = Math.min(item.outPoint || duration, duration);
   if (outPt <= inPt) return null;
   const lo = Math.max(0, Math.floor((inPt / duration) * peaks.length));
-  const hi = Math.min(peaks.length - 1, Math.ceil((outPt / duration) * peaks.length));
+  const hi = Math.min(peaks.length - 1, Math.ceil((outPt / duration) * peaks.length) - 1);
   let best = 0;
   let bestI = -1;
   for (let i = lo; i <= hi; i++) {
@@ -39,7 +39,7 @@ export function peakWindow(item: AudioItem): PeakWindow | null {
     if (p > best) { best = p; bestI = i; }
   }
   if (bestI < 0) return null; // silent region — nothing to gain-check
-  const peakAt = ((bestI + 0.5) / peaks.length) * duration;
+  const peakAt = Math.max(inPt, Math.min(outPt, ((bestI + 0.5) / peaks.length) * duration));
   const start = Math.max(inPt, peakAt - PRE_ROLL_S);
   const end = Math.min(outPt, start + WINDOW_S);
   return { start, end, peakAt };
@@ -47,7 +47,10 @@ export function peakWindow(item: AudioItem): PeakWindow | null {
 
 const active = ref(false);
 const index = ref(0);
+// Shared across callers: an acknowledgement from an old check cannot restart it.
+let checkSession = 0;
 let stopTimer: ReturnType<typeof setTimeout> | null = null;
+let audition: { uuid: string; receipt: ReturnType<ReturnType<typeof useLiveplayServer>['auditionItem']> } | null = null;
 
 export function useLevelCheck() {
   const { currentProject, getAllItemsFlat } = useProject();
@@ -86,44 +89,62 @@ export function useLevelCheck() {
   async function playCurrent() {
     const item = currentItem.value;
     const win = currentWindow.value;
-    if (!item || !win) return;
+    if (!active.value || !item || !win) return;
     clearStopTimer();
-    server.playItem(item.uuid, win.start);
+    const request = { uuid: item.uuid, receipt: server.auditionItem(item.uuid, win.start) };
+    audition = request;
+    const instance = await request.receipt;
+    if (audition !== request) return;
+    if (!instance) { audition = null; return; }
     const ms = Math.max(300, Math.round((win.end - win.start) * 1000));
-    const uuid = item.uuid;
     stopTimer = setTimeout(() => {
+      if (audition !== request) return;
       stopTimer = null;
-      void stopCue(uuid);
+      // Keep ownership so Exit cannot fall back to stopping a newer live pass.
+      void server.stopItemInstance(request.uuid, instance);
     }, ms);
   }
 
   async function stopCurrent() {
     clearStopTimer();
+    const request = audition;
+    audition = null;
+    if (request) {
+      const instance = await request.receipt;
+      if (instance) await server.stopItemInstance(request.uuid, instance);
+      return;
+    }
     const item = currentItem.value;
     if (item && activeCues.value.has(item.uuid)) await stopCue(item.uuid);
   }
 
   function start() {
     if (items.value.length === 0) return;
+    checkSession += 1;
     index.value = 0;
     active.value = true;
   }
 
   async function exit() {
-    await stopCurrent();
+    checkSession += 1;
     active.value = false;
+    await stopCurrent();
   }
 
   async function next() {
-    if (index.value >= items.value.length - 1) return;
+    if (!active.value || index.value >= items.value.length - 1) return;
+    const session = checkSession;
     await stopCurrent();
+    if (!active.value || session !== checkSession) return;
     index.value += 1;
     await playCurrent();
   }
 
   async function prev() {
-    if (index.value <= 0) return;
+    if (!active.value || index.value <= 0) return;
+    const session = checkSession;
     await stopCurrent();
+    if (!active.value || session !== checkSession) return;
     index.value -= 1;
     await playCurrent();
   }

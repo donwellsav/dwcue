@@ -57,24 +57,25 @@ const computedStyle = computed(() => {
 <style scoped>
 .action-btn {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   border-radius: var(--control-radius);
   background-color: var(--color-control);
   border: 1px solid var(--color-border);
   color: var(--color-text-primary);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.035);
+  box-shadow: var(--control-shadow);
 
   &:hover:not(:disabled) {
     background-color: var(--color-surface-hover);
     border-color: var(--action-highlight, var(--color-accent));
-    color: var(--action-highlight, var(--color-accent));
+    color: var(--color-text-primary);
   }
 }
 .action-btn--playlist:not(.action-btn--active):not(.set-next-action) {
-  background-color: var(--color-surface-hover);
-  border-color: var(--action-highlight, var(--color-accent));
-  color: var(--action-highlight, var(--color-accent));
+  background-color: var(--color-surface-raised);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
 .action-label {
@@ -96,16 +97,16 @@ const computedStyle = computed(() => {
   display: none;
 }
 
-.action-btn--playlist.set-next-action:not(.action-btn--active):hover .action-label-hover {
+.action-btn--playlist.set-next-action:not(.action-btn--active):is(:hover, :focus-visible) .action-label-hover {
   display: inline;
 }
 
 .action-btn--playlist.set-next-action:not(.action-btn--active):hover {
   border-color: var(--action-highlight, var(--color-accent));
-  color: var(--action-highlight, var(--color-accent));
+  color: var(--color-text-primary);
 }
 
-.action-btn--playlist.set-next-action:not(.action-btn--active):hover .material-symbols-rounded {
+.action-btn--playlist.set-next-action:not(.action-btn--active):is(:hover, :focus-visible) .material-symbols-rounded {
   display: none;
 }
 
@@ -113,11 +114,11 @@ const computedStyle = computed(() => {
   display: none;
 }
 
-.action-btn:hover:not(:disabled) .action-label.has-hover-label .action-label-default {
+.action-btn:is(:hover, :focus-visible):not(:disabled) .action-label.has-hover-label .action-label-default {
   display: none;
 }
 
-.action-btn:hover:not(:disabled) .action-label.has-hover-label .action-label-hover {
+.action-btn:is(:hover, :focus-visible):not(:disabled) .action-label.has-hover-label .action-label-hover {
   display: inline;
 }
 

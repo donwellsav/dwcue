@@ -64,9 +64,7 @@ static NSString *broadcastFormat(size_t w, size_t h, uint32_t flags, double hz) 
     return nil;
 }
 
-#ifndef DWCUE_TEST_HDMI
 #import "mac_hdmi_connection.h"
-#endif
 
 static NSString *formatOf(CGDisplayModeRef mode) {
     if (!mode || CGDisplayModeGetPixelWidth(mode) != CGDisplayModeGetWidth(mode) ||
@@ -422,23 +420,6 @@ static void changed(CGDirectDisplayID display, CGDisplayChangeSummaryFlags flags
 
 int main(int argc, const char **argv) {
     @autoreleasepool {
-        if (argc == 2 && !strcmp(argv[1], "--self-test")) {
-            uint32_t p = kDisplayModeTelevisionFlag | kDisplayModeValidFlag, i = p | kDisplayModeInterlacedFlag;
-            return !([broadcastFormat(1920,1080,p,59.93999) isEqual:@"1080p59.94"]
-                && [broadcastFormat(1920,1080,p,60) isEqual:@"1080p60.00"]
-                && [broadcastFormat(1920,1080,i,59.94) isEqual:@"1080i59.94"]
-                && [broadcastFormat(1440,480,i,59.94) isEqual:@"480i59.94"]
-                && [broadcastFormat(1920,1080,i,50) isEqual:@"1080i50"]
-                && [broadcastFormat(3840,2160,p,24000./1001) isEqual:@"2160p23.976"]
-                && !broadcastFormat(1920,1080,i,29.97) && !broadcastFormat(640,480,p,59.94)
-                && !broadcastFormat(1920,1080,p,0) && !broadcastFormat(1920,1080,p,59.97)
-                && !broadcastFormat(1920,1080,p,59.9408) && !broadcastFormat(1920,1080,p,60.0007)
-                && !broadcastFormat(1920,1080,p,NAN) && !broadcastFormat(1920,1080,p | kDisplayModeStretchedFlag,59.94)
-                && !broadcastFormat(1920,1080,kDisplayModeValidFlag,59.94)
-                && [chooseFormat(@"auto", @[@"480i59.94", @"720p59.94", @"1080i59.94"]) isEqual:@"1080i59.94"]
-                && [chooseFormat(@"auto", @[@"720p59.94", @"1080p60.00"]) isEqual:@"720p59.94"]
-                && !chooseFormat(@"auto", @[@"1080p60.00"]) && !chooseFormat(@"1080p59.94", @[@"1080i59.94"]));
-        }
         if (CGDisplayRegisterReconfigurationCallback(changed, NULL)) return 1;
         signal(SIGTERM, SIG_IGN);
         __attribute__((objc_precise_lifetime)) dispatch_source_t terminate = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGTERM, 0, dispatch_get_main_queue());

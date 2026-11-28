@@ -110,7 +110,7 @@ import Swatch from './Swatch.vue'
 
   .infoBox {
     background-color: #000;
-    color: #6ab42f;
+    color: #ffffff;
     width: 30%;
     display: flex;
     /* padding-top: 10px; */

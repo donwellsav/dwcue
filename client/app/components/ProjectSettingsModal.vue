@@ -24,6 +24,38 @@
           </button>
         </header>
 
+    <!-- Direct actions stay with Settings, but are not hidden under a particular
+         tab. Opening this strip never starts playback or a check. -->
+    <div v-if="currentProject && !filePicker" class="show-checks">
+      <section class="show-checks__row">
+        <button type="button" class="modal-btn" aria-controls="workspace-import-host"
+          :title="t('showCheck.hint')" @click="openShowCheck">{{ t('showCheck.title') }}</button>
+        <p class="settings-help">{{ t('showCheck.hint') }}</p>
+      </section>
+      <section class="show-checks__row">
+        <button type="button" class="modal-btn" :class="{ 'modal-btn--on': levelCheckActive }"
+          :aria-pressed="levelCheckActive" :disabled="!levelCheckActive && levelCheckCount === 0"
+          :title="t(levelCheckCount === 0 ? 'levelCheck.unavailable' : 'levelCheck.hint')"
+          @click="toggleLevelCheck">{{ t('levelCheck.title') }}</button>
+        <p class="settings-help">{{ t(levelCheckCount === 0 ? 'levelCheck.unavailable' : 'levelCheck.hint') }}</p>
+      </section>
+      <section v-if="canCheckVideo" class="show-checks__row">
+        <button type="button" class="modal-btn" :class="{ 'modal-btn--on': videoCheckPhase === 'running' }"
+          :disabled="videoCheckPhase !== 'running' && (!videoCheckReady || videoCheckTransportActive || videoCheckBusy)"
+          :title="t(videoCheckTransportActive ? 'videoCheck.waitForIdle' : 'videoCheck.help')"
+          @click="videoCheckPhase === 'running' ? cancelVideoCheck() : startVideoCheck()">
+          {{ t(videoCheckPhase === 'running' ? 'videoCheck.cancel' : 'videoCheck.start') }}
+        </button>
+        <p class="settings-help" role="status">{{ videoCheckMessage }}</p>
+      </section>
+      <ul v-if="canCheckVideo && videoCheckFindings.length" class="video-check-findings" :aria-label="t('videoCheck.findings')">
+        <li v-for="finding in videoCheckFindings" :key="finding.uuid">
+          <strong>{{ finding.label }}{{ finding.label ? ' · ' : '' }}{{ finding.name }}</strong>
+          <span>{{ finding.detail }}</span>
+        </li>
+      </ul>
+    </div>
+
     <TabsContent v-for="tab in tabs" :key="tab.id" :value="tab.id" class="settings-tabpanel">
       <template v-if="tab.id === activeTab">
         <ControlConfigModal v-if="activeTab === 'shortcuts' || activeTab === 'midi'"
@@ -38,21 +70,6 @@
           </p>
           <!-- ================= Audio Routing ================= -->
           <template v-if="activeTab === 'audio'">
-            <!-- The two checks before a show. They open from here, beside the
-                 audio set-up they are about, and stay out of the top bar. -->
-            <div v-if="currentProject" class="settings-rows show-checks">
-              <section class="settings-field show-checks__row">
-                <button type="button" class="modal-btn" aria-controls="workspace-import-host"
-                  @click="openShowCheck">{{ t('showCheck.title') }}</button>
-                <p class="settings-help">{{ t('showCheck.hint') }}</p>
-              </section>
-              <section class="settings-field show-checks__row">
-                <button type="button" class="modal-btn" :class="{ 'modal-btn--on': levelCheckActive }"
-                  :aria-pressed="levelCheckActive" :disabled="levelCheckCount === 0"
-                  @click="toggleLevelCheck">{{ t('levelCheck.title') }}</button>
-                <p class="settings-help">{{ t(levelCheckCount === 0 ? 'levelCheck.unavailable' : 'levelCheck.hint') }}</p>
-              </section>
-            </div>
             <!-- Audio device (default for cue playback) -->
             <section class="settings-field">
               <span class="settings-label">{{ t('settings.audioDevice') }}</span>
@@ -449,25 +466,10 @@
           </template>
           <!-- ================= Video Output ================= -->
           <template v-else-if="activeTab === 'video'">
-            <div v-if="canCheckVideo" class="settings-rows video-check">
-              <section class="settings-field test-card-heading video-check-header">
-                <h3>{{ t('videoCheck.title') }}</h3>
-                <p class="settings-help" role="status">{{ videoCheckMessage }}</p>
-                <button type="button" class="modal-btn"
-                  :disabled="videoCheckPhase !== 'running' && (!videoCheckReady || videoCheckTransportActive || videoCheckBusy)"
-                  @click="videoCheckPhase === 'running' ? cancelVideoCheck() : startVideoCheck()">
-                  {{ t(videoCheckPhase === 'running' ? 'videoCheck.cancel' : 'videoCheck.start') }}
-                </button>
-              </section>
-              <ul v-if="videoCheckFindings.length" class="video-check-findings" :aria-label="t('videoCheck.findings')">
-                <li v-for="finding in videoCheckFindings" :key="finding.uuid">
-                  <strong>{{ finding.label }}{{ finding.label ? ' · ' : '' }}{{ finding.name }}</strong>
-                  <span>{{ finding.detail }}</span>
-                </li>
-              </ul>
-            </div>
-            <div class="settings-rows">
+            <div class="video-output-grid">
+              <section class="video-setting-block video-setting-block--output">
               <h3 class="settings-section-title">{{ t('settings.videoOutputDisplay') }}</h3>
+              <div class="video-setting-body">
               <section class="settings-field">
                 <div class="video-output-display-row">
                   <InlineChoicePicker id="settings-output-display" :label="t('settings.videoOutputDisplay')"
@@ -478,7 +480,7 @@
                   </button>
                 </div>
               </section>
-              <MacVideoSignalSettings v-if="voStatus?.signal" :signal="voStatus.signal" @apply="applySignalFormat" />
+
               <section class="settings-field">
                 <label class="settings-label settings-label--checkbox">
                   <input
@@ -517,16 +519,12 @@
                 </div>
                 <p v-if="voDiagnosticsCopied" class="settings-help" role="status">{{ t('settings.videoOutputDiagnosticsCopied') }}</p>
               </section>
+              </div>
+              </section>
+              <section class="video-setting-block video-setting-block--framing">
               <h3 class="settings-section-title">{{ t('settings.videoFraming.title') }}</h3>
-              <section class="settings-field video-framing">
-                <div v-if="voStatus?.open && (voStatus.canToggleFullscreen || voStatus.targetId)" class="video-framing-row">
-                  <span class="settings-label">{{ t('settings.videoFraming.outputWindow') }}</span>
-                  <button v-if="voStatus.canToggleFullscreen" type="button" class="modal-btn" @click="toggleOutputFullscreen">
-                    {{ t(voStatus.fullscreen ? 'menu.videoOutputExitFullscreen' : 'menu.videoOutputEnterFullscreen') }}
-                  </button>
-                  <span v-else>{{ t('settings.videoFraming.assignedFullscreen') }}</span>
-                </div>
-                <div class="video-framing-row">
+              <section class="video-framing-controls" :aria-label="t('settings.videoFraming.title')">
+                <div class="video-framing-row video-framing-canvas">
                   <span class="settings-label">{{ t('settings.videoFraming.preset') }}</span>
                   <InlineChoicePicker id="video-frame-preset" :label="t('settings.videoFraming.preset')"
                     :value="voFramePreset" :options="voFramePresetOptions"
@@ -550,7 +548,7 @@
                     :value="voFraming.scaling" :options="voFramingScalingOptions"
                     :disabled="!voStatus || voFramingPending" @change="voFraming.scaling = $event" />
                 </div>
-                <div class="video-framing-row">
+                <div class="video-framing-row video-framing-size-field">
                   <label for="video-frame-scale" class="settings-label">{{ t('settings.videoFraming.size') }}</label>
                   <div class="video-framing-size">
                     <input id="video-frame-scale" v-model.number="voFraming.scale" type="number" class="settings-input"
@@ -560,72 +558,40 @@
                       @click="applyVideoFraming">{{ t('settings.videoFraming.apply') }}</button>
                   </div>
                 </div>
-                <p class="settings-help">{{ t(voFraming.scaling === 'fill' ? 'settings.videoFraming.fillHelp' : 'settings.videoFraming.fitHelp') }}</p>
+                <div v-if="voStatus?.open && (voStatus.canToggleFullscreen || voStatus.targetId)" class="video-framing-row">
+                  <span class="settings-label">{{ t('settings.videoFraming.outputWindow') }}</span>
+                  <button v-if="voStatus.canToggleFullscreen" type="button" class="modal-btn" @click="toggleOutputFullscreen">
+                    {{ t(voStatus.fullscreen ? 'menu.videoOutputExitFullscreen' : 'menu.videoOutputEnterFullscreen') }}
+                  </button>
+                  <span v-else>{{ t('settings.videoFraming.assignedFullscreen') }}</span>
+                </div>
+                <p class="settings-help video-framing-help">{{ t(voFraming.scaling === 'fill' ? 'settings.videoFraming.fillHelp' : 'settings.videoFraming.fitHelp') }}</p>
               </section>
+              </section>
+              <section class="video-setting-block video-setting-block--signal" aria-label="Signal format">
+                <h3 class="settings-section-title">{{ t('settings.videoSignal.title') }}</h3>
+                <MacVideoSignalSettings v-if="voStatus?.signal" :signal="voStatus.signal" @apply="applySignalFormat" />
+                <p v-else class="settings-help">Signal format controls are unavailable for this display.</p>
+              </section>
+              <section class="video-setting-block video-setting-block--delay">
               <h3 class="settings-section-title">{{ t('settings.videoPictureOffset.title') }}</h3>
-              <section class="settings-field video-framing">
+              <div class="video-picture-sync">
                 <div class="video-framing-row">
                   <label for="video-picture-offset" class="settings-label">{{ t('settings.videoPictureOffset.label') }}</label>
                   <input id="video-picture-offset" v-model.number="voPictureOffset" type="number" class="settings-input"
                     min="0" max="500" step="1" :disabled="!voStatus || voPictureOffsetPending" @change="applyPictureOffset">
                 </div>
                 <p class="settings-help">{{ t('settings.videoPictureOffset.help') }}</p>
+              </div>
               </section>
-            </div>
-            <div class="settings-rows">
-              <h3 class="settings-section-title">{{ t('settings.captureSection') }}</h3>
-              <section class="settings-field video-standby-field">
-                <div class="settings-label">
-                  {{ t('settings.videoOutputStandbyImage') }}
-                </div>
-                <div class="video-output-standby">
-                  <span class="video-output-standby-path" :title="voStandbyImage">
-                    {{ voStandbyImage || t('settings.videoOutputStandbyNone') }}
-                  </span>
-                  <button type="button" class="modal-btn" @click="filePicker = 'standby'">
-                    {{ t('settings.videoOutputStandbyChoose') }}
-                  </button>
-                  <button
-                    v-if="voStandbyImage"
-                    type="button"
-                    class="modal-btn"
-                    @click="onVideoOutputStandbyClear"
-                  >
-                    {{ t('settings.videoOutputStandbyClear') }}
-                  </button>
-                </div>
+              <section class="video-setting-block video-setting-block--standby">
+                <h3 class="settings-section-title">Playlist standby picture</h3>
+                <PictureChoice :key="projectEpoch" label="Playlist standby picture" destination="playlist" :image="voStandbyImage" :card="currentProject?.settings?.videoStandbyCard"
+                  :disabled="!currentProject || server.cueStartsBlocked" @image="filePicker = 'standby'" @editing="emit('close')" />
               </section>
-              <section v-if="voStatus" class="settings-field">
-                <VideoCaptureControls hide-standby-clear />
-              </section>
-            </div>
-            <div class="settings-rows settings-test-card">
-              <section class="settings-field test-card-heading">
-                <h3>{{ t('settings.testCardSection') }}</h3>
-                <label class="settings-label settings-label--checkbox">
-                  <input
-                    type="checkbox"
-                    :checked="voStatus?.testCard === true"
-                    :disabled="!voStatus?.open"
-                    @change="onVideoOutputTestCardChange"
-                  />
-                  {{ t('settings.videoOutputTestCard') }}
-                </label>
-              </section>
-              <section class="settings-field">
-                <TestCardControls
-                  :config="voTestCardConfig"
-                  :disabled="!voStatus"
-                  @change="onVideoOutputTestCardConfigChange"
-                />
-                <p
-                  v-if="voStatus?.testCardError"
-                  class="settings-help video-output-playback-error"
-                  role="alert"
-                >
-                  <strong>{{ t('common.error') }}:</strong>
-                  {{ voStatus.testCardError }}
-                </p>
+              <section class="video-setting-block video-setting-block--capture">
+                <h3 class="settings-section-title">{{ t('settings.captureSection') }}</h3>
+                <VideoCaptureControls v-if="voStatus" hide-standby-clear />
               </section>
             </div>
           </template>
@@ -670,6 +636,7 @@
 </template>
 
 <script setup lang="ts">
+import PictureChoice from './PictureChoice.vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { useOutputTarget } from '~/composables/useOutputTarget';
 import {
@@ -695,7 +662,7 @@ import { HEADER_WARNING_TIMING, type HeaderWarningTiming } from '~/utils/headerW
 import AboutContent from './AboutContent.vue';
 import ShowBackupsList from './ShowBackupsList.vue';
 import ControlConfigModal from './ControlConfigModal.vue';
-import TestCardControls from './TestCardControls.vue';
+import { useWorkspaceTab } from '~/composables/useWorkspaceTab';
 import { createTestCardConfig, type TestCardConfig } from '../../electron/test-card-config.mjs';
 import { DEFAULT_VIDEO_FRAMING, VIDEO_FRAME_PRESETS, VIDEO_FRAME_LIMITS, readVideoFraming } from '../../electron/video-output-framing.mjs';
 
@@ -819,7 +786,7 @@ const outputTargetOptions = computed(() => [
 //  - ui       : metering + list behaviour
 // help/about are informational tabs, not project settings — nothing in
 // them patches the document.
-type SettingsTabId = 'audio' | 'playback' | 'ui' | 'video' | 'shortcuts' | 'midi' | 'help' | 'about';
+type SettingsTabId = 'audio' | 'playback' | 'ui' | 'video' | 'cards' | 'shortcuts' | 'midi' | 'help' | 'about';
 interface SettingsTab {
   id: SettingsTabId;
   label: string;
@@ -828,6 +795,15 @@ interface SettingsTab {
 }
 
 const activeTab = useState<SettingsTabId>('projectSettingsTab', () => 'audio');
+const { openCards } = useWorkspaceTab();
+function openCardsWorkspace() { openCards(); emit('close'); }
+// Redirect older menu/link targets without mounting a second editor in Settings.
+watch([activeTab, () => props.open], ([tab, open], previous) => {
+  if (open && tab === 'cards') {
+    activeTab.value = previous?.[0] && previous[0] !== 'cards' ? previous[0] : 'audio';
+    openCardsWorkspace();
+  }
+}, { immediate: true });
 
 // Pre-show check opens its report in the lower panel, in place of Settings,
 // and runs itself there. Level Check walks each cue's loudest window on the
@@ -853,6 +829,7 @@ const tabs = computed<SettingsTab[]>(() => [
   { id: 'playback', icon: 'play_circle', label: t('settings.tabPlaybackBehaviour') },
   { id: 'ui', icon: 'desktop_windows', label: t('settings.tabUserInterface') },
   { id: 'video', symbol: 'video-output', label: t('settings.tabVideoOutput') },
+  { id: 'cards', icon: 'article', label: 'Cards' },
   { id: 'shortcuts', icon: 'keyboard', label: t('controls.shortcutBtn') },
   { id: 'midi', icon: 'piano', label: t('controls.tabMidi') },
   // menu_book, NOT help: a circled "?" reads as a tooltip affordance and
@@ -1129,7 +1106,9 @@ async function onVideoOutputIdentifyDisplays() {
 }
 
 async function onVideoOutputTestCardChange(event: Event) {
-  const show = (event.target as HTMLInputElement).checked;
+  await setVideoCardPicture((event.target as HTMLInputElement).checked);
+}
+async function setVideoCardPicture(show: boolean) {
   const api = window.electronAPI?.videoOutput;
   if (!api) return;
   settingsError.value = '';
@@ -1188,23 +1167,22 @@ async function onVideoOutputStandbyPicked(path: string) {
   const project = currentProject.value;
   const epoch = projectEpoch.value;
   if (!project || server.cueStartsBlocked) return;
+  const picture = () => JSON.stringify({ card: project.settings.videoStandbyCard ?? null, image: project.settings.videoStandbyImage || '' });
+  const baseline = picture();
   settingsError.value = '';
   try {
     const dest = await server.copyToMedia(path);
     if (currentProject.value !== project || projectEpoch.value !== epoch || server.cueStartsBlocked) return;
+    if (picture() !== baseline) throw new Error('The assigned picture changed while the image was being copied. The newer picture was left alone.');
     const folder = project.folderPath;
     const relative = folder && dest.startsWith(folder)
       ? dest.slice(folder.length).replace(/^[\\/]+/, '').replace(/\\/g, '/')
       : dest;
-    await applyPatch({ videoStandbyImage: relative });
+    await applyPatch({ videoStandbyImage: relative, videoStandbyCard: null });
   } catch (error) {
     console.warn('[ProjectSettings] standby image copy failed:', error);
     settingsError.value = describeSettingsError(error);
   }
-}
-
-async function onVideoOutputStandbyClear() {
-  await applyPatch({ videoStandbyImage: null });
 }
 
 let voOffStatus: (() => void) | null = null;
@@ -1470,6 +1448,8 @@ function close() {
 
 <style scoped>
 .project-settings-panel {
+  --settings-row-height: 36px;
+  --settings-control-height: 30px;
   flex: 1;
   min-height: 0;
   border-top: 1px solid var(--color-border);
@@ -1514,7 +1494,8 @@ function close() {
   align-self: stretch;
   min-width: 0;
   max-width: var(--settings-width);
-  border-inline-start: 1px solid var(--color-border);
+  gap: 4px;
+  padding: 5px;
 }
 .tab-btn {
   display: flex;
@@ -1525,8 +1506,8 @@ function close() {
   padding: 0 var(--spacing-sm);
   background: none;
   border: none;
-  border-inline-end: 1px solid var(--color-border);
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
   cursor: pointer;
   color: var(--color-text-primary);
   font-size: var(--type-metadata-size);
@@ -1535,6 +1516,7 @@ function close() {
 }
 .settings-tab-label {
   min-width: 0;
+  text-align: center;
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -1551,16 +1533,17 @@ function close() {
   background-color: var(--color-surface-hover);
 }
 .tab-btn[data-state='active'] {
-  color: var(--color-accent-text);
-  background: var(--color-accent-soft);
-  border-bottom-color: var(--color-accent);
+  color: var(--color-text-primary);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  box-shadow: var(--control-shadow);
 }
 .tab-btn:focus-visible { outline-offset: -3px; }
 
 @container (max-width: 1180px) {
   .tab-btn { padding-inline: var(--spacing-xs); }
-  .tab-btn .material-symbols-rounded,
-  .tab-btn :deep(.cue-symbol) { display: none; }
+  .tab-btn { gap: 4px; }
+  .tab-btn .material-symbols-rounded, .tab-btn :deep(.cue-symbol) { font-size: 16px; width: 16px; height: 16px; }
 }
 
 .settings-tabpanel {
@@ -1582,6 +1565,46 @@ function close() {
   gap: var(--spacing-sm);
   overflow-y: auto;
 }
+
+/* All output tools share one visible grid. No inner tabs or hidden form rows. */
+.project-settings-panel .settings-content.settings-content--video { display: block; width: 100%; padding-block: var(--spacing-sm); container-type: inline-size; }
+.video-output-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: stretch; gap: var(--spacing-xs) var(--spacing-sm); }
+/* Each tile occupies a shared heading line and a shared controls line. */
+.video-setting-block { grid-column: span 4; grid-row: span 2; min-width: 0; display: grid; grid-template-rows: subgrid; row-gap: var(--spacing-xs); padding: var(--spacing-sm); border: 1px solid var(--color-border); border-radius: var(--control-radius); background: var(--color-surface); }
+.video-setting-body { display: grid; align-content: start; gap: var(--spacing-xs); min-width: 0; }
+.video-setting-block > :not(.settings-section-title) { align-self: start; }
+.video-setting-block > .settings-section-title { margin: 0; min-height: var(--settings-control-height); padding: 0; border: 0; align-items: center; line-height: 1.25; }
+.video-setting-block .settings-field { padding: 0; }
+.video-setting-block .settings-help { margin: 0; }
+.video-setting-block .video-output-display-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--spacing-xs); }
+.video-setting-block .video-output-display-row > :first-child { min-width: 0; width: 100%; }
+.video-setting-block .video-output-status-row { align-items: baseline; gap: var(--spacing-xs); }
+.video-setting-block .video-output-standby { gap: var(--spacing-xs); margin: 0; }
+.video-setting-block--standby .video-output-standby-path { flex-basis: 100%; }
+.video-setting-block--standby .video-output-standby > .modal-btn { flex: none; }
+.video-framing-controls { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--spacing-xs); }
+.video-framing-controls .video-framing-row { display: grid; grid-template-columns: minmax(64px, 27%) minmax(0, 1fr); align-items: center; width: auto; gap: var(--spacing-xs); }
+.video-framing-controls .video-framing-row > .inline-choice-picker { width: 100%; }
+.video-framing-controls .video-framing-row > .settings-label { min-height: var(--settings-control-height); }
+.video-framing-controls .video-framing-size { flex-wrap: wrap; }
+.video-framing-controls .video-framing-dimensions { grid-column: 1 / -1; }
+.video-framing-controls .video-framing-dimensions .settings-field { flex: 1; width: auto; }
+.video-framing-controls .video-framing-row :deep(.inline-choice-picker) { min-width: 0; max-width: 100%; }
+.video-picture-sync { display: grid; gap: var(--spacing-xs); }
+.video-picture-sync .video-framing-row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: var(--spacing-xs); }
+.video-picture-sync .settings-input { width: 88px; }
+@container (max-width: 900px) {
+  .video-setting-block, .video-setting-block--delay, .video-setting-block--standby, .video-setting-block--capture { grid-column: span 6; }
+}
+@container (max-width: 640px) {
+  .video-setting-block, .video-setting-block--delay, .video-setting-block--standby, .video-setting-block--capture { grid-column: 1 / -1; }
+}
+.project-settings-panel .modal-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-xs); min-height: var(--settings-control-height); text-align: center; line-height: 1.2; }
+.project-settings-panel :is(.material-symbols-rounded, :deep(.cue-symbol)) { display: inline-flex; align-items: center; justify-content: center; line-height: 1; vertical-align: middle; }
+.project-settings-panel .settings-label--checkbox { align-items: center; }
+.project-settings-panel .show-checks__row { display: flex; align-items: center; gap: var(--spacing-sm); }
+.project-settings-panel .show-checks__row > .modal-btn { flex: none; }
+.project-settings-panel .show-checks__row .settings-help { margin: 0; }
 
 .settings-content--playback {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1609,25 +1632,29 @@ function close() {
 
 .settings-test-card { grid-column: span 2; }
 
-.video-check { grid-column: 1 / -1; }
-
-/* The two checks share one row across the tab: button, then what it does. */
+/* A single persistent check strip replaces the separate Audio/Video blocks.
+   It wraps in a narrow workspace rather than hiding an action off-screen. */
 .show-checks {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 0 0 auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  max-height: 35vh;
+  overflow-y: auto;
 }
-.settings-rows.show-checks > .settings-field.show-checks__row {
-  flex-direction: row;
-  justify-content: flex-start;
+.show-checks__row {
+  display: flex;
   align-items: center;
   gap: var(--spacing-sm);
+  min-width: 0;
   padding: 5px var(--spacing-sm);
 }
-.settings-rows.show-checks > .show-checks__row + .show-checks__row {
-  border-top: 0;
+.show-checks__row + .show-checks__row {
   border-inline-start: 1px solid var(--color-border);
 }
+.show-checks__row > .settings-help { margin: 0; min-width: 0; }
+.show-checks > .video-check-findings { grid-column: 1 / -1; }
 .show-checks__row > .modal-btn { flex: none; font-weight: 600; }
 .show-checks__row > .modal-btn:disabled { color: var(--color-text-disabled); cursor: default; }
 /* A check that is running: the button is filled, not just tinted. */
@@ -1636,11 +1663,6 @@ function close() {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-text-on-accent);
-}
-.settings-rows > .video-check-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--spacing-sm);
 }
 .video-check-findings {
   margin: 0;
@@ -1669,6 +1691,21 @@ function close() {
 
 .settings-content--about { display: block; }
 
+/* Keep compact settings readable instead of squeezing four narrow forms. */
+@container (max-width: 1280px) {
+  .settings-content--audio,
+  .settings-content--ui { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 640px) {
+  .settings-header { height: auto; flex-basis: auto; }
+  .settings-tabs { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tab-btn { min-height: 32px; }
+  .settings-content--audio,
+  .settings-content--ui,
+  .settings-content--playback { grid-template-columns: minmax(0, 1fr); }
+  .settings-content--playback > .settings-rows { grid-column: auto; }
+}
+
 .settings-content > .settings-error {
   grid-column: 1 / -1;
 }
@@ -1677,7 +1714,9 @@ function close() {
 .settings-rows {
   min-width: 0;
   border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--control-shadow);
 }
 
 .settings-content > .settings-field {
@@ -1764,13 +1803,12 @@ function close() {
 
 .settings-field > .settings-help { grid-column: 1 / -1; }
 
-.settings-content--playback .settings-field > :is(.settings-input, .inline-choice-picker:not([open])) {
+.settings-content--playback .settings-field > :is(.settings-input, .inline-choice-picker) {
   max-width: 180px;
   justify-self: end;
 }
 
 .settings-field > .inline-choice-picker { width: 100%; }
-.settings-field:has(> .inline-choice-picker[open]) { align-items: start; }
 .settings-field:has(> .inline-choice-picker) > .settings-label { min-height: var(--settings-control-height); }
 
 .settings-content--ui .track-height-control {
@@ -1903,20 +1941,16 @@ function close() {
 }
 .video-output-display-row .modal-btn,
 .video-output-standby .modal-btn { padding-inline: 6px; }
-.video-framing-row,
-.video-framing-dimensions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 62%);
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-.video-framing-row:has(> #video-frame-preset[open]) { grid-template-columns: minmax(0, 1fr); }
-.video-framing-row:has(> .inline-choice-picker[open]) { align-items: start; }
-.video-framing-row > .settings-label { min-height: var(--settings-control-height); }
-.video-framing-row:has(> #video-frame-preset[open]) > .settings-label { min-height: 0; }
-.video-framing-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.video-framing-size { display: flex; align-items: center; gap: var(--spacing-xs); }
-.video-framing-size .modal-btn { flex-shrink: 0; }
+.video-framing-row { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; max-width: 100%; }
+.video-framing-canvas { width: 260px; }
+.video-framing-row > .settings-label { min-height: 0; }
+.video-framing-row > .inline-choice-picker { width: 220px; max-width: 100%; }
+.video-framing-canvas > .inline-choice-picker { width: 100%; }
+.video-framing-dimensions { display: flex; gap: var(--spacing-sm); max-width: 100%; }
+.video-framing-dimensions > .settings-field { width: 96px; }
+.video-framing-size { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-xs); }
+.video-framing-size .settings-input { width: 88px; }
+.video-framing-size .modal-btn { flex: none; }
 .video-output-standby {
   display: flex;
   align-items: center;

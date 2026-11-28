@@ -748,6 +748,14 @@ To capture another screen instead, such as a presenter's slide, choose it under 
 
 A capture is saved with the show: it is there when the show is opened again and it travels with an exported show. Each capture is its own file, named with the cue and the time, so capturing again replaces the picture in use and leaves the earlier file in the media folder.
 
+### Use Video Cards
+
+Open **Cards** beside **Cues** to create or edit a card. To open an existing `.dwcard` without creating or assigning an audio cue, use **Import → Add Card** in the playlist; it opens as an independent draft in Cards. A card can contain text, timers, clocks, images, shapes and groups. Choose a starter thumbnail, or **New blank card**. Double-click a part name in **Parts** (or press **F2**) to rename it. Shape backgrounds include named color swatches as well as a custom color picker; Chroma green and Chroma blue are options, not defaults.
+
+To use the design with audio, choose its destination under **Use for** and then **Use this card**. **All audio in playlist** assigns it to every audio cue; **Playlist standby** is only the idle/Up Next picture. You can also select an audio cue and open **Properties → Cue picture → Card → Current** to assign the current Cards draft directly. Neither route requires a saved preset. The show stores an independent copy, so later edits to the draft or library do not change that assignment until you deliberately replace it. **Show card when no video** controls whether assigned cards are used when no video picture is present.
+
+Saving a preset, applying a design, selecting it for output and operating its timers are separate actions. **Apply design** does not by itself select output. Timer durations are edited as hours, minutes and seconds, with quick-duration buttons. In the live timer controls, enter a value in **Set time** as seconds (`45`), minutes:seconds (`15:30`) or hours:minutes:seconds (`01:00:05`), then choose **Set**. Setting time does not start a stopped timer, and setting a running timer leaves it running. The separate adjustment buttons remain available. Fixed-deadline timers cannot pause.
+
 ### Recover a frozen or failed video output
 
 Use **Settings → Video Output** to read output status. Renderer crashes and hangs latch a native black cover over the existing audience window while the operator controls remain available. The output then restarts by itself: at once after a crash, and as soon as a hung output answers again. One that keeps crashing restarts every 10 seconds. **Restart Output** in the header or in Video Output settings does the same at any time. The cover stays until the replacement view is ready. The replacement follows the current native cue state. Check the active cue before another GO. **Copy diagnostics** captures current output information for investigation.

@@ -7,7 +7,7 @@
  * - 3 dB increase = doubles power (2x energy)
  * 
  * Howler.js uses linear volume 0.0 to 1.0 (can go above 1.0 with Web Audio API)
- * We use -60 dB to +10 dB range in UI (-∞ to 0 dB in Howler, with +10dB headroom)
+ * We use -60 dB to +12 dB range in UI (-∞ to 0 dB in Howler, with +12dB headroom)
  */
 
 export const MEDIA_FILE_ACCEPT = [
@@ -20,8 +20,8 @@ export const MEDIA_FILE_ACCEPT = [
  * Convert decibels to linear volume
  * Formula: linear = 10^(dB/20)
  * 
- * @param db - Volume in decibels (-60 to +10)
- * @returns Linear volume (0.0 to ~3.16)
+ * @param db - Volume in decibels (-60 to +12)
+ * @returns Linear volume (0.0 to ~3.98)
  */
 export function dbToLinear(db: number): number {
   if (db <= -60) return 0;
@@ -32,8 +32,8 @@ export function dbToLinear(db: number): number {
  * Convert linear volume to decibels
  * Formula: dB = 20 * log10(linear)
  * 
- * @param linear - Linear volume (0.0 to ~3.16)
- * @returns Volume in decibels (-60 to +10)
+ * @param linear - Linear volume (0.0 to ~3.98)
+ * @returns Volume in decibels (-60 to +12)
  */
 export function linearToDb(linear: number): number {
   if (linear <= 0) return -60;

@@ -372,7 +372,11 @@ public:
                    double fade_in_override_sec = -1.0,
                    const audio::CueId& exclude_from_ducking = audio::CueId{},
                    double start_position_override_sec = -1.0,
-                   std::optional<std::uint64_t> expected_stop_revision = std::nullopt);
+                   std::optional<std::uint64_t> expected_stop_revision = std::nullopt,
+                   json* playback_instance = nullptr);
+    // A stale audition stop is a successful no-op, never a stop of a later pass.
+    bool stop_item_instance(const std::string& uuid, long long trigger_seq,
+                            const std::string& project_session);
     std::uint64_t playback_intent_revision();
     bool resume_item(const std::string& uuid, double position_sec,
                      std::uint64_t expected_intent_revision);
@@ -573,6 +577,10 @@ public:
     bool patch_theme(const json& patch);
     bool patch_settings(const json& patch, std::unique_lock<std::recursive_mutex>* project_lock = nullptr);
 
+    // Atomic card/image replacement only; no transport or output-device edits.
+    // The caller holds lock_project_session. A conflict returns no patch.
+    std::optional<json> replace_picture(const std::string& destination, const json& before, const json& after);
+
     // ---- Introspection ---------------------------------------------------
     std::vector<CueMeta> list_cues() const;
     std::optional<CueMeta> find_cue(const audio::CueId& id) const;
@@ -606,9 +614,7 @@ public:
     // current mirror finishes with no such entries.
     json audio_readiness() const;
 
-#ifndef LIVEPLAY_TEST_ACCESS
 private:
-#endif
     audio::AudioEngine&        engine_;
     mutable std::mutex         mutex_;
     std::mutex                 mirror_mutex_;
@@ -711,10 +717,6 @@ private:
     // settings, and transport callers. Always acquire before mutex_.
     std::mutex device_routing_mutex_;
     std::uint64_t device_routing_generation_ = 0; // guarded by device_routing_mutex_
-#ifdef LIVEPLAY_TEST_NO_DEVICE_ROUTING
-    bool test_program_main_routing_ = false;
-    bool test_loader_main_routing_ = false;
-#endif
     // Next free master channel pair when allocating new device routings.
     // Default device occupies 0/1; preview occupies 30/31; overrides start
     // at 2 and increment by 2.

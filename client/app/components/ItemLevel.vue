@@ -1,7 +1,7 @@
 <template>
   <!-- One level control for a cue, a group or a QuickPlay. It edits the values
        Properties already owns, nothing new: a cue's `volume` (stored linear,
-       shown in dB, -60 to +10 like the Volume field) and a group's
+       shown in dB, -60 to +12 like the Volume field) and a group's
        `groupGainDb` (-60 to 0 like the Group level slider). -->
   <span class="item-level" draggable="false"
     @click.stop @dblclick.stop @pointerdown.stop @mousedown.stop>
@@ -54,7 +54,7 @@ const { saveProject } = useProject();
 const STEP_DB = 0.5;
 const range = computed(() => props.item.type === 'group'
   ? { min: -60, max: 0, step: 0.5 }
-  : { min: -60, max: props.maxDb ?? 10, step: 0.1 });
+  : { min: -60, max: props.maxDb ?? 12, step: 0.1 });
 const label = computed(() => props.item.type === 'group' ? 'playlist.groupLevelFor' : 'playlist.cueLevelFor');
 const level = computed(() => {
   const { min, max } = range.value;
@@ -99,8 +99,11 @@ function nudge(direction: number, event: Event) {
   border: 1px solid var(--color-border);
   border-radius: var(--control-radius);
   background: var(--color-control);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
   cursor: default;
 }

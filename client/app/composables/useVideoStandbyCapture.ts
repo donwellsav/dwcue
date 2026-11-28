@@ -1,3 +1,4 @@
+import type { CardDocument } from '~/types/card';
 import type { AudioItem } from '~/types/project';
 import { captureFileName, dataUrlToFile, showMediaUrl, showRelativePath } from '~/utils/stillCapture';
 
@@ -14,6 +15,7 @@ export interface StillCaptureRecord {
   // Where it was saved, and what was there before.
   path: string;
   previous: string | null;
+  previousCard?: CardDocument | null;
 }
 
 /**
@@ -64,19 +66,21 @@ export function useVideoStandbyCapture() {
 
   const standbyPath = computed<string | null>(() =>
     (currentProject.value as any)?.settings?.videoStandbyImage || null);
+  const standbyCard = computed(() => currentProject.value?.settings?.videoStandbyCard ?? null);
   const pictureUrl = (path: string | null | undefined) =>
     showMediaUrl(server.serverUrl, server.effectiveAccessToken, currentProject.value?.folderPath, path);
 
   // Null or '' is "no picture". The engine merges what it is sent, so the
   // field is emptied rather than removed: a removed field would linger there.
-  function setStandbyPicture(path: string | null) {
+  function setStandbyPicture(path: string | null, card: CardDocument | null = null) {
     const project = currentProject.value as any;
     if (!project) return;
-    project.settings = { ...(project.settings ?? {}), videoStandbyImage: path || null };
+    project.settings = { ...(project.settings ?? {}), videoStandbyImage: path || null, videoStandbyCard: card };
   }
 
-  function setCuePicture(cue: AudioItem, path: string | null) {
+  function setCuePicture(cue: AudioItem, path: string | null, card: CardDocument | null = null) {
     cue.imagePath = path || '';
+    cue.card = card;
     // A QuickPlay's own cue is saved with the show, like any change to a tile.
     if (!(cue.index?.[0] >= 0)) void saveProject();
   }
@@ -131,9 +135,10 @@ export function useVideoStandbyCapture() {
       const target_ = cue && findCue(cue.uuid);
       if (cue && !target_) return;
       const previous = target_ ? (target_.imagePath || null) : standbyPath.value;
+      const previousCard = target_ ? target_.card : standbyCard.value;
       if (target_) setCuePicture(target_, path);
       else setStandbyPicture(path);
-      lastCapture.value = { target, itemUuid: cue?.uuid ?? null, cueLabel: label, image, path, previous };
+      lastCapture.value = { target, itemUuid: cue?.uuid ?? null, cueLabel: label, image, path, previous, previousCard };
       showHeaderWarning(cue ? t('standbyCapture.cueCaptured', { cue: label }) : t('standbyCapture.sessionCaptured'));
     } catch (error) {
       if (isCurrent()) showHeaderWarning(failureText(error));
@@ -146,16 +151,17 @@ export function useVideoStandbyCapture() {
   const canUndo = computed(() => {
     const last = lastCapture.value;
     if (!last) return false;
-    if (last.target === 'standby') return standbyPath.value === last.path;
-    return findCue(last.itemUuid)?.imagePath === last.path;
+    if (last.target === 'standby') return !standbyCard.value && standbyPath.value === last.path;
+    const cue = findCue(last.itemUuid);
+    return !cue?.card && cue?.imagePath === last.path;
   });
 
   /** Put back what the last capture replaced. The captured file is left where it is. */
   function undoCapture() {
     const last = lastCapture.value;
     if (!last || !canUndo.value) return;
-    if (last.target === 'standby') setStandbyPicture(last.previous);
-    else setCuePicture(findCue(last.itemUuid)!, last.previous);
+    if (last.target === 'standby') setStandbyPicture(last.previous, last.previousCard ?? null);
+    else setCuePicture(findCue(last.itemUuid)!, last.previous, last.previousCard ?? null);
     lastCapture.value = null;
     showHeaderWarning(t('standbyCapture.undone'));
   }
@@ -186,6 +192,6 @@ export function useVideoStandbyCapture() {
 
   return {
     captureStill, saveStill, undoCapture, clearPicture, canUndo, standbyCapturePending, lastCapture,
-    captureCue, cueLabel, standbyPath, pictureUrl, openCapturePanel,
+    captureCue, cueLabel, standbyPath, standbyCard, pictureUrl, openCapturePanel,
   };
 }

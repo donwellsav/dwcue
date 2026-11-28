@@ -1,0 +1,1322 @@
+{
+  "source": "google/fonts",
+  "revision": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+  "families": [
+    {
+      "id": "inter",
+      "family": "Inter",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "opsz": [
+          14.0,
+          32.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Inter[opsz,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+          "bytes": 876576,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "Inter-Italic[opsz,wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6",
+          "bytes": 906596,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/inter/OFL.txt",
+      "metadataSha256": "79e4721ef4f72251c6080a40dfd9efb6728b4df1fc690f0c70eb4b1b5303a5b0",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/inter/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "roboto",
+      "family": "Roboto",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "math",
+        "menu",
+        "symbols",
+        "vietnamese"
+      ],
+      "axes": {
+        "wdth": [
+          75.0,
+          100.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Roboto[wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
+          "bytes": 488584,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "Roboto-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182",
+          "bytes": 530944,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/roboto/Roboto-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/roboto/OFL.txt",
+      "metadataSha256": "6fef19da54fb62d152f0c7b21710e6849950db7ecf852ea29511c593dad462f0",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/roboto/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "notosans",
+      "family": "Noto Sans",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "devanagari",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wdth": [
+          62.5,
+          100.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "NotoSans[wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
+          "bytes": 2049096,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "NotoSans-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "58e6e0ebd1931b29a365aa2d3e2ee9a9e831a3af7cf3ad1462d4e72154f0b291",
+          "bytes": 2322640,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosans/NotoSans-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosans/OFL.txt",
+      "metadataSha256": "9fd9566184e9833ae3a33b8950e2782a8abb1f0a9d6fb2c51b3fb615f2d78cfe",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosans/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "notoserif",
+      "family": "Noto Serif",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "math",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wdth": [
+          62.5,
+          100.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "NotoSerif[wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "4d8e6761424656867019081a1a01336f3cb086982682698714054fc33f782713",
+          "bytes": 1887192,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "NotoSerif-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "e87acbc6c0efd0d9a20d6a8cbbda2b266c14be3a3a6f5af8ec9d7b2460570ad1",
+          "bytes": 2448496,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notoserif/NotoSerif-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notoserif/OFL.txt",
+      "metadataSha256": "659cf6a2475eabfa3e3bbb92e3ed15c604e6fb035b3b1057d469cc88e67357bb",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notoserif/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "notosansmono",
+      "family": "Noto Sans Mono",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wdth": [
+          62.5,
+          100.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "NotoSansMono[wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "2cb2adb378a8f574213e23df697050b83c54c27df465a2015552740b2769a081",
+          "bytes": 1708408,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansmono/NotoSansMono%5Bwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansmono/OFL.txt",
+      "metadataSha256": "b352d8a4620ee1378cbd268a9c326172f87ed5fda8da7d7519a1857209a4a335",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansmono/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "robotocondensed",
+      "family": "Roboto Condensed",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "RobotoCondensed[wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "dace262afcee68a5276f200d8026c57221735c0118ab5fda8c2c0d3dc409a8d0",
+          "bytes": 371616,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/robotocondensed/RobotoCondensed%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "RobotoCondensed-Italic[wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "78f643b1923008b00dfc9b371a2ecd4d80a017722925f1a3fac9940be56d1b7d",
+          "bytes": 388124,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/robotocondensed/RobotoCondensed-Italic%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "0e4cc6ece88573545be2ed25835363662a6182ba4a4c1b5c8feda52add30e8a6",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/robotocondensed/OFL.txt",
+      "metadataSha256": "2661545ea47047600f634d2b2485b9794758c1088b2dac15024ebc6c20fc1f47",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/robotocondensed/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "oswald",
+      "family": "Oswald",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          200.0,
+          700.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Oswald[wght].ttf",
+          "style": "normal",
+          "weight": [
+            200.0,
+            700.0
+          ],
+          "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
+          "bytes": 172088,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/oswald/Oswald%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "0fd731a904b729a4e02eaf5e8ebd06783edd9abe400e8882760160230675b652",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/oswald/OFL.txt",
+      "metadataSha256": "3d5119d2e99a15e7c2973937d10a77e7aa1fc6a28fe173b02e059485aa596097",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/oswald/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "barlowcondensed",
+      "family": "Barlow Condensed",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "BarlowCondensed-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996",
+          "bytes": 102480,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/barlowcondensed/BarlowCondensed-Regular.ttf"
+        },
+        {
+          "filename": "BarlowCondensed-Italic.ttf",
+          "style": "italic",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "063615da0a64f318397de2afac330dfbfbbf4cdb562a9987cb72bfdcbd37ba7c",
+          "bytes": 109856,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/barlowcondensed/BarlowCondensed-Italic.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/barlowcondensed/OFL.txt",
+      "metadataSha256": "fdb9c7b3c0c2c1069bc0193f0b72fb95efef36dc155c281e307da71b7dcfc558",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/barlowcondensed/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "bebasneue",
+      "family": "Bebas Neue",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "DISPLAY",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "BebasNeue-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
+          "bytes": 61400,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/bebasneue/BebasNeue-Regular.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "72082f6cb4d04be2ecf7cc7d9e1e7d73787f0af8a5a278a47cade70c16b78341",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/bebasneue/OFL.txt",
+      "metadataSha256": "180da4f2ee7757e589eb5cb82f32c58b64c49f015e504ccab6b21401e7f5d43a",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/bebasneue/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "anton",
+      "family": "Anton",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "DISPLAY",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "Anton-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab",
+          "bytes": 170812,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/anton/Anton-Regular.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "ee67e6ee22790b7929f1a3769ca2801d565c64b5a9096942c1adf5596de9c9e4",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/anton/OFL.txt",
+      "metadataSha256": "53e7d98a610693d7163915083540a2400f2663ec775753230d15861087c116e1",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/anton/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "abrilfatface",
+      "family": "Abril Fatface",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "DISPLAY",
+      "subsets": [
+        "menu",
+        "latin",
+        "latin-ext"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "AbrilFatface-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "5971d4a3758a922a9fedc7f6fb825a96341a2e718c45a4b2c9a6b417c8c4dbe9",
+          "bytes": 67364,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/abrilfatface/AbrilFatface-Regular.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "aba8997e16b1e3888c6e855ba883c70d96bd4375bff8cb9c7ce0f097200f74b8",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/abrilfatface/OFL.txt",
+      "metadataSha256": "c51555bef2ee73adf574717d2b4497480abcaf033d96a5ad172560d9e79d2685",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/abrilfatface/METADATA.pb",
+      "reservedNameLines": [
+        "with Reserved Font Names \"Abril\" and \"Abril Fatface\""
+      ]
+    },
+    {
+      "id": "playfairdisplay",
+      "family": "Playfair Display",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SERIF",
+      "subsets": [
+        "cyrillic",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          400.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "PlayfairDisplay[wght].ttf",
+          "style": "normal",
+          "weight": [
+            400.0,
+            900.0
+          ],
+          "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
+          "bytes": 300724,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "PlayfairDisplay-Italic[wght].ttf",
+          "style": "italic",
+          "weight": [
+            400.0,
+            900.0
+          ],
+          "sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b",
+          "bytes": 278688,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "566be814f8e96e93dfa16101331557eb6b5467e9e03f627c0910fe93ca12300e",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/playfairdisplay/OFL.txt",
+      "metadataSha256": "c517b3fff83a7fc2cf41648efccc298eb55ff4776677685d6b5753e8be1e4eef",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/playfairdisplay/METADATA.pb",
+      "reservedNameLines": [
+        "Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name \"Playfair Display\""
+      ]
+    },
+    {
+      "id": "lora",
+      "family": "Lora",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "math",
+        "menu",
+        "symbols",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          400.0,
+          700.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Lora[wght].ttf",
+          "style": "normal",
+          "weight": [
+            400.0,
+            700.0
+          ],
+          "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7",
+          "bytes": 212196,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/lora/Lora%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "Lora-Italic[wght].ttf",
+          "style": "italic",
+          "weight": [
+            400.0,
+            700.0
+          ],
+          "sha256": "22d8d8854b53807aa664ca34f2031a9ed57a1d0dea296b8b96cdd3aad937a2b3",
+          "bytes": 221232,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/lora/Lora-Italic%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "1d9a970809ac804b582a6ce7f0ebc4e7fefcbfd7ff6299cad35ee656a21be716",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/lora/OFL.txt",
+      "metadataSha256": "6d9e38cc8926e903359a1c4c358fd2e71864f422aae9550d0d9a2ae0c62ddb8d",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/lora/METADATA.pb",
+      "reservedNameLines": [
+        "Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name \"Lora\"."
+      ]
+    },
+    {
+      "id": "sourceserif4",
+      "family": "Source Serif 4",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "opsz": [
+          8.0,
+          60.0
+        ],
+        "wght": [
+          200.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "SourceSerif4[opsz,wght].ttf",
+          "style": "normal",
+          "weight": [
+            200.0,
+            900.0
+          ],
+          "sha256": "97b2d4da6e3cb494b5a1e66ae176914d852ccabef49e0c02c0df25f3e39aca0b",
+          "bytes": 1209508,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "SourceSerif4-Italic[opsz,wght].ttf",
+          "style": "italic",
+          "weight": [
+            200.0,
+            900.0
+          ],
+          "sha256": "15fbc7e4679489a501998c3669272637a6646388ef7e4bd77eebb5bf967a1f42",
+          "bytes": 855432,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/sourceserif4/SourceSerif4-Italic%5Bopsz%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "5f94c3fd3a23131a417ab5a0c8452de57e70c3cfb9f604d88241f7065ebf9fd9",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/sourceserif4/OFL.txt",
+      "metadataSha256": "f7b88902c1d2f41839a3f7bf6723d1e64044c7c183b82871ce770a95f24b84e3",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/sourceserif4/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "dmserifdisplay",
+      "family": "DM Serif Display",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SERIF",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "DMSerifDisplay-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616",
+          "bytes": 76580,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf"
+        },
+        {
+          "filename": "DMSerifDisplay-Italic.ttf",
+          "style": "italic",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "df74c0ac387baeaeb0fe4f2324e1668e6a3ed8c09cd9796fe162c71753e19e45",
+          "bytes": 71208,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "a3e5cdd67d4571dd0a24fcc968de0efde7ae97ef752daf0906e4767619dd7231",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dmserifdisplay/OFL.txt",
+      "metadataSha256": "3014380ddec81e774af2ab07a903542367573ce4e4d19ca8c01b928e970c1268",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dmserifdisplay/METADATA.pb",
+      "reservedNameLines": [
+        "Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC."
+      ]
+    },
+    {
+      "id": "spacegrotesk",
+      "family": "Space Grotesk",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          300.0,
+          700.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "SpaceGrotesk[wght].ttf",
+          "style": "normal",
+          "weight": [
+            300.0,
+            700.0
+          ],
+          "sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72",
+          "bytes": 136676,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/spacegrotesk/OFL.txt",
+      "metadataSha256": "3713adf5c1a21affdbede103b6bb23f551d4195771fa8bc1b91ce813bd1623ee",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/spacegrotesk/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "montserrat",
+      "family": "Montserrat",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Montserrat[wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
+          "bytes": 744936,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "Montserrat-Italic[wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c",
+          "bytes": 762376,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/montserrat/Montserrat-Italic%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/montserrat/OFL.txt",
+      "metadataSha256": "c48dbcaee013b8f6a33e7e6a79191adbf098a36839367d9750598594ff664e5f",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/montserrat/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "poppins",
+      "family": "Poppins",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "devanagari",
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "Poppins-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+          "bytes": 160316,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/poppins/Poppins-Regular.ttf"
+        },
+        {
+          "filename": "Poppins-Italic.ttf",
+          "style": "italic",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "4fa76ae75b40f926420514044722cb97f32186cafd3b38263cc34dad7174d46d",
+          "bytes": 184544,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/poppins/Poppins-Italic.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/poppins/OFL.txt",
+      "metadataSha256": "8121646e47a90cbcd2f4664e0df036944880035522b4f25ec51cb9465428b346",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/poppins/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "nunitosans",
+      "family": "Nunito Sans",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "YTLC": [
+          440.0,
+          540.0
+        ],
+        "opsz": [
+          6.0,
+          12.0
+        ],
+        "wdth": [
+          75.0,
+          125.0
+        ],
+        "wght": [
+          200.0,
+          1000.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "NunitoSans[YTLC,opsz,wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            200.0,
+            1000.0
+          ],
+          "sha256": "f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d",
+          "bytes": 571240,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/nunitosans/NunitoSans%5BYTLC%2Copsz%2Cwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "NunitoSans-Italic[YTLC,opsz,wdth,wght].ttf",
+          "style": "italic",
+          "weight": [
+            200.0,
+            1000.0
+          ],
+          "sha256": "d9d5db18f3c11221a4fbb553cbc709391c1179964c7eaa4466ef43c78aa4492f",
+          "bytes": 558412,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/nunitosans/NunitoSans-Italic%5BYTLC%2Copsz%2Cwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "efbb0c9e864cef973982d9a17567e6be5c3d1759695574586f3f18c7ecca064b",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/nunitosans/OFL.txt",
+      "metadataSha256": "b60c93a2cdadb477316d22d22c8d43fa957899a4e4fe75cbb2b9e39e03c5e96e",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/nunitosans/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "atkinsonhyperlegible",
+      "family": "Atkinson Hyperlegible",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "AtkinsonHyperlegible-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "7fb917c89019896d0b52ee84b7cbb3304c18cb90b19a62f5e32712bd23e97669",
+          "bytes": 54348,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Regular.ttf"
+        },
+        {
+          "filename": "AtkinsonHyperlegible-Italic.ttf",
+          "style": "italic",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "021beda4d3c6edfc78872e436d74009f9a1bcb294331908fe5747c61d3dcc514",
+          "bytes": 54892,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Italic.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "f32d22b3908fcad2c86a74000614ec22e6a7f66ea7e867e616026a27aebdc143",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/atkinsonhyperlegible/OFL.txt",
+      "metadataSha256": "13d7f7361ca762420bc0b8a483fbcae6c94598b5a372aee4b8b6f4e382d3282f",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/atkinsonhyperlegible/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "jetbrainsmono",
+      "family": "JetBrains Mono",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "MONOSPACE",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          100.0,
+          800.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "JetBrainsMono[wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            800.0
+          ],
+          "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+          "bytes": 187208,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "JetBrainsMono-Italic[wght].ttf",
+          "style": "italic",
+          "weight": [
+            100.0,
+            800.0
+          ],
+          "sha256": "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558",
+          "bytes": 191556,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/jetbrainsmono/JetBrainsMono-Italic%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/jetbrainsmono/OFL.txt",
+      "metadataSha256": "220f22dd4d2a3d9c77183fbbcb250779267725d90d9be673b403dc6bcfada0af",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/jetbrainsmono/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "ibmplexmono",
+      "family": "IBM Plex Mono",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "MONOSPACE",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "menu",
+        "symbols2",
+        "vietnamese"
+      ],
+      "axes": {},
+      "faces": [
+        {
+          "filename": "IBMPlexMono-Regular.ttf",
+          "style": "normal",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
+          "bytes": 135580,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono/IBMPlexMono-Regular.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-Italic.ttf",
+          "style": "italic",
+          "weight": [
+            400,
+            400
+          ],
+          "sha256": "3362fc791b0652193328b862c1c5f23a789bc7288b1617fa63302f88689a2a34",
+          "bytes": 143920,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono/IBMPlexMono-Italic.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono/OFL.txt",
+      "metadataSha256": "006b605a8a45174a3f8ad9456006233ff8f13cf3cae7fe7602904334dc323c7c",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono/METADATA.pb",
+      "reservedNameLines": [
+        "Copyright \u00a9 2017 IBM Corp. with Reserved Font Name \"Plex\""
+      ]
+    },
+    {
+      "id": "firacode",
+      "family": "Fira Code",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "MONOSPACE",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "symbols2",
+        "menu"
+      ],
+      "axes": {
+        "wght": [
+          300.0,
+          700.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "FiraCode[wght].ttf",
+          "style": "normal",
+          "weight": [
+            300.0,
+            700.0
+          ],
+          "sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb",
+          "bytes": 260364,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/firacode/FiraCode%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "926041dac670e6922505e35ac1661a4e8d20f1ffeabbbcb5edb5544370702369",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/firacode/OFL.txt",
+      "metadataSha256": "815580aeae2482e87f5f033f8a43b3c61c3e81761b79db5d783612430133a366",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/firacode/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "orbitron",
+      "family": "Orbitron",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "latin",
+        "menu"
+      ],
+      "axes": {
+        "wght": [
+          400.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Orbitron[wght].ttf",
+          "style": "normal",
+          "weight": [
+            400.0,
+            900.0
+          ],
+          "sha256": "f42db2dd16e642258e35782916eceb1dcdbea06fb958d77ad71dc5963587e8fd",
+          "bytes": 38576,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/orbitron/Orbitron%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "ab609b0e110d622435ff337cdf233288556e011bbf9bd0550be98846c0630819",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/orbitron/OFL.txt",
+      "metadataSha256": "6e897c83b8fcdeccb78accb132efd7b279267b684484aa0735b78aba711d0b36",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/orbitron/METADATA.pb",
+      "reservedNameLines": [
+        "Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: \"Orbitron\""
+      ]
+    },
+    {
+      "id": "oxanium",
+      "family": "Oxanium",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "DISPLAY",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {
+        "wght": [
+          200.0,
+          800.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Oxanium[wght].ttf",
+          "style": "normal",
+          "weight": [
+            200.0,
+            800.0
+          ],
+          "sha256": "2ce01d946e1e1ffc8d7eecfffbda8623bedd63eaf811a20488c4b69af45babb0",
+          "bytes": 43536,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/oxanium/Oxanium%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "fe17c0f2581d71b4e1ea7e636e7f4877c29223e11bb1dd1a871e8c3f2a86336b",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/oxanium/OFL.txt",
+      "metadataSha256": "adf6faeb4238003d1d5eb8d15f59c940e145672e3f78bcf82b1802afe9f7c4d2",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/oxanium/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "caveat",
+      "family": "Caveat",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "HANDWRITING",
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {
+        "wght": [
+          400.0,
+          700.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "Caveat[wght].ttf",
+          "style": "normal",
+          "weight": [
+            400.0,
+            700.0
+          ],
+          "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+          "bytes": 403648,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/caveat/Caveat%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "1f9d81d094273d82f3898a1ee8b598a717d050ecbf5ff7bede105b704880157b",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/caveat/OFL.txt",
+      "metadataSha256": "038342ea08d3f09e11b7f08cfd1e1d556b4f56a48269b0909395aa6fecd4c4f7",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/caveat/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "dancingscript",
+      "family": "Dancing Script",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "HANDWRITING",
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "menu",
+        "vietnamese"
+      ],
+      "axes": {
+        "wght": [
+          400.0,
+          700.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "DancingScript[wght].ttf",
+          "style": "normal",
+          "weight": [
+            400.0,
+            700.0
+          ],
+          "sha256": "21808625578fe8d8cd10cb684be546dca077b27cd03a53a2f1ec11dc743c924c",
+          "bytes": 133636,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dancingscript/DancingScript%5Bwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "6f090277c00af96651ce6dbcc38ff1591047a3bffef486e80b6a32e8276a8201",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dancingscript/OFL.txt",
+      "metadataSha256": "02340c7f8cd71fc22a4a54466f4bf45ff699db9e43fc0a0dc8e448f7c60756df",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/dancingscript/METADATA.pb",
+      "reservedNameLines": [
+        "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'."
+      ]
+    },
+    {
+      "id": "notosansarabic",
+      "family": "Noto Sans Arabic",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "arabic",
+        "latin",
+        "latin-ext",
+        "math",
+        "menu",
+        "symbols"
+      ],
+      "axes": {
+        "wdth": [
+          62.5,
+          100.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "NotoSansArabic[wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+          "bytes": 844676,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansarabic/OFL.txt",
+      "metadataSha256": "514bf8961fb28742be1947e6627d6c46f5a5bf3c6d7136548b16e9a8885991b9",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansarabic/METADATA.pb",
+      "reservedNameLines": []
+    },
+    {
+      "id": "notosansdevanagari",
+      "family": "Noto Sans Devanagari",
+      "version": "06bfe0d62a98375cb09c942fa18e68bd32cff057",
+      "category": "SANS_SERIF",
+      "subsets": [
+        "devanagari",
+        "latin",
+        "latin-ext",
+        "menu"
+      ],
+      "axes": {
+        "wdth": [
+          62.5,
+          100.0
+        ],
+        "wght": [
+          100.0,
+          900.0
+        ]
+      },
+      "faces": [
+        {
+          "filename": "NotoSansDevanagari[wdth,wght].ttf",
+          "style": "normal",
+          "weight": [
+            100.0,
+            900.0
+          ],
+          "sha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e",
+          "bytes": 641944,
+          "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf"
+        }
+      ],
+      "license": "OFL-1.1",
+      "licenseSha256": "a216f6f8d85c7228093e0ee5e258d9d377e6671f68acb4db1930b29583d0f331",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansdevanagari/OFL.txt",
+      "metadataSha256": "270c852f690d505bf6b503304ab97ef7aee4d9b86b87847a25c303f1e821a3d5",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosansdevanagari/METADATA.pb",
+      "reservedNameLines": []
+    }
+  ],
+  "selectionNotes": "29 families; Merriweather omitted to avoid 9.2 MB of overlapping serif assets. Original upstream binaries, no subsetting or internal renaming."
+}

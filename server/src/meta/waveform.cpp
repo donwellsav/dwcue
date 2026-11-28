@@ -27,7 +27,10 @@ namespace {
 std::size_t oversample_factor(std::uint32_t bucket_count) noexcept {
     if (bucket_count <= 4096) return 16;
     if (bucket_count <= 8192) return 8;
-    return 4;
+    if (bucket_count <= 16384) return 4;
+    if (bucket_count <= 32768) return 2;
+    // Keep the streaming intermediate capped at 65,536 sub-buckets per channel.
+    return 1;
 }
 
 std::uint64_t frame_at(std::optional<std::chrono::milliseconds> time,
@@ -99,7 +102,7 @@ Waveform compute_waveform(const std::filesystem::path& path,
                           std::optional<std::chrono::milliseconds> analysis_end,
                           bool verify_only) noexcept {
     Waveform out;
-    bucket_count = std::clamp<std::uint32_t>(bucket_count, 16, 16384);
+    bucket_count = std::clamp<std::uint32_t>(bucket_count, 16, 65536);
 
     ma_decoder_config cfg = audio::decoder_config(ma_format_f32, 0, 0);
     ma_decoder decoder{};

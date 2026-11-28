@@ -448,9 +448,7 @@ public:
     // the clock-master output plus the period its device is playing.
     double output_delay_seconds() const noexcept;
 
-#ifndef LIVEPLAY_TEST_ACCESS
 private:
-#endif
     // An output's ring holds kDeviceRingBlocks. Its clock is matched around
     // the middle of kDeviceClockBlocks (target 4.5 blocks); the rest is
     // headroom. When the clock master's queue is reset (a reroute, a lost
@@ -497,10 +495,9 @@ private:
         // computer's default output changes. Set before the device is shared.
         bool                        follows_default = false;
         // What a recovery needs to build a fresh native stream for this
-        // device (set at open): the engine's device lifecycle lock, the
-        // native context (null: miniaudio's own) and the period size.
+        // device (set at open): the engine's device lifecycle lock and
+        // the period size.
         std::shared_ptr<std::timed_mutex> lifecycle;
-        ma_context*                 native_context = nullptr;
         FrameCount                  period_frames = 0;
         std::atomic<std::uint64_t>  native_reopens{0};
         // Watchdog only: when a lost output may next be retried.
@@ -593,12 +590,6 @@ private:
     // miniaudio device init/uninit mutates backend-global state on some
     // platforms. Retained across engine lifetimes by unfinished native jobs.
     std::shared_ptr<std::timed_mutex>             device_lifecycle_mutex_;
-#ifdef LIVEPLAY_TEST_HOOKS
-    ma_context*                                  device_test_context_ = nullptr;
-#endif
-#ifdef LIVEPLAY_TEST_ACCESS
-    std::function<void()>                        before_render_wait_snapshot_for_test_;
-#endif
     std::uint64_t                                next_recovery_request_id_ = 1;
     mutable std::mutex                           mutex_;          // guards registries + topology rebuild
     std::unordered_map<std::string, std::shared_ptr<PlaybackItem>>  items_;
@@ -704,7 +695,7 @@ private:
     void render_one_block(const Topology& topo);
     static void decode_loop(const std::shared_ptr<DecodeState>& state);
     static void refresh_device_catalog(const std::shared_ptr<DeviceCatalog>& catalog,
-        const std::shared_ptr<std::timed_mutex>& lifecycle, ma_context* test_context);
+        const std::shared_ptr<std::timed_mutex>& lifecycle);
     void retire_device(const std::shared_ptr<Device>& device);
     void device_watchdog_loop();
     static void recover_device(const std::shared_ptr<Device>& device, std::uint64_t generation,

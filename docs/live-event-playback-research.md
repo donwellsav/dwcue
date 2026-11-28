@@ -72,8 +72,6 @@ The same probe alternated eight unprepared starts and eight paused-standby start
 
 The standby elements reached `readyState=4` before GO. The raw `prepMs` field is an estimate computed by subtracting a nominal timer wait from elapsed time; it includes scheduling overshoot and must not be treated as pure load/decode latency. The largest observed on-air callback gap during the short preparation windows was **50 ms**, versus up to 50 ms in the baseline windows too. This small, warm, synthetic sample neither proves a useful latency improvement nor sustained contention safety. No physical-pixel sensor, native audio, nonzero in-point, sustained decoder pressure or actual customer file was used.
 
-Reproduction: [probe source](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/live-event-research/playback-probe.cjs), [raw results](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/live-event-research/playback-probe-results.jsonl), [summary](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/live-event-research/playback-probe-summary.json). Run `node --test /Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/live-event-research/playback-probe.cjs` from this checkout's environment. The single isolated test passed, including its controlled renderer kill and resource cleanup.
-
 ## Which preparation mechanisms transfer from production players?
 
 The [preparation report](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/research-video-preparation.md) contains pinned source links, current local callers, detailed tradeoffs and screened arXiv results. These are materially different mechanisms:
@@ -133,49 +131,6 @@ The useful research here concerns observation, resource contention and measureme
 | [Provost et al., arXiv:2602.17381v1](https://arxiv.org/html/2602.17381v1), 19 Feb 2026, full text | Uses synchronized physical sensing and LED/phototransistor measurements; calibrates sensor/scheduling baseline error before field trials. Reports roughly .5 ms baseline precision for its optical path and 4 ms for its combined end-to-end setup. | Transfer the separation of control, software presentation and physical-output timing, plus calibration. A flash/beep/physical capture can reveal PA/projector delay hidden from callbacks. Vehicle/network timings and human driving thresholds do not set a corporate-show GO or A/V limit. |
 | [QWin, arXiv:2106.09206](https://arxiv.org/abs/2106.09206), June 2021, assessed in storage research | Tail-latency-aware CPU-core allocation at shared storage; dedicated queues/threads still contend for cores. | Supports checking contention after moving work to a pool. Its data-center resource allocator is not a desktop playback component or a quantitative prediction for this app. |
 | [Collignon et al., arXiv:2511.16177v1](https://arxiv.org/html/2511.16177v1), 20 Nov 2025 | Regulates client I/O rates with a PI controller in a multi-node, write-intensive HPC workload; reports up to 20% lower runtime and improved tail behavior. | Supports measuring/admitting background copy, scan and preload load. It does not justify importing its controller or performance percentages into this read-dominated desktop player. No local reproduction of its gains was performed. |
-
-## Evidence needed before claiming show readiness
-
-These are falsifiable research questions and evidence boundaries, not a rollout schedule:
-
-- **Correct GO:** measure GO receipt, native audio onset/playhead, requested in-point, source/seek completion, first correct submitted frame and first physically visible frame. Test zero and nonzero in-points, repeated same-file GO, different GOPs/codecs/resolutions and a last-second change of target. Keep median, tail and worst observations; eight warm starts do not establish a p95 or maximum guarantee.
-- **Control under load/failure:** repeat the injected stall while measuring receipt, dispatch, state application and physical audio response to Stop separately. Recovery/Blackout must remain reachable when output JavaScript is deliberately hung. A media timeout must not be reported as cancellation of a running OS read.
-- **No collateral damage:** track current-cue frame intervals, native audio underruns, memory pressure and queued background work while copying, probing and preparing other files. Prep that improves B while damaging on-air A fails this requirement.
-- **Truthful health:** withhold callbacks while native time advances; freeze the renderer event loop; continue fresh JPEG captures; pause legitimately; hold a still; exercise low/VFR material. These must produce distinct, explainable states and no unexpected replay/advance.
-- **Delivery integrity:** test a growing file, stalled/resumed copy, truncation, unsupported codec, same-path replacement, missing external drive, relink and project change. A stale probe result must not mark a new file or trim position ready.
-- **Real signal chain:** measure the actual PA and projector/LED path, refresh rate, display reconnect and extended show-length operation using representative deliveries. A camera/optical/audio measurement must state its own timing precision. Neither `capturePage` nor a frame callback certifies the HDMI path.
-
-No universal millisecond deadline is asserted here: no researched source establishes one for this exact independent-native-audio/browser-video architecture, and the target show system is unspecified. A numeric acceptance budget must describe what is timed and be exercised on that system. Zero failures in a short synthetic test is evidence of those tested cases, not proof of readiness for arbitrary last-minute media.
-
-## Research artifacts
-
-- [Video preparation / GO, pinned production implementations and current callers](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/research-video-preparation.md).
-- [Storage isolation, incomplete-copy reproduction and platform-specific async-file limits](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/research-storage-isolation.md).
-- [Renderer health, recovery, process/GPU evidence and false-health probes](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/research-renderer-health.md).
-- [Coordinating probe and raw measurements](/Users/muzikfirst/Documents/donwellscue/audio-import-audit/evidence/live-event-research/playback-probe.cjs).
-
-Only research documentation and isolated probe artifacts were added in this pass. No new playback behavior, dependency, installer, commit, push or PR was created.
-
-Not checked: the actual show machine/media, sustained dual-decoder performance, physical blackout timing, real failing USB storage, GPU crash recovery, target Windows hardware, or calibrated PA/display synchronization. Those remain material evidence gaps.
-
-## Implementation measurements, 3 November 2026
-
-The historical research above preceded implementation. The [workplan](superpowers/plans/2026-11-03-live-show-reliability.md) and [execution ledger](superpowers/plans/2026-11-03-live-show-reliability-progress.md) now track the tested local repairs.
-
-`node --test scripts/video-transition-playback.test.js` exercises the production controller in installed Electron 42.8.0, generated 320×180 H.264 at 30 fps, authored 1.25 s preparation, and a single experimental 1920×1080 H.264 standby element. It records compositor frames after GO for the correct source/position, not metadata/currentTime alone. HTTP fixture media opening is deliberately delayed 250 ms; this isolates how much of that work preparation can move before GO. It is not a physical-output or representative-codec benchmark.
-
-| Three-sample observation | Correct incoming compositor frame after GO |
-| --- | --- |
-| Original active-cue preload guard | 262.6 / 264.3 / 263.2 ms |
-| Temporary single-element audio-bed prototype | 33.2 / 32.9 / 31.8 ms |
-| Final single-element repair | 32.6 / 30.6 / 34.1 ms |
-
-The audio-bed runs retained existing picture visibility and prepared the correct revision at the authored In point. Same-file trim edits re-seek preparation; an on-air/paused video keeps its source. The isolated two-element experiment preserved the current source, advanced 11 current frames during preparation, and reported zero current dropped frames in the final sample (one in the baseline sample). These samples do not establish sustained dual-decoder cost on arbitrary late deliveries. The production change therefore reuses the existing element during audio/still cues; no second production decoder was added.
-
-T20's real Electron fixture also retains the same native black View/window through actual renderer termination and busy-loop restart, with a separate operator renderer responding. T21 records compositor frame time/counters separately from capture/renderer messages. T22's exact revision and settled decode/seek evidence is bounded to the loaded source/position; the unplayable-file fixture loses readiness and reports failure. None observes physical scanout or proves complete-file compatibility, shared GPU survival or cold-prime hard deadlines. T24 retains those actual-system checks.
-
-Final review exposed an eligibility flaw: an older active video remains the fallback owner while newer audio holds the picture. The production guard now preserves every such active/paused owner. The first benchmark retained older active video entries and therefore did not establish safe eligibility. The corrected benchmark retires them before each audio-bed comparison: cold 266.1/268.1/266.7 ms, safe warm 34.0/29.9/32.3 ms; all warm sources decoded/settled at 1.25 s before GO. A regression verifies immediate fallback at the latest native clock with an upcoming video armed. The final two-element experiment observed ten current frames during 312 ms preparation, zero current drops and 25.7 ms standby GO. No second production element was adopted. Corrected raw logs supersede the first eligible-warming interpretation and are retained as `dwcue-review-preparation-{baseline,final}.log` in the continuation evidence folder.
-
 
 ## Loader/driver research application, 4 November 2026
 

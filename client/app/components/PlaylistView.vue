@@ -80,6 +80,7 @@
       <section v-if="workspaceImportPanel === 'import-choice'" class="import-choice"
         :aria-label="t('playlist.importMenu')">
         <Btn type="button" icon="audio_file" :text="t('playlist.importFiles')" @click="openImport('media')" />
+        <Btn type="button" icon="add" text="Add Card" title="Import an independent card without attaching it to audio" @click="importIndependentCard" />
         <Btn v-if="canOnlineImport" type="button" icon="youtube_activity" :text="t('playlist.importYouTube')" @click="openImport('youtube')" />
         <Btn v-if="canOnlineImport" type="button" icon="library_music" :text="t('spotifyImport.button')" @click="openImport('spotify')" />
       </section>
@@ -130,6 +131,7 @@ import {
   transitionDefaultsForImport,
 } from '~/types/project';
 import { useLiveplayServer } from '~/composables/useLiveplayServer';
+import { useCardImportRequest } from '~/composables/useCardImportRequest';
 import { buildWaveformFromChannels } from '~/utils/audio';
 import { canonicalSpotifyMediaReference } from '~/utils/spotifyImport';
 import { cloneAsPlaylistItem } from '~/utils/quickPlays';
@@ -222,9 +224,10 @@ const playlistRowStyle = computed(() => ({
 }));
 const scrollContainer = ref<HTMLElement | null>(null);
 const canOnlineImport = computed(() => !!currentProject.value && server.isLocalServer);
-// The chooser only exists to offer the online importers; close it if they stop applying.
+const { open: openIndependentCard } = useCardImportRequest();
+// Online-only importers close when unavailable; audio/card choices remain.
 watch(canOnlineImport, (allowed) => {
-  if (!allowed && workspaceImportPanel.value === 'import-choice') workspaceImportPanel.value = null;
+  if (!allowed && (workspaceImportPanel.value === 'youtube' || workspaceImportPanel.value === 'spotify')) workspaceImportPanel.value = null;
 });
 
 const showProjectSettings = useState('showProjectSettings', () => false);
@@ -582,10 +585,13 @@ const handleImport = () => {
 // The Import button: a second press puts the choices away again.
 const handleImportButton = () => {
   if (!currentProject.value) return;
-  if (!canOnlineImport.value) return handleImport();
   showProjectSettings.value = false;
   workspaceImportPanel.value = workspaceImportPanel.value === 'import-choice' ? null : 'import-choice';
 };
+function importIndependentCard() {
+  workspaceImportPanel.value = null;
+  openIndependentCard();
+}
 
 function openImport(panel: keyof typeof importOpen) {
   showProjectSettings.value = false;

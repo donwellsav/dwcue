@@ -155,6 +155,7 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
   const { quickPlayPlaybackReady, playQuickPlay } = useQuickPlayPlayback();
   const toggleVideoOutput = useVideoOutputToggle();
   const { isDetached } = useDetachedQuickPlayMutation();
+  const workspaceTab = useState<'cues' | 'cards'>('main-workspace-tab', () => 'cues');
   const { showHeaderWarning } = useHeaderWarnings();
   const { t } = useLocalization();
   const { captureStill } = useVideoStandbyCapture();
@@ -334,6 +335,9 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
     // Stop All is a server-global panic action: native diagnostics and orphaned
     // cues can remain active without a project document or local activeCue.
     const playbackAction = findPlaybackActionForEvent(e);
+    // Card editing must not operate the hidden cue selection or trigger slots.
+    // Keep panic Stop All and the Settings shortcut available from this workspace.
+    if (!isDetached && !isForwardedFromVideoOutput(e) && workspaceTab.value === 'cards' && playbackAction !== 'stop-all' && playbackAction !== 'toggle-settings') return;
     if (playbackAction) {
       // The detached window gets a project snapshot without a hydration status.
       const closingDetached = playbackAction === 'toggle-detached-quickplays' && isDetached;

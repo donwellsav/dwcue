@@ -1,12 +1,11 @@
 <template>
   <div
     ref="rootElement"
-    id="bounds"
     class="kards-test-card superblack"
-    :class="{ showBounds: config.notFilledCard.bounds && !config.windowed }"
+    :class="{ showBounds: config.notFilledCard.bounds && !config.windowed, 'is-passive': passive }"
   >
     <link rel="stylesheet" :href="'./assets/testcards/fontawesome-scoped.css'" />
-    <div class="drag-region" />
+    <div v-if="canvasWidth == null" class="drag-region" />
 
     <div
       v-if="config.mask.enabled && config.mask.applyBounds"
@@ -19,7 +18,7 @@
       <img :src="config.mask.image" alt="" />
     </div>
 
-    <div ref="cardSurface" id="cards" :style="cardStyle">
+    <div ref="cardSurface" class="cards-surface" :style="cardStyle">
       <InfoCircle
         v-if="showStationaryInfoCircle"
         :config="config"
@@ -27,7 +26,6 @@
       />
 
       <div
-        id="cardForPNG"
         class="testcard"
         :class="{ animated: animatePrimaryCard }"
       >
@@ -97,7 +95,13 @@ const props = defineProps({
   audioDescription: {
     type: String,
     default: 'Native audio'
-  }
+  },
+  // Explicit inputs keep artwork previews free of clocks and display observers.
+  passive: { type: Boolean, default: false },
+  epochMs: { type: Number, default: null },
+  canvasWidth: { type: Number, default: null },
+  canvasHeight: { type: Number, default: null },
+  ownerDocument: { type: Object, default: null }
 })
 
 const rootElement = ref(null)
@@ -172,6 +176,12 @@ const primaryCardProps = computed(() => {
   if (props.config.cardType === 'audioSync') {
     cardProps.audioDescription = props.audioDescription
   }
+  if (props.config.cardType === 'alteka' || props.config.cardType === 'deghost') cardProps.passive = props.passive
+  if (props.config.cardType === 'deghost') {
+    cardProps.ownerDocument = props.ownerDocument
+    cardProps.canvasWidth = props.canvasWidth
+    cardProps.canvasHeight = props.canvasHeight
+  }
   return cardProps
 })
 
@@ -221,7 +231,7 @@ function zeroPad(number, digits) {
 }
 
 function updateTime() {
-  const date = new Date()
+  const date = new Date(props.epochMs ?? Date.now())
   info.time = `${zeroPad(date.getHours(), 2)}:${zeroPad(date.getMinutes(), 2)}:${zeroPad(date.getSeconds(), 2)}`
 }
 
@@ -249,10 +259,10 @@ function updateDimensions() {
   const cardRect = cardSurface.value?.getBoundingClientRect() ?? rootRect
   if (!rootRect || !cardRect || cardRect.width <= 0 || cardRect.height <= 0) return
 
-  const rootWidth = Math.round(rootRect.width)
-  const rootHeight = Math.round(rootRect.height)
-  const width = Math.round(cardRect.width)
-  const height = Math.round(cardRect.height)
+  const rootWidth = Math.round(props.canvasWidth ?? rootRect.width)
+  const rootHeight = Math.round(props.canvasHeight ?? rootRect.height)
+  const width = props.canvasWidth === null ? Math.round(cardRect.width) : props.config.fullsize ? rootWidth : props.config.notFilledCard.width
+  const height = props.canvasHeight === null ? Math.round(cardRect.height) : props.config.fullsize ? rootHeight : props.config.notFilledCard.height
 
   boundsInfo.value = `${rootWidth} x ${rootHeight}`
   info.cardSize = `${width} x ${height}`
@@ -268,7 +278,7 @@ function restartNetworkRotation() {
 
   window.clearInterval(networkInterval)
   networkInterval = undefined
-  if (info.network.length > 1) {
+  if (!props.passive && info.network.length > 1) {
     networkInterval = window.setInterval(() => {
       info.networkIndex = (info.networkIndex + 1) % info.network.length
     }, 5000)
@@ -293,15 +303,21 @@ watch(
   { deep: true }
 )
 
+watch(() => props.epochMs, updateTime, { immediate: true })
+watch(() => [props.canvasWidth, props.canvasHeight], updateDimensions)
+
 onMounted(async () => {
   await nextTick()
-  resizeObserver = new ResizeObserver(updateDimensions)
-  resizeObserver.observe(rootElement.value)
-  resizeObserver.observe(cardSurface.value)
+  // Legacy standalone output still measures its native display. Pattern parts
+  // receive unscaled local size from the shared card renderer instead.
+  if (props.canvasWidth === null || props.canvasHeight === null) {
+    resizeObserver = new ResizeObserver(updateDimensions)
+    resizeObserver.observe(rootElement.value)
+    resizeObserver.observe(cardSurface.value)
+  }
   updateDimensions()
-
   updateTime()
-  timeInterval = window.setInterval(updateTime, 1000)
+  if (props.epochMs === null && !props.passive) timeInterval = window.setInterval(updateTime, 1000)
   restartNetworkRotation()
 })
 
@@ -324,7 +340,7 @@ onBeforeUnmount(() => {
   isolation: isolate;
 }
 
-#cards {
+.cards-surface {
   position: absolute;
   top: 0;
   left: 0;
@@ -355,6 +371,11 @@ onBeforeUnmount(() => {
   user-select: none;
   -webkit-user-drag: none;
   -webkit-user-select: none;
+}
+
+.is-passive :deep(*), .is-passive :deep(*::before), .is-passive :deep(*::after) {
+  animation-play-state: paused !important;
+  transition: none !important;
 }
 
 .drag-region {

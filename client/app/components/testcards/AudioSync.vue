@@ -100,7 +100,7 @@ export default {
   top: 50%;
   left: 0;
   width: 100%;
-  color: #6ab42f;
+  color: #ffffff;
 }
 #middleClock span {
   position: relative;

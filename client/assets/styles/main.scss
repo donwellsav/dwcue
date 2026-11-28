@@ -89,9 +89,9 @@ button > .material-symbols-rounded {
   --spacing-xxl: 32px;
 
   // Border radius
-  --border-radius-sm: 3px;
-  --border-radius-md: 4px;
-  --border-radius-lg: 6px;
+  --border-radius-sm: 4px;
+  --border-radius-md: 6px;
+  --border-radius-lg: 10px;
   --control-radius: var(--border-radius-md);
   --pill-radius: var(--border-radius-sm);
 
@@ -129,7 +129,7 @@ button > .material-symbols-rounded {
   --dialog-backdrop: rgba(10, 10, 14, 0.76);
   --dialog-surface: var(--color-surface);
   --dialog-radius: var(--border-radius-lg);
-  --dialog-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+  --dialog-shadow: var(--popover-shadow);
   --dialog-padding: var(--spacing-xl);
   --dialog-header-padding: var(--spacing-lg) var(--spacing-xl);
   --dialog-body-padding: var(--spacing-lg) var(--spacing-xl);
@@ -137,21 +137,21 @@ button > .material-symbols-rounded {
 
   // Broadcast-console foundation: neutral work surfaces, independent cue
   // colours, and a shared operational state language. Custom accents remain
-  // user-controlled; amber is reserved for the next/armed state.
-  --signal-blue: #416c86;
-  --signal-blue-hover: #507f99;
-  --signal-blue-soft: rgba(65, 108, 134, 0.16);
-  --color-accent: var(--color-accent-custom, var(--signal-blue));
+  // user-controlled; red is live, green is next, amber is a warning.
+  --color-accent: var(--color-accent-custom, #6e56cf);
   // Accent used as text or icon colour. The accent itself can be too dark
   // (or too light) to read on the surface behind it, so it is tinted toward
   // the text colour of the theme.
   --color-accent-text: color-mix(in srgb, var(--color-accent) 50%, #ffffff);
-  --color-accent-hover: var(--signal-blue-hover);
-  --color-accent-soft: var(--signal-blue-soft);
-  --color-accent-bg: var(--signal-blue-soft);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --color-accent-bg: var(--color-accent-soft);
+  --control-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px rgba(255, 255, 255, 0.04);
+  --panel-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --popover-shadow: 0 12px 36px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.12);
   --color-text-on-accent: #ffffff;
   --color-text: var(--color-text-primary);
-  --color-focus-ring: #91bdd5;
+  --color-focus-ring: color-mix(in srgb, var(--color-accent) 65%, #ffffff);
 
   // Tally colours, as on a vision mixer: red is live (on air), green is next.
   // Amber is left to warnings, and the headphones preview keeps the accent so
@@ -203,50 +203,55 @@ button > .material-symbols-rounded {
 
 // Light console: the same hierarchy without forcing a dark work surface.
 [data-theme='light'] {
+  color-scheme: light;
   --state-playing: #d0142c;
   --state-playing-edge: #d0142c;
   --state-playing-on: #ffffff;
   --stop-edge: var(--stop-ground);
   --state-up-next: #17803f;
   --state-up-next-text: #ffffff;
-  --color-background: #e6ecef;
-  --color-surface: #f5f8f9;
+  --color-background: #f2f2f5;
+  --color-surface: #fafafb;
   --color-surface-raised: #ffffff;
-  --color-surface-hover: #e5edf1;
-  --color-control: #edf2f4;
-  --color-border: #cad4da;
-  --color-border-strong: #9daeb8;
-  --color-text-primary: #17252d;
-  --color-text-secondary: #485f6c;
-  --color-text-tertiary: #5c707c;
-  --color-text-disabled: #84939b;
-  --color-accent: var(--color-accent-custom, var(--signal-blue));
+  --color-surface-hover: #ededf2;
+  --color-control: #ffffff;
+  --color-border: #dddde5;
+  --color-border-strong: #aaaab8;
+  --color-text-primary: #202026;
+  --color-text-secondary: #5b5b6b;
+  --color-text-tertiary: #727282;
+  --color-text-disabled: #9999a7;
+  --control-shadow: 0 1px 2px rgba(25, 25, 40, 0.05);
+  --panel-shadow: 0 2px 6px rgba(25, 25, 40, 0.04);
+  --popover-shadow: 0 12px 36px rgba(25, 25, 40, 0.12), 0 2px 6px rgba(25, 25, 40, 0.06);
+  --color-accent: var(--color-accent-custom, #6e56cf);
   --color-accent-text: color-mix(in srgb, var(--color-accent) 72%, #000000);
-  --color-accent-hover: var(--signal-blue-hover);
-  --color-focus-ring: #345d76;
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
+  --color-focus-ring: var(--color-accent);
   --color-danger: #b62f3e;
   --color-success: #186d4c;
   --color-warning: #8c6416;
   --color-warning-text: var(--color-text-on-accent);
 }
 
-// Neutral chrome shares the #16161d hue; colour is reserved for cue data and
+// Neutral chrome keeps colour reserved for cue data and
 // operational states (playback, metering, focus, warnings and errors).
 [data-theme='dark'] {
-  --color-background: #16161d;
-  --color-surface: #1d1d25;
-  --color-surface-raised: #25252f;
-  --color-surface-hover: #2e2e3a;
-  --color-control: #121218;
-  --color-border: #363640;
-  --color-border-strong: #5b5b69;
-  --color-text-primary: #f0f0f5;
-  --color-text-secondary: #b9b9c8;
-  --color-text-tertiary: #9898ab;
-  --color-text-disabled: #666678;
-  --color-accent: var(--color-accent-custom, var(--signal-blue));
+  color-scheme: dark;
+  --color-background: #141416;
+  --color-surface: #1b1b1f;
+  --color-surface-raised: #242429;
+  --color-surface-hover: #303037;
+  --color-control: #161619;
+  --color-border: #34343c;
+  --color-border-strong: #575764;
+  --color-text-primary: #f3f3f6;
+  --color-text-secondary: #bcbcc8;
+  --color-text-tertiary: #9999ab;
+  --color-text-disabled: #6b6b7c;
+  --color-accent: var(--color-accent-custom, #6e56cf);
   --color-accent-text: color-mix(in srgb, var(--color-accent) 50%, #ffffff);
-  --color-accent-hover: var(--signal-blue-hover);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 88%, #ffffff);
   --color-danger: #ed6c78;
   --color-success: #64c49b;
   --color-warning: #e2b65e;
@@ -432,6 +437,7 @@ select {
   background-color: var(--color-control);
   border: 1px solid var(--color-border);
   border-radius: var(--control-radius);
+  box-shadow: var(--control-shadow);
   padding: var(--spacing-sm) var(--spacing-md);
   transition:
     background-color var(--transition-fast),
@@ -442,6 +448,13 @@ select {
     outline: none;
     border-color: var(--color-accent);
     box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+
+  // A border tint alone disappears on ranges and subtle/custom accents.
+  // Keep keyboard focus explicit without changing the control's geometry.
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
 
   &:disabled {
@@ -479,9 +492,10 @@ input.app-range::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   margin-top: -5px;
-  background: var(--color-accent);
+  background: var(--color-text-primary);
   border: 1px solid var(--color-border-strong);
-  border-radius: 3px;
+  border-radius: 50%;
+  box-shadow: var(--control-shadow);
 }
 
 input.app-range::-moz-range-track {
@@ -494,9 +508,10 @@ input.app-range::-moz-range-track {
 input.app-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
-  background: var(--color-accent);
+  background: var(--color-text-primary);
   border: 1px solid var(--color-border-strong);
-  border-radius: 3px;
+  border-radius: 50%;
+  box-shadow: var(--control-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {

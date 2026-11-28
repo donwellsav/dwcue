@@ -47,16 +47,30 @@
         />
       </Teleport>
       <canvas v-show="showHeldFrame && !testCard" ref="heldFrameEl" class="layer layer-media layer-opaque" />
+      <!-- Overlay only: the native-clocked cue slots remain mounted and muted. -->
+      <div v-if="visibleCard" class="layer modular-card-output">
+        <CardScene :key="visibleCard.key" :document="visibleCard.document" :snapshot="visibleCard.snapshot" live @diagnostics="reportCardProblems" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import KardsTestCard from './testcards/KardsTestCard.vue';
+import CardScene from './cards/CardScene.vue';
+import { useCardStudio } from '~/composables/useCardStudio';
 import { createTestCardConfig } from '../../electron/test-card-config.mjs';
 import { DEFAULT_VIDEO_FRAMING, videoFrameLayout } from '../../electron/video-output-framing.mjs';
 
 const server = useLiveplayServer();
+const { active: activeCard, snapshot: cardSnapshot, outputSelected: cardOutputSelected, assignedTimers } = useCardStudio();
+const cardRenderProblems = shallowRef<string[]>([]);
+function reportCardProblems(errors: string[]) {
+  cardRenderProblems.value = errors;
+  if (errors.length) void window.electronAPI?.videoOutput?.reportPlaybackError({
+    itemUuid: null, message: `Video Card: ${errors.join('; ')}`,
+  }).catch(() => {});
+}
 const status = shallowRef<VideoOutputStatus | null>(null);
 const testCardTiming = computed(() => {
   const s = status.value;
@@ -90,8 +104,27 @@ const {
   videoReady, showVideo, heldFrameEl, showHeldFrame, cueImageSrc, standbySrc,
   liveSlot, slotSources, registerVideoElement, onSpareEvent, onSpareError, onCueImageLoaded,
   onVideoLoadedMetadata, onVideoCanPlay, onVideoError,
-  getPictureHealth,
+  getPictureHealth, assignedCard, assignedCardSnapshot, assignedCardError, assignedCardSource, automaticCardsEnabled, assignmentSessionId,
 } = useVideoOutput(diagnosticSource, computed(() => status.value?.pictureOffsetMs ?? 0));
+
+const automaticSurface = computed(() => !testCard.value && !showVideo.value && !showHeldFrame.value && !cueImageSrc.value);
+const visibleCard = computed(() => {
+  if (testCard.value) return null;
+  if (cardOutputSelected.value && activeCard.value) return { key: `manual:${activeCard.value.id}`, document: activeCard.value, snapshot: cardSnapshot.value };
+  if (!automaticSurface.value || !automaticCardsEnabled.value) return null;
+  if (assignedCard.value) {
+    const native = assignedTimers.value.session === assignmentSessionId.value
+      ? assignedTimers.value.timers.find(entry => entry.key === assignedCardSource.value)?.snapshot : null;
+    const snapshot = native?.cardId === assignedCard.value.id ? native : assignedCardSnapshot.value;
+    return { key: assignedCardSource.value, document: assignedCard.value, snapshot };
+  }
+  if (!assignedCardError.value && !standbySrc.value && activeCard.value) return { key: `fallback:${activeCard.value.id}`, document: activeCard.value, snapshot: cardSnapshot.value };
+  return null;
+});
+watch([() => visibleCard.value?.document, automaticSurface, cardOutputSelected, testCard], () => { cardRenderProblems.value = []; }, { flush: 'sync' });
+watch([assignedCardError, automaticSurface, cardOutputSelected, automaticCardsEnabled], ([error, surface, manual, enabled]) => {
+  if (error && surface && !manual && enabled) reportCardProblems([error]);
+});
 
 useHead({ title: 'DonWells Cue — Video Output' });
 let offStatus: (() => void) | null = null;
@@ -166,7 +199,17 @@ onMounted(async () => {
   await nextTick();
   // A minimized renderer can withhold animation callbacks behind the native cover.
   void api.rendererReady().catch(() => {});
-  healthTimer = setInterval(() => { void api.reportPictureHealth(getPictureHealth()).catch(() => {}); }, 1000);
+  healthTimer = setInterval(() => {
+    const health = getPictureHealth();
+    // Describe the visible card, not a video underneath it. AV Sync keeps
+    // its native video/clock health; media and preparation data stay intact.
+    if (testCard.value) {
+      if (!showAudioSyncCard.value) health.state = 'card';
+    } else if (visibleCard.value)
+      health.state = cardRenderProblems.value.length ? 'error' : 'card';
+    else if (assignedCardError.value && automaticSurface.value && automaticCardsEnabled.value) health.state = 'error';
+    void api.reportPictureHealth(health).catch(() => {});
+  }, 1000);
   // A display can change size or scaling under a window without resizing
   // it, so both are re-read rather than trusted from the last resize event.
   viewportTimer = setInterval(updateViewport, 2000);
@@ -202,6 +245,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .layer { position: absolute; inset: 0; }
+.modular-card-output { z-index: 1; background: #000; }
 video { object-fit: contain; }
 .layer-media { width: 100%; height: 100%; object-fit: var(--picture-fit, contain); }
 .layer-opaque { background: #000; }

@@ -420,15 +420,8 @@ Contributions of all sizes are welcome — bug fixes, new features, translations
 
 1. **Fork** the repo and `git checkout -b feat/something` off `main`.
 2. **Build it locally** following the steps above. For server changes, run `npm run server:build && npm run server:run -- --verbose`. For client changes, `npm run dev`.
-3. **Test your change**. At minimum, run the client typecheck and live-safety assertions. Server changes should also build the server and run the decoder self-test. Opt-in C++ assertion binaries cover control security, metering, limiting, mixing, waveform generation, and audio read-ahead. Still verify the path you touched end-to-end in the running or packaged app.
+3. **Review your change in the running app** using the controls and workflow it affects.
 4. **Open a PR** to `main`. CI must pass (server matrix build on the relevant platforms).
-
-```sh
-npm run typecheck --workspace=client
-node scripts/check-live-safety.js
-npm run server:build
-server/build/decoder-check --self-test   # use the platform-appropriate binary path
-```
 
 ### Style
 

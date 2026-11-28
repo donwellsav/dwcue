@@ -122,33 +122,6 @@ detail::MediaPaths media_paths(const json& item, const std::string& folder) {
     return {util::utf8_to_path(relative), util::utf8_to_path(server)};
 }
 
-#ifdef LIVEPLAY_TEST_HOOKS
-// Stands in for storage that stops answering while a cue starts.
-void hold_cue_start_for_test() {
-    if (const char* value = std::getenv("DWCUE_TEST_CUE_START_GATE"); value && *value) {
-        std::error_code ec;
-        const std::filesystem::path gate{value};
-        if (!std::filesystem::exists(gate, ec)) return;
-        std::ofstream{gate.string() + ".entered"} << "held";
-        const auto release = std::chrono::steady_clock::now() + std::chrono::seconds{10};
-        while (std::filesystem::exists(gate, ec) && std::chrono::steady_clock::now() < release)
-            std::this_thread::sleep_for(std::chrono::milliseconds{1});
-    }
-}
-
-void hold_path_probe_for_test(const std::filesystem::path& path) {
-    if (const char* value = std::getenv("DWCUE_TEST_PATH_PROBE_GATE"); value && *value) {
-        std::error_code ec;
-        const std::filesystem::path gate{value};
-        std::filesystem::path target;
-        std::ifstream{gate} >> target;
-        if (target == path && std::filesystem::exists(gate, ec)) {
-            std::ofstream{gate.string() + ".entered"} << path;
-            while (std::filesystem::exists(gate, ec)) std::this_thread::sleep_for(std::chrono::milliseconds{1});
-        }
-    }
-}
-#endif
 
 // A cue whose media takes longer than this to read on its start is not
 // started: the operator's GO has already been reported as unconfirmed.
@@ -160,9 +133,6 @@ constexpr auto kFreshDeviceLook = std::chrono::milliseconds{1000};
 std::filesystem::path resolve_media_path(const detail::MediaPaths& paths) {
     if (paths.fallback.empty() || paths.preferred == paths.fallback) return paths.preferred;
     std::error_code ec;
-#ifdef LIVEPLAY_TEST_HOOKS
-    hold_path_probe_for_test(paths.preferred);
-#endif
     if (!std::filesystem::exists(paths.preferred, ec) && std::filesystem::exists(paths.fallback, ec))
         return paths.fallback;
     return paths.preferred;
@@ -592,10 +562,6 @@ AudioPropertiesTask prepare_audio_properties(std::shared_ptr<audio::PlaybackItem
             ready.set_value();
             const auto item = properties.get();
             if (item.is_object()) {
-#ifdef LIVEPLAY_TEST_HOOKS
-                if (const char* marker = std::getenv("DWCUE_TEST_MIRROR_PROPERTIES_MARKER"); marker && *marker)
-                    std::ofstream{std::string{marker} + ".native.entered"} << cue->id().value;
-#endif
                 apply_audio_item_bounds(item, cue);
             }
             ownership.unlock();
@@ -605,9 +571,6 @@ AudioPropertiesTask prepare_audio_properties(std::shared_ptr<audio::PlaybackItem
     return task;
 }
 
-#ifdef LIVEPLAY_TEST_HOOKS
-std::atomic<std::size_t> completed_load_workers{0};
-#endif
 
 struct LoadedAudio {
     std::shared_ptr<audio::PlaybackItem> item;
@@ -650,9 +613,6 @@ std::future<LoadedAudio> prepare_audio_load(audio::PlaybackItemDesc desc, json p
                 result.set_value({item, std::move(metadata), std::move(path)});
             } else result.set_value({nullptr, {}, std::move(path)});
         } catch (...) { result.set_exception(std::current_exception()); }
-#ifdef LIVEPLAY_TEST_HOOKS
-        completed_load_workers.fetch_add(1, std::memory_order_release);
-#endif
     }).detach();
     return task;
 }
@@ -674,9 +634,6 @@ void remove_owned_diagnostic_file(std::shared_ptr<audio::PlaybackItem> item, std
 
 } // namespace
 
-#ifdef LIVEPLAY_TEST_HOOKS
-std::size_t completed_load_workers_for_test() { return completed_load_workers.load(std::memory_order_acquire); }
-#endif
 
 // ---------------------------------------------------------------------------
 
@@ -1032,10 +989,7 @@ void ProjectState::loaded_routing_loop() {
             if (request.apply_program) {
                 apply_program_output(lifecycle_lock);
             } else if (request.apply_main) {
-#ifdef LIVEPLAY_TEST_NO_DEVICE_ROUTING
-                if (test_loader_main_routing_ || !program_output_selection().empty())
-#endif
-                    ensure_program_main(lifecycle_lock, current, true);
+                ensure_program_main(lifecycle_lock, current, true);
             }
             if (current()) apply_ltc_device_routing({}, &lifecycle_lock);
         } catch (const std::exception& e) {
@@ -1351,10 +1305,6 @@ void ProjectState::start_async_mirror() {
             {
                 std::lock_guard lock{mutex_};
                 if (document_generation_ != mirror_generation || mirror_cancel_.load(std::memory_order_acquire)) return;
-#ifdef LIVEPLAY_TEST_HOOKS
-                if (const char* marker = std::getenv("DWCUE_TEST_MIRROR_PROPERTIES_MARKER"); marker && *marker)
-                    std::ofstream{std::string{marker} + ".entered"} << mirror_generation;
-#endif
                 for_each_item(document_, [&](json& item, const std::string&) {
                     if (item.value("type", std::string{}) != "audio") return;
                     const auto uuid = item.value("uuid", std::string{});
@@ -1693,9 +1643,6 @@ audio::CueId ProjectState::add_cue_from_file(const std::filesystem::path& file,
     }
     // Reuse the mirrored cue, including path aliases, without probing under Stop All's lock.
     const auto canonicalize = [](const std::filesystem::path& path) {
-#ifdef LIVEPLAY_TEST_HOOKS
-        hold_path_probe_for_test(path);
-#endif
         std::error_code ec;
         const auto canonical = std::filesystem::weakly_canonical(path, ec);
         return ec ? path : canonical;
@@ -1993,10 +1940,6 @@ void ProjectState::apply_ltc_device_routing(
 void ProjectState::apply_program_output(
     std::unique_lock<std::recursive_mutex>& playback_lock, const audio::DeviceId& prepared) {
     const auto selection = program_output_selection();
-#ifdef LIVEPLAY_TEST_NO_DEVICE_ROUTING
-    // These tests open no system default output when a show loads unless they ask for one.
-    if (selection.empty() && prepared.empty() && !test_loader_main_routing_) return;
-#endif
     const auto intent = playback_intent_revision_;
     const auto generation = document_generation_;
     const auto current = [&] {
@@ -2291,19 +2234,6 @@ bool write_file_atomically(const std::filesystem::path& path, const std::string&
     return true;
 }
 
-#ifdef LIVEPLAY_TEST_HOOKS
-// Holds a restore between replacing the show file and reloading it, so a test
-// can start a cue in the gap the idle check under the lifecycle lock closes.
-void hold_backup_restore_for_test() {
-    const char* gate = std::getenv("DWCUE_TEST_BACKUP_RESTORE_GATE");
-    std::error_code ec;
-    if (!gate || !*gate || !std::filesystem::exists(gate, ec)) return;
-    std::ofstream{std::string{gate} + ".entered"};
-    const auto release = std::chrono::steady_clock::now() + std::chrono::seconds{3};
-    while (std::filesystem::exists(gate, ec) && std::chrono::steady_clock::now() < release)
-        std::this_thread::sleep_for(std::chrono::milliseconds{5});
-}
-#endif
 } // namespace
 
 void ProjectState::backup_show_file_before_overwrite(const std::filesystem::path& path,
@@ -2514,9 +2444,6 @@ ProjectState::RestoreBackupResult ProjectState::restore_show_backup(
             return refuse(Status::Failed, "The show file could not be replaced. Nothing was changed.");
         }
 
-#ifdef LIVEPLAY_TEST_HOOKS
-        hold_backup_restore_for_test();
-#endif
         // Reload exactly as Open does. If a cue started or the show changed in
         // the meantime, put the file back: a refused restore changes nothing.
         json header;
@@ -3790,13 +3717,31 @@ bool ProjectState::play_item(const std::string& uuid,
                              double fade_in_override_sec,
                              const audio::CueId& exclude_from_ducking,
                              double start_position_override_sec,
-                             std::optional<std::uint64_t> expected_stop_revision) {
+                             std::optional<std::uint64_t> expected_stop_revision,
+                             json* playback_instance) {
     std::unique_lock lifecycle_lock{playback_lifecycle_mutex_};
+    if (playback_instance) *playback_instance = nullptr;
     if (expected_stop_revision && *expected_stop_revision != stop_revision()) return false;
     if (start_position_override_sec < 0.0 && item_starting(uuid)) return true;
     ++playback_intent_revision_;
-    return play_item_impl(lifecycle_lock, uuid, fade_in_override_sec, exclude_from_ducking,
-                          start_position_override_sec, ItemPlayPhase::Immediate);
+    const bool played = play_item_impl(lifecycle_lock, uuid, fade_in_override_sec, exclude_from_ducking,
+                                       start_position_override_sec, ItemPlayPhase::Immediate);
+    // Capture under the same lifecycle lock as the successful start. A later
+    // trigger, including one from another controller, must not own this receipt.
+    if (played && playback_instance) {
+        if (const auto seq = item_trigger_seq(uuid))
+            *playback_instance = {{"trigger_seq", *seq}, {"project_session_id", project_session_id()}};
+    }
+    return played;
+}
+
+bool ProjectState::stop_item_instance(const std::string& uuid, long long trigger_seq,
+                                      const std::string& project_session) {
+    std::lock_guard lifecycle_lock{playback_lifecycle_mutex_};
+    if (project_session != project_session_id() || item_trigger_seq(uuid) != trigger_seq)
+        return true;
+    // Test and stop are atomic with respect to starts and project switches.
+    return stop_item(uuid);
 }
 
 std::uint64_t ProjectState::playback_intent_revision() {
@@ -4123,9 +4068,6 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
                 playback->stats().transport != audio::TransportState::Stopped)
                 playback->seek_seconds(play_start);
             const auto prime_started = std::chrono::steady_clock::now();
-#ifdef LIVEPLAY_TEST_HOOKS
-            hold_cue_start_for_test();
-#endif
             const bool primed = playback->prime(2.0, play_start);
             lifecycle_lock.lock();
             if (!current()) return false;
@@ -4163,10 +4105,6 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
             if (mixer.empty()) return buffered ? false : reject_output_selection(device_override, uuid);
             route_cue_to_mixer(target_cue, mixer);
         } else {
-#ifdef LIVEPLAY_TEST_NO_DEVICE_ROUTING
-            if (program_output.empty() && !test_program_main_routing_) engine_.unroute_item_from_all_mixers(target_cue);
-            else
-#endif
             {
                 const auto mixer = buffered ? program_main_if_ready()
                                             : ensure_program_main(lifecycle_lock, output_is_current);
@@ -5313,11 +5251,7 @@ bool ProjectState::trigger_item_impl(std::unique_lock<std::recursive_mutex>& lif
                 const auto mixer = ensure_device_routing(output, &lifecycle_lock);
                 if (intent != playback_intent_revision_ || generation != document_generation_) return false;
                 if (mixer.empty()) return reject_output_selection(output, leaf);
-            } else if (!main_ready
-#ifdef LIVEPLAY_TEST_NO_DEVICE_ROUTING
-                       && (test_program_main_routing_ || !default_output.empty())
-#endif
-            ) {
+            } else if (!main_ready) {
                 const auto mixer = ensure_program_main(lifecycle_lock, current);
                 if (!current()) return false;
                 if (mixer.empty())
@@ -5981,6 +5915,59 @@ bool ProjectState::patch_theme(const json& patch) {
     }
     for (auto& [k, v] : patch.items()) document_["theme"][k] = v;
     return true;
+}
+
+std::optional<json> ProjectState::replace_picture(
+    const std::string& destination, const json& before, const json& after) {
+    const auto picture = [](const json& value) {
+        return value.is_object() && value.size() == 2 && value.contains("card") &&
+            value.contains("image") && value["image"].is_string();
+    };
+    // The old value may be invalid: operators must still be able to replace it.
+    if (!picture(before) || !picture(after) || !(after["card"].is_null() || after["card"].is_object()))
+        throw std::invalid_argument("a picture needs a card object or null and an image path");
+    if (!after["card"].is_null() && !after["image"].get_ref<const std::string&>().empty())
+        throw std::invalid_argument("a picture cannot select both a card and an image");
+    const bool playlist = destination == "playlist";
+    const bool group = destination.compare(0, 6, "group:") == 0 && destination.size() > 6;
+    const bool cue = destination.compare(0, 4, "cue:") == 0 && destination.size() > 4;
+    if (!playlist && !group && !cue) throw std::invalid_argument("unknown picture destination");
+
+    // The session/operation lock held by the caller fences show changes and
+    // other REST edits. Compare and replace under the document lock too, without
+    // calling update_item (which refreshes audio follows and live properties).
+    std::lock_guard lock{mutex_};
+    json* source = nullptr;
+    const std::string uuid = playlist ? std::string{} : destination.substr(group ? 6 : 4);
+    if (playlist) {
+        const auto settings = document_.find("settings");
+        if (settings != document_.end() && settings->is_object()) source = &*settings;
+    } else {
+        for_each_item(document_, [&](json& item, const std::string&) {
+            if (!source && item.value("uuid", std::string{}) == uuid &&
+                item.value("type", std::string{}) == (group ? "group" : "audio")) source = &item;
+        });
+        if (!source) return std::nullopt;
+    }
+    const char* card_key = playlist ? "videoStandbyCard" : "card";
+    const char* image_key = playlist ? "videoStandbyImage" : "imagePath";
+    json current{{"card", nullptr}, {"image", ""}};
+    if (source) {
+        current["card"] = source->value(card_key, json(nullptr));
+        const auto image = source->find(image_key);
+        if (image != source->end() && image->is_string()) current["image"] = *image;
+    }
+    if (current != before) return std::nullopt;
+    if (!source) {
+        document_["settings"] = json::object();
+        source = &document_["settings"];
+    }
+    json patch{{card_key, after["card"]}, {image_key, after["image"]}};
+    // Preserve the legacy empty standby-image representation.
+    if (playlist && after["image"].get_ref<const std::string&>().empty()) patch[image_key] = nullptr;
+    for (const auto& [key, value] : patch.items()) (*source)[key] = value;
+    if (playlist) return json{{"op", "settings_patched"}, {"settings", patch}};
+    return json{{"op", "item_updated"}, {"uuid", uuid}, {"patch", patch}};
 }
 
 bool ProjectState::patch_settings(

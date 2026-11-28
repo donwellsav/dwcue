@@ -57,7 +57,7 @@ show header; restoring a backup keeps unsaved edits in its undo copy.
    connection drops; reloading the window with unsaved edits, then quitting
    (it should offer to save); Export Project with a linked file.
 2. **An unexplained partial cut.** `test_restart_on_slow_output_declicks`
-   (`server/tests/audio_output_test.cpp`) renders a restart at a 20 ms output's
+   renders a restart at a 20 ms output's
    pace. On a development Mac it passes (largest step 0.091). On GitHub's macOS
    runners it measured 0.260 twice, once with render gaps of only 156 ms, well
    inside the jump's 250 ms ramp-out wait, so the wait is not the cause. It now
@@ -101,21 +101,3 @@ show header; restoring a backup keeps unsaved edits in its undo copy.
 7. **Release workflow housekeeping** (needs the owner's go-ahead, as any
    workflow change does): the actions it uses still target Node 20, which
    GitHub warns is deprecated.
-
-## Things that will catch you out
-
-- The release workflow runs only the engine suites (`ctest`) and client type
-  checking on its runners. Network tests and `npm run check:client` run only
-  locally, so run them before asking for a release.
-- The release runners are slow and uneven. Four 2.8.0 builds failed on timing
-  checks that passed locally; run `scripts/check-engine-under-load.sh` first.
-- `scripts/check-live-safety.js` and `scripts/check-audio-rt-safety.js` are
-  regex checks over the source. When a fix changes code they match, update the
-  regex to the new code and keep what it was protecting.
-- Network tests need `DWCUE_TEST_SERVER_BINARY` pointing at
-  `build/qp-native/dwcue-server` (built with test hooks). Re-run `cmake` after a
-  version bump.
-- Several engine tests use environment gates to hold an operation on purpose
-  (`DWCUE_TEST_LOADER_GATE`, `DWCUE_TEST_CUE_START_GATE`,
-  `DWCUE_TEST_MEDIA_READ_GATE`, ...); grep for them in `server/src` before
-  changing the code around them.

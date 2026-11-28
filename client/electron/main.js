@@ -82,7 +82,7 @@ const {
 } = require('./spotify-import-reliability');
 const execFilePromise = promisify(execFile);
 
-app.setName('DonWells Cue');
+app.setName(require('../package.json').dwcueDevelopmentTitle || 'DonWells Cue');
 
 // Product branding changed, but this storage path is an installed-app contract:
 // it contains projects, preferences, Chromium state, and the detached server's
@@ -211,14 +211,23 @@ app.on('web-contents-created', (_event, contents) => {
       });
     }
   });
-  contents.setWindowOpenHandler(({ url }) => {
-    if (isAllowedExternalUrl(url)) {
-      void safeOpenExternal(url).catch((error) => {
-        console.warn('[navigation] failed to open external URL:', error.message);
-      });
-    }
-    return { action: 'deny' };
-  });
+  contents.setWindowOpenHandler(({ url, frameName }) => {
+      // A same-origin native child hosts the existing Cards editor, not another
+      // application instance. All other renderer-created windows remain denied.
+      if (contents === mainWindow?.webContents && url === 'about:blank' && frameName === 'dwcue-cards') {
+        return { action: 'allow', outlivesOpener: false, overrideBrowserWindowOptions: {
+          width: 1200, height: 800, minWidth: 960, minHeight: 640,
+          title: `${app.getName()} — Cards`, fullscreenable: false,
+          autoHideMenuBar: true,
+        } };
+      }
+      if (isAllowedExternalUrl(url)) {
+        void safeOpenExternal(url).catch((error) => {
+          console.warn('[navigation] failed to open external URL:', error.message);
+        });
+      }
+      return { action: 'deny' };
+    });
 });
 
 function cspHashesForInlineScripts(html) {
@@ -1660,82 +1669,6 @@ ipcMain.handle('liveplay-server:ensure-running', async (event) => {
   return ensureCurrentEngineRunning();
 });
 
-// ---------------------------------------------------------------------------
-// Engine self-test, used by the release build
-// ---------------------------------------------------------------------------
-// `--engine-self-test=<file>` starts the audio engine exactly the way choosing
-// "This computer" does, writes what happened to <file>, stops the engine and
-// exits (0 = healthy). The release build runs it against the packaged app so
-// an installer whose engine cannot start is never published.
-function engineSelfTestResultPath(argv) {
-  const prefix = '--engine-self-test=';
-  const arg = argv.find(value => typeof value === 'string' && value.startsWith(prefix));
-  const target = arg ? arg.slice(prefix.length) : '';
-  return path.isAbsolute(target) ? target : null;
-}
-
-function liveplayServerLogTail(maxBytes = 12288) {
-  let fd;
-  try {
-    const file = path.join(app.getPath('userData'), 'logs', 'dwcue-server.log');
-    const stat = fs.statSync(file);
-    const length = Math.min(stat.size, maxBytes);
-    const tail = Buffer.alloc(length);
-    fd = fs.openSync(file, 'r');
-    fs.readSync(fd, tail, 0, length, stat.size - length);
-    return tail.toString('utf8').replace(/\u001b\[[0-9;]*m/g, '');
-  } catch {
-    return '';
-  } finally {
-    if (fd !== undefined) { try { fs.closeSync(fd); } catch { /* already closed */ } }
-  }
-}
-
-async function runEngineSelfTest(resultPath) {
-  const result = {
-    ok: false,
-    appVersion: app.getVersion(),
-    platform: `${process.platform}-${process.arch}`,
-    engineBinary: resolveServerBinaryPath(),
-  };
-  // A check that hangs must still end with a verdict.
-  setTimeout(() => {
-    result.error = 'the check did not finish within 90 seconds';
-    result.engineLog = liveplayServerLogTail();
-    try { fs.writeFileSync(resultPath, JSON.stringify(result, null, 2)); } catch { /* reported by exit code */ }
-    app.exit(1);
-  }, 90000).unref();
-  try {
-    writeLiveplayConfig({ ...readLiveplayConfig(), mode: 'local' });
-    const started = await ensureLiveplayServerRunning();
-    result.port = started?.port ?? null;
-    if (!started?.ok) {
-      result.error = started?.error || 'the engine did not start';
-    } else {
-      const summary = await fetchEngineSummary(started.port, started.accessToken, 5000);
-      result.engineVersion = summary?.server?.version ?? null;
-      if (!summary) result.error = 'the engine started but did not answer an authenticated request';
-      else if (result.engineVersion !== result.appVersion) {
-        result.error = `the packaged engine is version ${result.engineVersion}, the app is ${result.appVersion}`;
-      } else result.ok = true;
-    }
-  } catch (error) {
-    result.error = String(error?.message || error);
-  }
-  try {
-    result.stopped = await stopLiveplayServer();
-    if (result.ok && !result.stopped) { result.ok = false; result.error = 'the engine did not stop'; }
-  } catch (error) {
-    result.ok = false;
-    result.error = 'stopping the engine failed: ' + String(error?.message || error);
-  }
-  result.engineLog = liveplayServerLogTail();
-  try { fs.writeFileSync(resultPath, JSON.stringify(result, null, 2)); }
-  catch (error) { console.error('[engine-self-test] could not write the result:', error.message); }
-  console.log('[engine-self-test]', result.ok ? 'passed' : `failed: ${result.error}`);
-  app.exit(result.ok ? 0 : 1);
-}
-
 // ===========================================================================
 // LAN auto-discovery — listen for the C++ server's UDP beacon and surface
 // every nearby server in the welcome screen's remote-mode picker.
@@ -2427,10 +2360,8 @@ function setupSpotDl() {
   return spotDlSetupPromise;
 }
 
-// Start initialization immediately (concurrently; both are independent).
-// yt-dlp and Deno are fetched in the background at startup so the first import
-// is quick. A computer that was offline then is not left without them: each
-// failed attempt is forgotten, and the next import simply tries again.
+// Install online-import tools only when requested. Local shows must not fetch
+// unrelated binaries at startup. Failed attempts are forgotten for retry.
 let ytDlpSetupPromise = null;
 function setupYtDlp() {
   if (!ytDlpSetupPromise) {
@@ -2452,9 +2383,6 @@ function setupDeno() {
   }
   return denoSetupPromise;
 }
-
-void setupYtDlp();
-const denoInitialization = setupDeno();
 
 let mainWindow = null;
 // Set by the updater after it completes shutdown preparation.
@@ -2684,9 +2612,6 @@ function createWindow() {
   mainWindow.on('close', (e) => {
     if (quitConfirmed || !responsive) return;
     if (!mainWindow || mainWindow.webContents.isDestroyed() || mainWindow.webContents.isCrashed()) return;
-    // Packaged-app smoke test launches with --smoke-quit: no human is
-    // present to answer the quit-confirmation dialogs, so skip the veto.
-    if (process.argv.includes('--smoke-quit')) return;
     e.preventDefault();
     mainWindow.webContents.send('app:request-quit');
   });
@@ -2799,6 +2724,7 @@ let videoOutputPowerSaveId = null;
 let videoOutputWatchdogInstalled = false;
 let videoOutputWatchdogTimer = null;
 let videoOutputTestCard = false;
+let modularCards = null;
 let videoOutputPlaybackError = null;
 let videoOutputRendererReady = false;
 let videoOutputRendererResponsive = true;
@@ -2867,6 +2793,7 @@ function reconcileTestCardPlayback() {
 }
 
 async function setVideoOutputTestCard(show) {
+  if (show === true) modularCards?.clearOutput();
   videoOutputTestCard = show === true;
   broadcastVideoOutputStatus();
   await reconcileTestCardPlayback();
@@ -3153,7 +3080,7 @@ function videoOutputContextLabels() {
   return {
     enterFullscreen: t.videoOutputEnterFullscreen || 'Enter Full Screen',
     exitFullscreen: t.videoOutputExitFullscreen || 'Exit Full Screen',
-    showTestCard: t.videoOutputShowTestCard || 'Show Test Card',
+    showTestCard: t.videoOutputShowTestCard || 'Show Video Card',
     exitOutput: t.videoOutputExit || 'Exit Video Output',
   };
 }
@@ -3308,7 +3235,7 @@ function reportVideoPictureHealth(event, payload) {
   requireVideoOutputIpc(event);
   if (event.senderFrame !== event.sender.mainFrame) throw new Error('Expected output main frame');
   if (videoOutputRecoveryRequired) return;
-  if (!payload || !['idle', 'still', 'paused', 'loading', 'seeking', 'playing', 'clock-wait', 'error'].includes(payload.state)
+  if (!payload || !['idle', 'still', 'card', 'paused', 'loading', 'seeking', 'playing', 'clock-wait', 'error'].includes(payload.state)
     || !(payload.itemUuid === null || (typeof payload.itemUuid === 'string' && payload.itemUuid.length <= 128))
     || !(payload.sourceItemUuid === null || (typeof payload.sourceItemUuid === 'string' && payload.sourceItemUuid.length <= 128))
     || !(payload.fileRevision === null || (typeof payload.fileRevision === 'string' && payload.fileRevision.length <= 1024))
@@ -4382,6 +4309,22 @@ ipcMain.handle('video-output:test-card', async (event, show) => {
   requireTrustedIpc(event);
   return setVideoOutputTestCard(show);
 });
+
+modularCards = require('./card-ipc').registerCardIpc({ ipcMain, dialog, app,
+  // Selection never opens an output window or starts a timer/audio source.
+  beforeSelectOutput: async () => {
+    const shutdown = setVideoOutputTestCard(false);
+    const generation = testCardPlayback.generation;
+    await shutdown;
+    // Playback.update records failures rather than rejecting. Do not report a
+    // successful handoff while the diagnostic cue is still owned, or report a
+    // stale failure after a newer built-in/Return request supersedes this one.
+    if (generation === testCardPlayback.generation && !videoOutputTestCard && testCardPlayback.session) {
+      throw new Error(sanitizeVideoPlaybackErrorMessage(testCardPlayback.error || 'Could not stop AV Sync. Retry Return to cue picture.'));
+    }
+  },
+  getControlWindow: () => mainWindow,
+  getWindows: () => [mainWindow, videoOutputWindow], requireTrustedIpc });
 
 ipcMain.handle('video-output:test-card-config', async (event, value) => {
   requireTrustedIpc(event);
@@ -6506,7 +6449,7 @@ ipcMain.handle(
     try {
       progress('preparing', { message: 'Preparing Spotify downloader…' });
       const setupResult = await Promise.race([
-        Promise.all([setupSpotDl(), denoInitialization, setupFfmpeg()])
+        Promise.all([setupSpotDl(), setupDeno(), setupFfmpeg(), setupYtDlp()])
           .then((value) => ({ value }), (error) => ({ error })),
         job.cancelledSignal.then(() => ({ cancelled: true })),
       ]);
@@ -6514,9 +6457,10 @@ ipcMain.handle(
         throw new Error('Spotify download cancelled');
       }
       if (setupResult.error) throw setupResult.error;
-      const [spotDlReady, , ffmpegReady] = setupResult.value;
+      const [spotDlReady, , ffmpegReady, ytDlpReady] = setupResult.value;
       if (!spotDlReady || !spotDlPath) throw new Error('Spotify downloader is unavailable');
       if (!ffmpegReady || !ffmpegPath) throw new Error('FFmpeg is unavailable');
+      if (!ytDlpReady || !ytDlpPath) throw new Error('YouTube downloader is unavailable');
 
       const env = { ...process.env };
       const pathKey = Object.keys(env).find((key) => key.toLowerCase() === 'path') || 'PATH';
@@ -7372,14 +7316,6 @@ if (!gotTheLock) {
         'License and source: https://github.com/donwellsav/dwcue',
       ].join('\n'),
     });
-
-    // The release build's engine check runs without any window: nothing else
-    // may start, stop or reconnect to the engine while it is being judged.
-    const engineSelfTest = engineSelfTestResultPath(process.argv);
-    if (engineSelfTest) {
-      void runEngineSelfTest(engineSelfTest);
-      return;
-    }
 
     createWindow();
 

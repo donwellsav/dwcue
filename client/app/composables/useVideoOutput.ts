@@ -7,6 +7,8 @@
 // ============================================================================
 
 import type { Ref } from 'vue';
+import type { CardDocument, CardSnapshot } from '~/types/card';
+import { CardRuntime } from '../../electron/card-runtime.mjs';
 import type { MetersBroadcast } from '~/types/server';
 
 const TRANSPORT_STOPPED = 0;
@@ -47,6 +49,9 @@ const METADATA_WARNING = 'Waiting for cue details. Video Output is retrying.';
 
 interface OutputItem {
   uuid: string;
+  parentUuid?: string | null;
+  group?: boolean;
+  card?: unknown;
   hasVideo: boolean;
   imagePath: string | null;
   mediaPath: string | null;
@@ -61,6 +66,8 @@ interface OutputItem {
 interface DocMirror {
   folderPath: string | null;
   standbyImage: string | null;
+  standbyCard?: unknown;
+  cardWhenNoVideo: boolean;
   items: ReadonlyMap<string, OutputItem>;
   sessionId: string | null;
 }
@@ -99,7 +106,7 @@ function readDoc(value: unknown): DocMirror | null {
   const serverInfo = record.server as Record<string, any> | undefined;
   const fileRevisions = serverInfo?.audioReadiness?.fileRevisions ?? {};
   const items = new Map<string, OutputItem>();
-  const walk = (list: unknown): void => {
+  const walk = (list: unknown, parentUuid: string | null = null): void => {
     if (!Array.isArray(list)) return;
     for (const raw of list) {
       if (!raw || typeof raw !== 'object') continue;
@@ -108,7 +115,7 @@ function readDoc(value: unknown): DocMirror | null {
       if (uuid) {
         const endAction = (item.endBehavior as { action?: string } | null)?.action;
         items.set(uuid, {
-          uuid,
+          uuid, parentUuid, group: item.type === 'group', card: item.card,
           hasVideo: item.hasVideo === true,
           imagePath: readString(item.imagePath),
           mediaPath: readString(item.mediaPath),
@@ -120,19 +127,18 @@ function readDoc(value: unknown): DocMirror | null {
           fileRevision: readString(fileRevisions[uuid]),
         });
       }
-      walk(item.children);
+      walk(item.children, item.type === 'group' ? uuid ?? parentUuid : parentUuid);
     }
   };
   walk(record.items);
   walk(record.quickPlayItems);
-  const settings = record.settings;
+  const settings = record.settings && typeof record.settings === 'object'
+    ? record.settings as Record<string, unknown> : {};
   return {
     folderPath: readString(record.folderPath),
-    standbyImage: readString(
-      settings && typeof settings === 'object'
-        ? (settings as Record<string, unknown>).videoStandbyImage
-        : null,
-    ),
+    standbyImage: readString(settings.videoStandbyImage),
+    standbyCard: settings.videoStandbyCard,
+    cardWhenNoVideo: settings.videoCardWhenNoVideo !== false,
     items,
     sessionId: readString(serverInfo?.projectSessionId),
   };
@@ -192,6 +198,7 @@ export function useVideoOutput(
   const showHeldFrame = ref(false);
   let pictureTimer: number | undefined;
   const assignedCueImageSrc = ref<string | null>(null);
+  const cardPass = ref(0);
   // A captured picture is saved into the show and set as the cue's picture or
   // the standby picture, so the two below are all there is to show.
   const cueImageSrc = computed(() => assignedCueImageSrc.value);
@@ -373,7 +380,79 @@ export function useVideoOutput(
     return `${base}/api/media?${params}`;
   }
 
-  const standbySrc = computed(() => pathMediaUrl(doc.value?.standbyImage ?? null));
+  const assignedRuntime = new CardRuntime();
+  const liveAudioItems = shallowRef<OutputItem[]>([]);
+  const automaticCardsEnabled = computed(() => doc.value?.cardWhenNoVideo === true);
+  function syncAssignedAudio() {
+    const mirror = doc.value;
+    const cues = [...activeCues.values()].sort((a, b) => b.triggerSeq - a.triggerSeq);
+    const audio: OutputItem[] = [];
+    for (const cue of cues) {
+      const item = mirror?.items.get(cue.itemUuid);
+      if (!item || item.hasVideo || item.group || cue.transport === TRANSPORT_STOPPED) continue;
+      audio.push(item);
+    }
+    if (audio.length !== liveAudioItems.value.length || audio.some((item, i) => item !== liveAudioItems.value[i])) liveAudioItems.value = audio;
+  }
+  const audioPicture = computed(() => {
+    const mirror = doc.value;
+    let item = mirror?.items.get(liveAudioItems.value[0]?.parentUuid ?? '');
+    if (!liveAudioItems.value.length) return null;
+    const visited = new Set<string>();
+    while (item && !visited.has(item.uuid)) {
+      visited.add(item.uuid);
+      if (item.group && (item.card != null || item.imagePath)) return { key: `group:${item.uuid}`, card: item.card, imagePath: item.imagePath };
+      item = mirror?.items.get(item.parentUuid ?? '');
+    }
+    return { key: 'playlist', card: mirror?.standbyCard, imagePath: mirror?.standbyImage ?? null };
+  });
+  // Standby follows the engine's Up Next, never the row being edited.
+  const standbyPicture = computed(() => {
+    const mirror = doc.value;
+    let item = mirror?.items.get(nextItemUuid.value ?? '');
+    if (item && !item.group) item = mirror?.items.get(item.parentUuid ?? '');
+    const visited = new Set<string>();
+    while (item && !visited.has(item.uuid)) {
+      visited.add(item.uuid);
+      if (item.group && (item.card != null || item.imagePath)) {
+        return { key: `group:${item.uuid}`, card: item.card, imagePath: item.imagePath };
+      }
+      item = mirror?.items.get(item.parentUuid ?? '');
+    }
+    return { key: 'playlist', card: mirror?.standbyCard, imagePath: mirror?.standbyImage ?? null };
+  });
+  const standbySrc = computed(() => {
+    const picture = audioPicture.value ?? standbyPicture.value;
+    return picture.card != null ? null : pathMediaUrl(picture.imagePath);
+  });
+  const automaticPicture = computed(() => {
+      if (!doc.value?.cardWhenNoVideo) return null;
+      const active = activeItemUuid.value ? doc.value.items.get(activeItemUuid.value) : null;
+      if (active?.hasVideo || active?.imagePath) return null;
+      if (active?.card != null) return { key: `cue:${active.uuid}:${cardPass.value}`, card: active.card };
+      const picture = audioPicture.value ?? standbyPicture.value;
+      return picture.card != null ? { key: picture.key, card: picture.card } : null;
+    });
+  const assignedCard = shallowRef<CardDocument | null>(null);
+  const assignedCardSnapshot = shallowRef<CardSnapshot | null>(null);
+  const assignedCardError = ref('');
+  const assignedCardSource = computed(() => automaticPicture.value?.key ?? '');
+  // Local validation/stopped preview only; native owns group/playlist clocks.
+  watch(automaticPicture, (picture) => {
+    assignedRuntime.clear();
+    assignedCardError.value = '';
+    if (picture?.card == null) {
+      assignedCard.value = null; assignedCardSnapshot.value = null;
+      return;
+    }
+    try {
+      assignedCardSnapshot.value = assignedRuntime.apply(picture.card) as CardSnapshot;
+      assignedCard.value = assignedRuntime.getDocument() as CardDocument;
+    } catch (error) {
+      assignedCard.value = null; assignedCardSnapshot.value = null;
+      assignedCardError.value = error instanceof Error ? error.message : String(error);
+    }
+  }, { immediate: true });
 
   function cancelFrameClockCheck() {
     if (videoFrameCallbackId !== null && videoFrameCallbackElement
@@ -582,7 +661,7 @@ export function useVideoOutput(
   }
 
   function applyItem(item: OutputItem, playheadSeconds: number, seekImmediately = true, cut = false) {
-    assignedCueImageSrc.value = pathMediaUrl(item.imagePath);
+    assignedCueImageSrc.value = !item.hasVideo && item.card != null ? null : pathMediaUrl(item.imagePath);
 
     if (!item.hasVideo) {
       if (assignedCueImageSrc.value && showHeldFrame.value) {
@@ -662,18 +741,23 @@ export function useVideoOutput(
   // stays a candidate so its metadata is fetched.
   function hasNoPicture(active: ActiveCue): boolean {
     const item = doc.value?.items.get(active.itemUuid);
-    return !!item && !item.hasVideo && !item.imagePath;
+    return !!item && !item.hasVideo && !item.imagePath && (item.card == null || !automaticCardsEnabled.value);
   }
 
   function newestActiveCue(): ActiveCue | null {
-    if (diagnosticCue) return diagnosticCue;
-    let newest: ActiveCue | null = null;
-    for (const active of activeCues.values()) {
-      if (hasNoPicture(active)) continue;
-      if (!newest || active.triggerSeq > newest.triggerSeq) newest = active;
+      if (diagnosticCue) return diagnosticCue;
+      const videoActive = [...activeCues.values()].some(cue => doc.value?.items.get(cue.itemUuid)?.hasVideo);
+      let newest: ActiveCue | null = null;
+      for (const active of activeCues.values()) {
+        if (hasNoPicture(active)) continue;
+        const item = doc.value?.items.get(active.itemUuid);
+        // An automatic cue card must not steal an overlapping video's picture.
+        // Existing explicit still-image cue ordering remains unchanged.
+        if (videoActive && item?.card != null && !item.hasVideo && !item.imagePath) continue;
+        if (!newest || active.triggerSeq > newest.triggerSeq) newest = active;
+      }
+      return newest;
     }
-    return newest;
-  }
 
   function clearActive(keepHeldFrame = false) {
     if (keepHeldFrame) {
@@ -697,6 +781,7 @@ export function useVideoOutput(
   }
 
   function renderNewestActive(seekImmediately = true, stoppedAt?: number) {
+    syncAssignedAudio();
     const active = newestActiveCue();
     const item = active === diagnosticCue ? diagnosticItem : doc.value?.items.get(active?.itemUuid ?? '');
     syncMetadataRecovery(item ? null : active);
@@ -715,6 +800,7 @@ export function useVideoOutput(
     // Paused, the picture shows the paused frame: no start lead.
     if (active.transport === TRANSPORT_PAUSED) startPending = false;
     if (sourceChanged) {
+      cardPass.value++;
       // Keep the outgoing frame up until the incoming picture (a video's
       // first frame, or a still once it has loaded) can replace it.
       if ((item.hasVideo || item.imagePath) && active !== diagnosticCue && active.itemUuid !== activeItemUuid.value) {
@@ -874,6 +960,7 @@ export function useVideoOutput(
         cue.transport = meter.transport;
       }
     }
+    syncAssignedAudio();
     if (stoppedAt !== undefined) renderNewestActive(false, stoppedAt);
     // Cue to Continue belongs to the pass that just stopped.
     for (const uuid of stoppedItems) followOverrides.delete(uuid);
@@ -1305,6 +1392,7 @@ export function useVideoOutput(
     stopClockWatch();
     stopConnectedWatch();
     stopDiagnosticWatch();
+    assignedRuntime.clear();
   });
 
   return {
@@ -1326,5 +1414,11 @@ export function useVideoOutput(
     showVideo,
     cueImageSrc,
     standbySrc,
+    assignedCard,
+    assignedCardSnapshot,
+    assignedCardError,
+    assignedCardSource,
+    automaticCardsEnabled,
+    assignmentSessionId: computed(() => doc.value?.sessionId ?? null),
   };
 }

@@ -266,7 +266,7 @@ workspace import** (Inkue ships a beta).
 | OS reshuffles displays when the switcher re-negotiates EDID | Watchdog re-acquires by persisted fingerprint; window never settles on the laptop screen silently |
 | Operator arrives with mirrored displays | Detect + prominent warning at arm time |
 | Windows HEVC decode gaps (GPU/OS codec pack) | Docs steer to H.264; runtime decode failure falls back to image layer + control-window warning |
-| Decode CPU spikes starve audio | Chromium decodes in its own process/GPU; engine RT thread untouched (existing `check-audio-rt-safety` discipline); 1080p targets |
+| Decode CPU spikes starve audio | Chromium decodes in its own process/GPU; engine RT thread untouched; 1080p targets |
 | GPU/compositor contention: control UI (~30 Hz meters, progress bars, CSS animations) competes with the presenting output window on weak iGPUs | Inkue hit this hard (WebKitGTK UI froze to ~0 fps while video played). Their fix maps to us: prefer `transform`/`opacity` compositor-only animations, no infinite CSS keyframes, discrete updates; ensure hardware decode; validate on a low-end corporate laptop before declaring that machine show-ready |
 | Project JSON drift | All new fields optional/additive; old builds ignore them |
 | vcpkg ffmpeg demuxer coverage differs on Windows/Linux CI builds | Add `.mp4` (H.264+AAC) and video-only cases to `tests/decoder_check.cpp` self-tests so CI proves the capability per-platform |
@@ -328,19 +328,5 @@ workspace import** (Inkue ships a beta).
 4. **Hygiene & gating — LANDED.** Per-cue image picker in Properties (copyToMedia →
    project-relative `imagePath`), 🎬 badge on playlist cue rows, network/remote-server
    UI hidden behind a per-device toggle (`useNetworkUiVisibility`, localStorage;
-   reveal link on the welcome screen + checkbox in Server Settings), `decoder-check`
-   self-test case: embedded 0.5 s video-only MP4 fixture asserts the silent-transport
-   contract (opens, exact container-duration EOF, all-zero PCM, seekable,
-   `file_has_video_stream` true), README video-output section.
-
-**Windows verification status (2026-08-24).** CI covers packaged file layout,
-bundled-server DLL load (`--help`), app launch with a real desktop window, no early
-exit, and graceful quit within 15 s (`--smoke-quit` skips the interactive
-quit-confirmation veto so CI can drive it). The v2.6.10 regression fixtures exercise
-Win32 shortcut forwarding and explicitly preserve Alt+F4 and native app accelerators.
-An Electron smoke run verifies session-only open/close, migration from legacy
-`enabled: true` config, remembered display assignment and the identifier overlay.
-Physical Windows dual-display verification is still required for focus delivery,
-Alt+F4, EDID reshuffling, Chromium HEVC decode on a mid-range GPU, and `/api/media`
-under Windows Defender/firewall defaults. Treat Windows as build-green but
-show-unproven until that laptop run happens.
+   reveal link on the welcome screen + checkbox in Server Settings), and the README
+   video-output section.

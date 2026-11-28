@@ -1566,12 +1566,14 @@ static std::string handle_ws_message(const std::string& remote_ip,
         }
         return json{{"type", "error"}, {"message", message}}.dump();
     };
+    json playback_instance = nullptr;
     const auto command_ok = [&] {
         if (command_id.empty()) return std::string{};
         return remember_result(json{
             {"type", "command_ack"},
             {"command_id", command_id},
             {"ok", true},
+            {"playback_instance", playback_instance},
         }.dump());
     };
     // Resolve a transport target: prefer "item_uuid" (preserves duckingBehavior
@@ -1589,7 +1591,7 @@ static std::string handle_ws_message(const std::string& remote_ip,
 
     try {
         std::optional<std::uint64_t> expected_stop_revision;
-        if (type == "go" || type == "play" || type == "resume" || type == "cue_to_continue") {
+        if (type == "go" || type == "play" || type == "audition" || type == "resume" || type == "cue_to_continue") {
             if (const auto revision = j.find("stop_revision"); revision != j.end()) {
                 if (!revision->is_number_unsigned())
                     return command_error("stop_revision must be a non-negative integer");
@@ -1600,7 +1602,10 @@ static std::string handle_ws_message(const std::string& remote_ip,
                         : "Cue start expired after Stop All. Check the cue and try again.");
             }
         }
-        if (type == "play") {
+        if (type == "play" || type == "audition") {
+            if (type == "audition" && (!j.contains("start_seconds") ||
+                !j.contains("item_uuid") || !j["item_uuid"].is_string()))
+                return command_error("audition: requires item_uuid and start_seconds");
             if (j.contains("item_uuid") && j["item_uuid"].is_string()) {
                 const auto uuid = j["item_uuid"].get<std::string>();
                 Logger::playback("PLAY: {}", item_playback_info(uuid, state));
@@ -1617,7 +1622,7 @@ static std::string handle_ws_message(const std::string& remote_ip,
                 // Ordinary plays retain group dispatch; Properties can give an
                 // audio item an explicit audition start without a seek/play race.
                 const bool played = start_seconds
-                    ? state.play_item(uuid, -1.0, audio::CueId{}, *start_seconds, expected_stop_revision)
+                    ? state.play_item(uuid, -1.0, audio::CueId{}, *start_seconds, expected_stop_revision, &playback_instance)
                     : state.trigger_item(uuid, -1.0, audio::CueId{}, true, expected_stop_revision);
                 if (!played)
                     return command_error("play: item not loaded into engine");
@@ -1644,6 +1649,17 @@ static std::string handle_ws_message(const std::string& remote_ip,
                     return command_error("play: no valid cue target");
                 }
             }
+        }
+        else if (type == "stop_instance") {
+            if (!j.contains("item_uuid") || !j["item_uuid"].is_string() ||
+                !j.contains("trigger_seq") || !j["trigger_seq"].is_number_unsigned() ||
+                j["trigger_seq"].get<std::uint64_t>() > 9007199254740991ULL ||
+                !j.contains("project_session_id") || !j["project_session_id"].is_string() ||
+                j["project_session_id"].get<std::string>().empty())
+                return command_error("stop_instance: invalid playback receipt");
+            if (!state.stop_item_instance(j["item_uuid"].get<std::string>(),
+                    j["trigger_seq"].get<long long>(), j["project_session_id"].get<std::string>()))
+                return command_error("stop_instance: item not loaded into engine");
         }
         else if (type == "stop") {
             if (j.contains("item_uuid") && j["item_uuid"].is_string()) {
@@ -3266,15 +3282,6 @@ void ControlServer::install_routes() {
                 const auto staged = media / (".dwcue-copy-" + make_download_token() + ".part");
                 ScopedFileRemoval incomplete{staged};
                 fs::copy_file(src, staged, fs::copy_options::none);
-#ifdef LIVEPLAY_TEST_HOOKS
-                if (const char* gate = std::getenv("DWCUE_TEST_COPY_GATE");
-                    gate && fs::exists(gate)) {
-                    std::ofstream entered{std::string{gate} + ".entered"};
-                    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{3};
-                    while (fs::exists(gate) && std::chrono::steady_clock::now() < deadline)
-                        std::this_thread::sleep_for(std::chrono::milliseconds{5});
-                }
-#endif
 
                 if (util::file_revision(src) != source_revision ||
                     fs::file_size(staged, ec) != source_revision->size || ec)
@@ -3591,16 +3598,6 @@ void ControlServer::install_routes() {
 
                 // Content-Length is derived from r.body by Crow — never set
                 // it manually (a duplicate header would corrupt framing).
-#ifdef LIVEPLAY_TEST_HOOKS
-                // Stands in for storage that stops answering mid-show.
-                if (const char* gate = std::getenv("DWCUE_TEST_MEDIA_READ_GATE");
-                    gate && fs::exists(gate)) {
-                    std::ofstream{std::string{gate} + ".entered", std::ios::app} << '.';
-                    const auto release = std::chrono::steady_clock::now() + std::chrono::seconds{5};
-                    while (fs::exists(gate) && std::chrono::steady_clock::now() < release)
-                        std::this_thread::sleep_for(std::chrono::milliseconds{5});
-                }
-#endif
                 std::ifstream in(file_path, std::ios::binary);
                 if (!in) return json_err(404, "not found");
                 in.seekg(static_cast<std::streamoff>(begin), std::ios::beg);
@@ -3707,15 +3704,6 @@ void ControlServer::install_routes() {
                         return json_err(400, error);
                     // Persist outside project ownership, then check the original show before switching.
                     std::error_code write_error;
-#ifdef LIVEPLAY_TEST_HOOKS
-                    if (const char* gate = std::getenv("DWCUE_TEST_NEW_SHOW_WRITE_GATE");
-                        gate && fs::exists(gate)) {
-                        std::ofstream{std::string{gate} + ".entered"};
-                        const auto release = std::chrono::steady_clock::now() + std::chrono::seconds{3};
-                        while (fs::exists(gate) && std::chrono::steady_clock::now() < release)
-                            std::this_thread::sleep_for(std::chrono::milliseconds{5});
-                    }
-#endif
                     if (!core::project_file::write_new_canonical_project(path, prepared.document, write_error)) {
                         if (write_error == std::errc::file_exists)
                             return json_err(409, "a show already exists at the chosen path");
@@ -4694,6 +4682,30 @@ void ControlServer::install_routes() {
                 return json_err(400, e.what());
             }
         });
+    // Cards and stills share one picture slot. The expected pair is compared
+    // at commit time, not after an unconditional write has already happened.
+    CROW_ROUTE(app, "/api/project/picture").methods(crow::HTTPMethod::Post)
+        ([this](const crow::request& req){
+            const auto expected_session = req.get_header_value("X-DWCUE-Project-Session");
+            if (expected_session.empty()) return json_err(400, "a picture replacement needs a project session");
+            auto project_lock = state_.lock_project_session(expected_session);
+            if (!project_lock.owns_lock()) return json_err(409, "project session changed; no picture was replaced");
+            try {
+                const auto request = json::parse(req.body);
+                auto patch = state_.replace_picture(request.at("destination").get<std::string>(),
+                    request.at("before"), request.at("after"));
+                if (!patch) return json_err(409, "the destination or assigned picture changed; no picture was replaced");
+                (*patch)["type"] = "doc_patch";
+                (*patch)["project_session_id"] = expected_session;
+                const auto mutation_id = req.get_header_value("X-DWCUE-Mutation-ID");
+                if (!mutation_id.empty() && mutation_id.size() <= 128) (*patch)["clientMutationId"] = mutation_id;
+                broadcast_doc_patch(*patch);
+                return json_ok(json{{"ok", true}});
+            } catch (const std::exception& e) {
+                return json_err(400, e.what());
+            }
+        });
+
     CROW_ROUTE(app, "/api/project/settings").methods(crow::HTTPMethod::Patch)
         ([this](const crow::request& req){
             auto project_lock = state_.lock_project_session(req.get_header_value("X-DWCUE-Project-Session"));

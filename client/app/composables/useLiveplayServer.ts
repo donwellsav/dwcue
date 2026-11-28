@@ -52,6 +52,11 @@ export function useLiveplayServer() {
   return _instance;
 }
 
+interface PlaybackInstance {
+  trigger_seq: number;
+  project_session_id: string;
+}
+
 function createClient() {
   const currentProjectForImport = useState<{ folderPath: string } | null>('currentProject', () => null);
   const projectPathForImport = useState<string>('useProject.projectFilePath', () => '');
@@ -210,6 +215,7 @@ function createClient() {
   const pendingCommands = new Map<string, {
     timer: ReturnType<typeof setTimeout>;
     resolve: (ok: boolean) => void;
+    onAck?: (instance: unknown) => void;
     outputWarning?: string;
   }>();
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -522,6 +528,7 @@ function createClient() {
           pendingCommands.delete(commandId);
           const ok = payload.ok === true;
           if (!ok) lastError.value = pending.outputWarning ?? String(payload.error || 'Server rejected the command.');
+          if (ok) pending.onAck?.(payload.playback_instance);
           pending.resolve(ok);
           break;
         }
@@ -585,8 +592,9 @@ function createClient() {
     reconnecting.value = false;
   }
 
-  function wsSend(payload: Record<string, unknown>, requireAck = false): Promise<boolean> {
-    const startsCue = payload.type === 'go' || payload.type === 'play' || payload.type === 'resume';
+  function wsSend(payload: Record<string, unknown>, requireAck = false,
+                  onAck?: (instance: unknown) => void): Promise<boolean> {
+    const startsCue = payload.type === 'go' || payload.type === 'play' || payload.type === 'audition' || payload.type === 'resume';
     const continuesCue = payload.type === 'cue_to_continue';
     if (((startsCue || continuesCue) && stopAllStatus.value === 'pending') ||
         (cueStartsBlocked.value && (startsCue || continuesCue || payload.type === 'set_next_item'))) {
@@ -619,7 +627,7 @@ function createClient() {
         lastError.value = `The server did not confirm the ${String(payload.type || 'transport')} command.`;
         resolve(false);
       }, transportConfirmationMs);
-      pendingCommands.set(commandId, { timer, resolve });
+      pendingCommands.set(commandId, { timer, resolve, onAck });
       ws!.send(body);
     });
   }
@@ -1096,6 +1104,23 @@ function createClient() {
   // and inPoint semantics on the server side). An optional start position lets
   // Properties audition from its playhead; ordinary plays still start at In.
   // The server routes group uuids through trigger_item so startBehavior fires.
+  async function auditionItem(uuid: string, startSeconds: number): Promise<PlaybackInstance | null> {
+    let instance: PlaybackInstance | null = null;
+    const ok = await wsSend({ type: 'audition', item_uuid: uuid, start_seconds: startSeconds }, true, (value) => {
+      if (!value || typeof value !== 'object') return;
+      const receipt = value as Partial<PlaybackInstance>;
+      if (typeof receipt.trigger_seq === 'number' && Number.isSafeInteger(receipt.trigger_seq) &&
+          receipt.trigger_seq > 0 && typeof receipt.project_session_id === 'string' && receipt.project_session_id)
+        instance = { trigger_seq: receipt.trigger_seq, project_session_id: receipt.project_session_id };
+    });
+    return ok ? instance : null;
+  }
+
+  function stopItemInstance(uuid: string, instance: PlaybackInstance) {
+    // A separate command fails closed on older engines; never fall back to UUID-only stop.
+    return wsSend({ type: 'stop_instance', item_uuid: uuid, ...instance }, true);
+  }
+
   function playItem(uuid: string, startSeconds?: number) {
     return wsSend({
       type: 'play',
@@ -1213,6 +1238,13 @@ function createClient() {
     return rest<any>('/api/project/theme', {
       method: 'PATCH',
       body: JSON.stringify(patch),
+    });
+  }
+  async function replaceProjectPicture(destination: string, before: unknown, after: { card: import('~/types/card').CardDocument | null; image: string }, expectedSessionId: string, clientMutationId: string) {
+    return rest<{ ok: true }>('/api/project/picture', {
+      method: 'POST',
+      headers: { 'X-DWCUE-Project-Session': expectedSessionId, 'X-DWCUE-Mutation-ID': clientMutationId },
+      body: JSON.stringify({ destination, before, after }),
     });
   }
   async function patchSettings(patch: any, expectedSessionId?: string) {
@@ -1701,6 +1733,8 @@ function createClient() {
 
     // transport by item uuid
     playItem,
+    auditionItem,
+    stopItemInstance,
     stopItem,
     pauseItem,
     resumeItem,
@@ -1730,6 +1764,7 @@ function createClient() {
     // theme + settings
     patchTheme,
     patchSettings,
+    replaceProjectPicture,
 
     // preview
     startPreview,

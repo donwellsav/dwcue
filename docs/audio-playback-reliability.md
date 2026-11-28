@@ -30,22 +30,20 @@ Web, GitHub and arXiv searches were considered. The arXiv results were mostly sy
 
 ## Audit findings implemented
 
-The original twelve-finding audit and its baseline probes are retained in the parent workspace's `audio-import-audit` folder. Its original line references describe the pre-fix tree.
-
-| ID | Implemented behavior | Runnable regression |
-| --- | --- | --- |
-| LP-01 | Limit the final hardware-channel sum after clock adaptation; alias meters report final peaks/GR without consuming each other's peak windows. | `audio-output`: real callback PCM, independent true-peak measurement, bypass, ceiling changes and alias meters. |
-| LP-02 | Pause freezes sequencing, pending actions and fades; Resume continues once. Lifecycle generations discard stale work. | `project-state-runtime`: pause/seek, deferred actions and replay/stop fences. |
-| LP-03 | Crossfade and Start Next share the next/UUID/index resolver, validate before fading the source, and report unavailable EOF targets. | `project-state-runtime`: nested indices, overrides, failed targets and explicit GO retry. |
-| LP-04 | Inactive ducking permits cue gain above unity; active owners still impose their authored ceiling. Last-owner release restores the current base gain. | `audio-rt`: decoded positive gain, active unity ceiling, overlapping owners and release. |
-| LP-05 | Main, selected outputs and Preview route every real source channel using shared speaker-label weights. LTC remains separate. | `audio-output` and `project-state-runtime`: real center-only 5.1 PCM, source weights, mono/stereo and LTC exclusion. |
-| LP-06 | UI persists full catalog names. Native routing resolves exact available names/current open IDs, rejects ambiguous/unavailable selectors, and never guesses a fallback for an explicit selection. | `project-state-runtime`, `audio-output`, client settings persistence and diagnostic API integration. |
-| LP-07 | One physical key press dispatches transport once, including QuickPlays. | `client/tests/panicStop.test.mts`: actual shared keyboard handler and repeat events. |
-| LP-08 | Close immediately clears crash-resume storage; heartbeat snapshot/publish shares the project lifecycle fence. | `server/tests/crash_resume_test.cpp`: real crash-state storage, immediate clear and queued publisher races. |
-| LP-09 | Pause holds a running fade-out and exact playhead; Stop while paused remains silent. | `audio-rt`: PCM, fade progression, resume and paused-stop checks. |
-| LP-10 | Authored HTTP actions execute on the server with zero, one or several clients. | `scripts/live-playback-reliability.test.js`: real child server, localhost receiver, two clients, POST body/order and HTTP 500 without retry; client test rejects legacy execution messages. |
-| LP-11 | Project change clears audience media immediately, rejects stale fetch completion, and fences cached server playback batches. | `client/tests/videoOutputController.test.mts` plus deterministic native broadcaster publication check in `scripts/live-playback-reliability.test.js`. |
-| LP-12 | No hidden early overlap at zero crossfade. Prepared distinct audio follows start at the exact sample boundary; unsupported/unready follows wait for EOF. | `audio-output`: exact 1013-frame handoff in either topology order; `project-state-runtime`: preparation, cancellation and no early group/action follow. |
+| ID | Implemented behavior |
+| --- | --- |
+| LP-01 | Limit the final hardware-channel sum after clock adaptation; alias meters report final peaks/GR without consuming each other's peak windows. |
+| LP-02 | Pause freezes sequencing, pending actions and fades; Resume continues once. Lifecycle generations discard stale work. |
+| LP-03 | Crossfade and Start Next share the next/UUID/index resolver, validate before fading the source, and report unavailable EOF targets. |
+| LP-04 | Inactive ducking permits cue gain above unity; active owners still impose their authored ceiling. Last-owner release restores the current base gain. |
+| LP-05 | Main, selected outputs and Preview route every real source channel using shared speaker-label weights. LTC remains separate. |
+| LP-06 | UI persists full catalog names. Native routing resolves exact available names/current open IDs, rejects ambiguous/unavailable selectors, and never guesses a fallback for an explicit selection. |
+| LP-07 | One physical key press dispatches transport once, including QuickPlays. |
+| LP-08 | Close immediately clears crash-resume storage; heartbeat snapshot/publish shares the project lifecycle fence. |
+| LP-09 | Pause holds a running fade-out and exact playhead; Stop while paused remains silent. |
+| LP-10 | Authored HTTP actions execute on the server with zero, one or several clients. |
+| LP-11 | Project change clears audience media immediately, rejects stale fetch completion, and fences cached server playback batches. |
+| LP-12 | No hidden early overlap at zero crossfade. Prepared distinct audio follows start at the exact sample boundary; unsupported/unready follows wait for EOF. |
 
 Review additionally found and fixed a Preview-to-Main leak caused by choosing the first unordered mixer as Main. Main now has a dedicated identity that survives renames and duplicate labels; removal recreates the proper default route. Callback PCM tests keep sounding Preview out of a separate audience output. Exact EOF replay and a priming/render race also have native regressions. Short render segments now retain unused read-ahead samples instead of discarding the remainder.
 
@@ -55,27 +53,9 @@ The subsequent [video playback reliability investigation](video-playback-reliabi
 
 Playlist review uses the checksum-pinned spotDL metadata reader to retrieve the complete collection. The desktop app passes its verified FFmpeg path and surfaces downloader errors from either output stream. Review uses eight metadata workers, skips lyrics lookups, and restores Spotify playlist order using the returned track positions. Validated share links resolve to the canonical playlist URL before the query. Review, selection and recovery use the full list within the existing IPC byte limits, with ID checks, ownership checks and cancellation. [spotDL playlist reader](https://github.com/spotDL/spotify-downloader/blob/v4.5.2/spotdl/types/playlist.py)
 
-Matching uses batches of at most 100 tracks with up to four concurrent processes, reusing the existing worker pool. The batch size keeps command lines bounded without limiting the total playlist. The regression in `scripts/spotify-import-reliability.test.js` exercises the real Electron handler with 100, 235 and 10,001 tracks, both share-link hosts, metadata failure, single-track review, large selection/recovery, and complete bounded-batch scheduling. Run it with `node --test scripts/spotify-import-reliability.test.js`. Network responses and helper processes are simulated; this check does not download a live Spotify collection.
+Matching uses batches of at most 100 tracks with up to four concurrent processes, reusing the existing worker pool. The batch size keeps command lines bounded without limiting the total playlist.
 
-Review and download keep the first appearance of each Spotify track ID. Tracks with different IDs remain separate even when their titles match. The regression checks that usable tracks import and can be recovered when the playlist contains repeats and an unmatched track.
-
-## Verification
-
-Run from the repository root with the native build configured:
-
-```sh
-cmake --build server/build -j4
-ctest --test-dir server/build --output-on-failure
-npm run test:server-integration
-npm run check:client
-npm run typecheck --workspace=client
-npm run build:client
-git diff --check
-```
-
-The native output harness exercises the actual render/device callbacks with headless device rings and an independent true-peak detector. It checks C++ allocation counts during the audio paths. Project runtime tests exercise real sequencer and decoder instances; the broadcast race self-check compiles the real publication code with deterministic fake connections. Network integration uses isolated child servers and localhost endpoints, never stage equipment.
-
-Fresh results and red/green evidence are recorded alongside the original audit in `audio-import-audit/IMPLEMENTED-LIVE-PLAYBACK.md` and its evidence folder. CTest covers thirteen suites, including import decoding, limiter, RT playback, device-callback PCM, project runtime, crash-state and format/security checks. The client gate includes import preservation, QuickPlay identity/rollback, YouTube cancellation, hotkeys, video output, authentication and operator-manual contracts.
+Review and download keep the first appearance of each Spotify track ID. Tracks with different IDs remain separate even when their titles match.
 
 ## Operator-visible changes and limits
 

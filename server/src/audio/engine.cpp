@@ -11,10 +11,6 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
-#ifdef LIVEPLAY_TEST_HOOKS
-#  include <cstdlib>
-#  include <fstream>
-#endif
 #include <random>
 #include <string>
 
@@ -80,28 +76,6 @@ std::shared_ptr<std::timed_mutex> native_device_mutex() {
     return mutex;
 }
 
-#ifdef LIVEPLAY_TEST_HOOKS
-ma_context* gated_null_device_context() {
-    static ma_context context{};
-    static const auto initialized = [] {
-        const auto backend = ma_backend_null;
-        if (ma_context_init(&backend, 1, nullptr, &context) != MA_SUCCESS) return false;
-        static const auto start = context.callbacks.onDeviceStart;
-        context.callbacks.onDeviceStart = [](ma_device* device) {
-            const std::filesystem::path gate{std::getenv("DWCUE_TEST_DEVICE_START_GATE")};
-            std::error_code error;
-            if (std::filesystem::exists(gate, error)) {
-                std::ofstream{gate.string() + ".entered"} << "starting\n";
-                while (std::filesystem::exists(gate, error))
-                    std::this_thread::sleep_for(std::chrono::milliseconds{2});
-            }
-            return start(device);
-        };
-        return true;
-    }();
-    return initialized ? &context : nullptr;
-}
-#endif
 
 inline float db_to_lin(float db) noexcept {
     if (db <= -120.0f) return 0.0f;
@@ -159,10 +133,6 @@ AudioEngine::Device::~Device() {
 }
 
 AudioEngine::AudioEngine(EngineConfig cfg) : cfg_(cfg), device_lifecycle_mutex_(native_device_mutex()) {
-#ifdef LIVEPLAY_TEST_HOOKS
-    if (const auto* gate = std::getenv("DWCUE_TEST_DEVICE_START_GATE"); gate && *gate)
-        device_test_context_ = gated_null_device_context();
-#endif
     if (cfg_.master_channels == 0) cfg_.master_channels = kDefaultMasterChannels;
     if (cfg_.render_block    == 0) cfg_.render_block    = kDefaultRenderBlock;
     if (cfg_.mix_sample_rate == 0) cfg_.mix_sample_rate = kDefaultMixSampleRate;
@@ -411,13 +381,13 @@ void AudioEngine::rebuild_topology_locked() {
 // Devices
 // ---------------------------------------------------------------------------
 void AudioEngine::refresh_device_catalog(const std::shared_ptr<DeviceCatalog>& catalog,
-    const std::shared_ptr<std::timed_mutex>& lifecycle, ma_context* test_context) {
+    const std::shared_ptr<std::timed_mutex>& lifecycle) {
     std::vector<NativeDeviceInfo> devices;
     bool complete = false;
     try {
         std::lock_guard lifecycle_lock{*lifecycle};
         ma_context local{};
-        ma_context* context = test_context;
+        ma_context* context = nullptr;
         std::unique_ptr<ma_context, decltype(&ma_context_uninit)> cleanup{nullptr, &ma_context_uninit};
         if (!context && ma_context_init(nullptr, 0, nullptr, &local) == MA_SUCCESS) {
             context = &local; cleanup.reset(context);
@@ -477,13 +447,9 @@ std::vector<DeviceInfo> AudioEngine::enumerate_devices(bool refresh_catalog) con
         }
     }
     if (refresh) {
-        ma_context* test_context = nullptr;
-#ifdef LIVEPLAY_TEST_HOOKS
-        test_context = device_test_context_;
-#endif
         try {
-            std::thread([catalog = device_catalog_, lifecycle = device_lifecycle_mutex_, test_context] {
-                refresh_device_catalog(catalog, lifecycle, test_context);
+            std::thread([catalog = device_catalog_, lifecycle = device_lifecycle_mutex_] {
+                refresh_device_catalog(catalog, lifecycle);
             }).detach();
         } catch (const std::system_error& error) {
             std::lock_guard lock{device_catalog_->mutex};
@@ -916,12 +882,6 @@ DeviceId AudioEngine::open_device_by_name(const std::string& name_substring,
     cfg.pUserData          = dev.get();
     cfg.periodSizeInFrames = static_cast<ma_uint32>(cfg_.render_block);
 
-    ma_context* device_context = nullptr;
-#ifdef LIVEPLAY_TEST_HOOKS
-    device_context = device_test_context_;
-#endif
-    dev->native_context = device_context;
-
     {
         std::unique_lock catalog_lock{device_catalog_->mutex};
         device_catalog_->ready.wait_for(catalog_lock, kCatalogRefreshWait,
@@ -941,13 +901,10 @@ DeviceId AudioEngine::open_device_by_name(const std::string& name_substring,
     ma_device_id matched_id;
     bool         have_match = false;
     if (!name_substring.empty()) {
-        auto* lookup_context = device_context;
-        if (!lookup_context && ma_context_init(nullptr, 0, nullptr, &ctx) == MA_SUCCESS)
-            lookup_context = &ctx;
-        if (lookup_context) {
+        if (ma_context_init(nullptr, 0, nullptr, &ctx) == MA_SUCCESS) {
             ma_device_info* infos = nullptr;
             ma_uint32       count = 0;
-            if (ma_context_get_devices(lookup_context, &infos, &count, nullptr, nullptr) == MA_SUCCESS) {
+            if (ma_context_get_devices(&ctx, &infos, &count, nullptr, nullptr) == MA_SUCCESS) {
                 ma_uint32 selected = 0;
                 for (; selected < count; ++selected)
                     if (name_substring == infos[selected].name) break;
@@ -969,7 +926,7 @@ DeviceId AudioEngine::open_device_by_name(const std::string& name_substring,
                     have_match = true;
                 }
             }
-            if (lookup_context == &ctx) ma_context_uninit(&ctx);
+            ma_context_uninit(&ctx);
         }
         if (!have_match) {
             Logger::warn("Device matching '{}' not found.", name_substring);
@@ -978,7 +935,7 @@ DeviceId AudioEngine::open_device_by_name(const std::string& name_substring,
         }
     }
 
-    if (ma_device_init(device_context, &cfg, dev->ma_dev.get()) != MA_SUCCESS) {
+    if (ma_device_init(nullptr, &cfg, dev->ma_dev.get()) != MA_SUCCESS) {
         Logger::error("ma_device_init failed for '{}'", dev->display_name);
         ma_pcm_rb_uninit(dev->ring.get());
         return {};
@@ -1877,14 +1834,11 @@ bool AudioEngine::reopen_native_device(Device& device) noexcept {
         ma_device_id id{};
         if (!device.follows_default) {
             ma_context local{};
-            ma_context* lookup = device.native_context;
-            const bool owns_lookup = lookup == nullptr;
-            if (owns_lookup && ma_context_init(nullptr, 0, nullptr, &local) != MA_SUCCESS) return false;
-            if (owns_lookup) lookup = &local;
+            if (ma_context_init(nullptr, 0, nullptr, &local) != MA_SUCCESS) return false;
             ma_device_info* infos = nullptr;
             ma_uint32 count = 0;
             bool found = false;
-            if (ma_context_get_devices(lookup, &infos, &count, nullptr, nullptr) == MA_SUCCESS) {
+            if (ma_context_get_devices(&local, &infos, &count, nullptr, nullptr) == MA_SUCCESS) {
                 for (ma_uint32 i = 0; i < count && !found; ++i) {
                     if (device.display_name == infos[i].name) {
                         id = infos[i].id;
@@ -1892,12 +1846,12 @@ bool AudioEngine::reopen_native_device(Device& device) noexcept {
                     }
                 }
             }
-            if (owns_lookup) ma_context_uninit(&local);
+            ma_context_uninit(&local);
             if (!found) return false;
             cfg.playback.pDeviceID = &id;
         }
         auto fresh = std::make_unique<ma_device>();
-        if (ma_device_init(device.native_context, &cfg, fresh.get()) != MA_SUCCESS) return false;
+        if (ma_device_init(nullptr, &cfg, fresh.get()) != MA_SUCCESS) return false;
         ma_device_uninit(device.ma_dev.get());
         device.ma_dev = std::move(fresh);
         note_callback_period(device);
@@ -2372,9 +2326,6 @@ void AudioEngine::render_loop() {
                             cfg_.render_block <=
                         target;
                     if (!can_render) {
-#ifdef LIVEPLAY_TEST_ACCESS
-                        if (before_render_wait_snapshot_for_test_) before_render_wait_snapshot_for_test_();
-#endif
                         // Capture the sequence before re-checking occupancy.
                         // If a callback consumes between the re-check and
                         // wait(), its sequence change returns immediately.

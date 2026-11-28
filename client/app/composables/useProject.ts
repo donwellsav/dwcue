@@ -1,4 +1,5 @@
 import { createProjectHydration, createProjectHydrationRetry } from '~/utils/projectHydration';
+import { cardPictureKey } from '~/utils/cardPicture';
 // =====================================================================
 // useProject.ts
 // ---------------------------------------------------------------------
@@ -109,6 +110,8 @@ const createItemPatchMutationIdentity = (clientId: string) => {
     },
   };
 };
+const picturePatchIdentity = createItemPatchMutationIdentity(crypto.randomUUID());
+const picturePatchGuards = new Map<string, () => boolean>();
 
 // ---------------------------------------------------------------------------
 // Client-side waveform cache (uuid -> WaveformData).
@@ -1599,6 +1602,10 @@ export const useProject = () => {
       // Own acknowledgements already have their sent snapshot in the baseline;
       // applying a delayed echo would overwrite a newer local edit.
       if (op === 'item_updated' && itemPatchIdentity.owns(patch.clientMutationId)) return;
+      // Picture writes are not optimistic: accept an early acknowledgement only
+      // while its exact original destination/picture is still current.
+      if ((op === 'item_updated' || op === 'settings_patched') && picturePatchIdentity.owns(patch.clientMutationId) &&
+          !picturePatchGuards.get(patch.clientMutationId)?.()) return;
       try {
         switch (op) {
           case 'media_changed': {
@@ -1857,8 +1864,14 @@ export const useProject = () => {
       settingsTimer = setTimeout(async () => {
         const next = toJSON((currentProject.value as any)?.settings);
         if (stableJson(next) === stableJson(lastSettings)) return;
+        const patch = { ...next };
+        // An unrelated setting must not resend an older assigned picture.
+        if (['videoStandbyCard', 'videoStandbyImage'].every(key => stableJson(next?.[key]) === stableJson(lastSettings?.[key]))) {
+          delete patch.videoStandbyCard;
+          delete patch.videoStandbyImage;
+        }
         lastSettings = next;
-        try { await server().patchSettings(next ?? {}); }
+        try { await server().patchSettings(patch); }
         catch (e) { console.warn('[useProject] patchSettings failed:', e); }
       }, 250);
     }, { deep: true });
@@ -2032,7 +2045,13 @@ export const useProject = () => {
         if (!isCurrent()) return;
         const clientMutationId = itemPatchIdentity.next();
         try {
-          await srv.updateProjectItem(uuid, nowCompare, clientMutationId);
+          const patch = { ...nowCompare };
+          // Keep an unrelated cue edit from resending an older assigned picture.
+          if (['card', 'imagePath'].every(key => stableJson(nowCompare[key]) === stableJson(beforeCompare[key]))) {
+            delete patch.card;
+            delete patch.imagePath;
+          }
+          await srv.updateProjectItem(uuid, patch, clientMutationId);
         } catch {}
       }
 
@@ -2256,6 +2275,63 @@ export const useProject = () => {
     }
   };
 
+    // Confirm the server write through the existing document-patch reducer. This
+    // updates synchronization baselines too, rather than sending a second PATCH
+    // from a direct local assignment after the acknowledgement.
+    const commitCardPicture = async (
+      context: import('./useCardAssignments').CardAssignmentContext,
+      card: import('~/types/card').CardDocument | null,
+      clearImage: boolean,
+      syncItems = true,
+    ) => {
+      const project = currentProject.value;
+      const srv = useLiveplayServer();
+      const current = () => !!project && project === currentProject.value &&
+        projectEpoch.value === context.epoch && srv.projectSessionId === context.session &&
+        srv.serverUrl === context.url && projectHydrationStatus.value === 'ready' && srv.connected && !srv.cueStartsBlocked;
+      const item = () => {
+        if (context.destination === 'playlist') return null;
+        const group = context.destination.startsWith('group:');
+        if (!group && !context.destination.startsWith('cue:')) throw new Error('Unknown card destination.');
+        const uuid = context.destination.slice(context.destination.indexOf(':') + 1);
+        const target = findItemByUuid(uuid);
+        if (!target || target.type !== (group ? 'group' : 'audio')) throw new Error('This card destination is no longer in the show.');
+        return target as AudioItem | GroupItem;
+      };
+      const picture = () => {
+        const target = item();
+        return target ? { card: target.card ?? null, image: target.imagePath || '' }
+          : { card: project!.settings.videoStandbyCard ?? null, image: project!.settings.videoStandbyImage || '' };
+      };
+      if (!current()) throw new Error('The show connection changed. Reopen this destination.');
+      if (syncItems) await _syncItemsDiffFn();
+      if (!current() || cardPictureKey(picture()) !== context.baseline) throw new Error('The assigned picture changed. Reopen this destination before replacing it.');
+      const before = picture();
+      const replacingImage = !!card || clearImage;
+      const next = { card, image: replacingImage ? '' : before.image };
+      const expected = cardPictureKey(next);
+      const target = item();
+      const patch = target ? { card, ...(replacingImage ? { imagePath: '' } : {}) }
+        : { videoStandbyCard: card, ...(replacingImage ? { videoStandbyImage: null } : {}) };
+      const mutationId = picturePatchIdentity.next();
+      picturePatchGuards.set(mutationId, () => {
+        try { return current() && cardPictureKey(picture()) === context.baseline; }
+        catch { return false; }
+      });
+      try {
+        await srv.replaceProjectPicture(context.destination, before, next, context.session, mutationId);
+      } finally {
+        picturePatchGuards.delete(mutationId);
+      }
+      if (!current()) throw new Error('The show changed while assigning the card.');
+      const after = cardPictureKey(picture());
+      if (after !== context.baseline && after !== expected) throw new Error('The assigned picture changed during the write. The newer picture was left alone.');
+      if (after !== expected) _applyProjectDocPatch(target
+        ? { op: 'item_updated', uuid: target.uuid, patch, project_session_id: context.session }
+        : { op: 'settings_patched', settings: patch, project_session_id: context.session });
+      if (cardPictureKey(picture()) !== expected) throw new Error('The card assignment could not be confirmed. Reopen this destination.');
+    };
+
   return {
     currentProject,
     selectedItem,
@@ -2329,6 +2405,7 @@ export const useProject = () => {
     shuffleItems,
     shufflePending,
     setMusicContinuity,
+    commitCardPicture,
     musicContinuityPending,
   };
 };

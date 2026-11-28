@@ -1,5 +1,36 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+contextBridge.exposeInMainWorld('cardStudio', {
+  status: () => ipcRenderer.invoke('cards:status'),
+  assignedStatus: () => ipcRenderer.invoke('cards:assigned-status'),
+  assignedTimer: (target, id, action, seconds) => ipcRenderer.invoke('cards:assigned-timer', target, id, action, seconds),
+  syncAssigned: (session, scopes, enabled) => ipcRenderer.invoke('cards:assigned-sync', session, scopes, enabled),
+  onAssignedTimers: callback => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('cards:assigned-timers', listener);
+    return () => ipcRenderer.removeListener('cards:assigned-timers', listener);
+  },
+  selectOutput: selected => ipcRenderer.invoke('cards:select-output', selected),
+  apply: document => ipcRenderer.invoke('cards:apply', document),
+  timer: (id, action, seconds, expectedCardId, expectedTimerRunId) => ipcRenderer.invoke('cards:timer', id, action, seconds, expectedCardId, expectedTimerRunId),
+  importCard: () => ipcRenderer.invoke('cards:import'),
+  exportCard: document => ipcRenderer.invoke('cards:export', document),
+  savePreset: (document, key) => ipcRenderer.invoke('cards:save-preset', document, key),
+  listPresets: () => ipcRenderer.invoke('cards:list-presets'),
+  recallPreset: key => ipcRenderer.invoke('cards:recall-preset', key),
+  importMedia: () => ipcRenderer.invoke('cards:import-media'),
+  onChanged: callback => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('cards:changed', listener);
+    return () => ipcRenderer.removeListener('cards:changed', listener);
+  },
+  onTimers: callback => {
+    const listener = (_event, value) => callback(value);
+    ipcRenderer.on('cards:timers', listener);
+    return () => ipcRenderer.removeListener('cards:timers', listener);
+  },
+});
+
 // Try to import webUtils, but it may not be available in all Electron versions
 let webUtils;
 try {

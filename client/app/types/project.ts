@@ -29,6 +29,8 @@ export interface AudioItem extends BaseItem {
   // Optional per-cue still image, project-relative like mediaPath, shown on
   // the video output while this audio-only cue plays.
   imagePath?: string;
+  // Portable card snapshot, used instead of the still image when assigned.
+  card?: import('./card').CardDocument | null;
   waveformPath: string;
   waveform?: WaveformData; // Optional: waveform data for visualization
   inPoint: number; // in seconds
@@ -86,6 +88,9 @@ export interface WaveformData {
 // Group item properties
 export interface GroupItem extends BaseItem {
   type: 'group';
+  // Standby picture for this group while its next cue is waiting.
+  imagePath?: string;
+  card?: import('./card').CardDocument | null;
   children: (AudioItem | GroupItem)[];
   startBehavior: GroupStartBehavior;
   endBehavior: EndBehavior;
@@ -248,6 +253,9 @@ export interface ProjectSettings {
   // Global standby image for the video output, project-relative. Shown when
   // nothing is playing and no black/test card is up.
   videoStandbyImage?: string;
+  videoStandbyCard?: import('./card').CardDocument | null;
+  // Automatic card fallback; omitted in older shows means enabled.
+  videoCardWhenNoVideo?: boolean;
 
   /**
    * Number shown for the first playlist item.
@@ -362,11 +370,10 @@ export const DEFAULT_THEME: Theme = {
   accentColor: '#315FCF'
 };
 
-// The countdown is a stop light of its own: green with time in hand, then
-// yellow, then red. It is the one place where green and red do not mean
-// "next" and "live", so only the countdown digits take these colours.
+// Start neutral for switcher keying, then warn in amber and red.
+// Operators can still choose green or any other colour in their saved bands.
 export const DEFAULT_COUNTDOWN_COLOR_BANDS: CountdownColorBand[] = [
-  { startSeconds: 11, color: '#35A96B' },
+  { startSeconds: 11, color: '#FFFFFF' },
   { startSeconds: 6, color: '#D8AD35' },
   { startSeconds: 0, color: '#E54855' },
 ];

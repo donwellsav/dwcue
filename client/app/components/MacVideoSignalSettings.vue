@@ -1,27 +1,22 @@
 <template>
   <section class="settings-field signal-settings">
-    <span class="settings-label">{{ t('settings.videoSignal.title') }}</span>
-    <span>{{ label(signal.requested) }}</span>
-    <span v-if="actual">{{ t('settings.videoSignal.macReports', { mode: actual }) }}</span>
+    <div class="signal-settings__choice" :title="t('settings.videoSignal.autoHelp', { formats: ntscFormats.join(', ') })">
+      <InlineChoicePicker :label="t('settings.videoSignal.title')" :value="draft" :options="options" @change="draft = $event" />
+      <Btn type="button" :text="t('settings.videoSignal.apply')" :disabled="signal.phase === 'checking' ||
+        (draft === signal.requested && !retryable)" @click="emit('apply', draft)" />
+    </div>
+    <span class="signal-settings__current">{{ label(signal.requested) }}<template v-if="actual"> · {{ t('settings.videoSignal.macReports', { mode: actual }) }}</template></span>
+    <div v-if="nativeOptions.length" class="signal-settings__timing" :title="t('settings.videoSignal.otherHelp')">
+      <span class="settings-label">{{ t('settings.videoSignal.otherModes') }}</span>
+      <InlineChoicePicker :label="t('settings.videoSignal.otherModes')" :value="nativeDraft"
+        :options="[{ value: '', label: t('settings.videoSignal.chooseTiming'), disabled: true }, ...nativeOptions]"
+        @change="draft = $event" />
+    </div>
     <span v-if="signal.restoreFailed" role="status">{{ t('settings.videoSignal.phase.restoreFailed') }}</span>
     <Btn v-if="legacyAlternative" type="button" :text="t('settings.videoSignal.useFormat', { mode: legacyAlternative })"
       :disabled="signal.phase === 'checking'" @click="emit('apply', legacyAlternative)" />
-    <details>
-      <summary>{{ t('settings.videoSignal.advanced') }}</summary>
-      <InlineChoicePicker :label="t('settings.videoSignal.title')" :value="draft" :options="options" @change="draft = $event" />
-      <details v-if="nativeOptions.length">
-        <summary>{{ t('settings.videoSignal.otherModes') }}</summary>
-        <p>{{ t('settings.videoSignal.otherHelp') }}</p>
-        <InlineChoicePicker :label="t('settings.videoSignal.otherModes')" :value="nativeDraft"
-          :options="[{ value: '', label: t('settings.videoSignal.chooseTiming'), disabled: true }, ...nativeOptions]"
-          @change="draft = $event" />
-      </details>
-      <p>{{ t('settings.videoSignal.autoHelp', { formats: ntscFormats.join(', ') }) }}</p>
-      <p>{{ t('settings.videoSignal.applyHelp') }}</p>
-      <Btn type="button" :text="t('settings.videoSignal.apply')" :disabled="signal.phase === 'checking' ||
-        (draft === signal.requested && !retryable)" @click="emit('apply', draft)" />
-      <p>{{ t('settings.videoSignal.measurement') }}</p>
-    </details>
+    <p>{{ t('settings.videoSignal.applyHelp') }}</p>
+    <p>{{ t('settings.videoSignal.measurement') }}</p>
   </section>
 </template>
 
@@ -64,8 +59,10 @@ const actual = computed(() => {
 </script>
 
 <style scoped>
-.signal-settings { display: grid; gap: 4px; }
-.signal-settings summary { cursor: pointer; }
-.signal-settings details > * + * { margin-top: 6px; }
-.signal-settings p { font-size: 12px; color: var(--color-text-secondary); }
+.signal-settings { display: grid; gap: var(--spacing-xs); min-width: 0; }
+.signal-settings h3 { margin: 0; font-size: 13px; }
+.signal-settings__choice { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-xs); }
+.signal-settings__choice > :first-child { flex: 1 1 150px; min-width: 0; }
+.signal-settings__timing { display: grid; gap: var(--spacing-xs); min-width: 0; }
+.signal-settings__current, .signal-settings p { margin: 0; font-size: 12px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 </style>

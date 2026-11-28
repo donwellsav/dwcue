@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 
-const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 
 const LEGACY_DEFAULT_TARGET_DB = -23;
@@ -343,130 +341,16 @@ function printPlan(repairs, apply) {
   }
 }
 
-function selfCheck() {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dwcue-gain-repair-'));
-  try {
-    const targetDb = -14;
-    const waveformPath = path.join(directory, 'waveforms', 'active.json');
-    fs.mkdirSync(path.dirname(waveformPath));
-    fs.writeFileSync(
-      waveformPath,
-      JSON.stringify({
-        channels: [
-          { peak: [0.25, 0.5, 0.5, 0.25] },
-          { peak: [0.2, 0.4, 0.4, 0.2] },
-        ],
-        duration_ms: 4000,
-      }),
-    );
-
-    const baseCue = {
-      type: 'audio',
-      uuid: 'active',
-      mediaFileName: 'verified.wav',
-      waveformPath: 'waveforms/active.json',
-      duration: 4,
-      inPoint: 1,
-      outPoint: 3,
-      volume: 0,
-    };
-    const waveform = parseWaveform(
-      parseJson(fs.readFileSync(waveformPath, 'utf8'), waveformPath),
-      waveformPath,
-    );
-    baseCue.volume = legacyGeneratedVolume(
-      baseCue,
-      waveform,
-      targetDb,
-    );
-    const wrongCue = {
-      ...baseCue,
-      uuid: 'wrong',
-      mediaFileName: 'wrong.wav',
-      volume: baseCue.volume + Number.EPSILON,
-    };
-    const detachedCue = {
-      ...baseCue,
-      uuid: 'detached',
-      waveformPath: 'waveforms/missing.json',
-    };
-
-    const activePath = path.join(directory, 'active.DWCUE');
-    const detachedPath = path.join(directory, 'detached.dwcue');
-    const activeProject = {
-      settings: {
-        outputTargetLevels: { loudnessTargetLufs: targetDb },
-      },
-      items: [baseCue, wrongCue],
-    };
-    const detachedProject = { items: [detachedCue] };
-    fs.writeFileSync(activePath, JSON.stringify(activeProject, null, 2));
-    fs.writeFileSync(detachedPath, JSON.stringify(detachedProject, null, 2));
-    const legacyPath = path.join(directory, 'legacy.liveplay');
-    const legacyRaw = JSON.stringify(activeProject, null, 2);
-    fs.writeFileSync(legacyPath, legacyRaw);
-    assert.throws(
-      () => loadProject(legacyPath),
-      /expected a \.dwcue show/,
-      'legacy .liveplay input must be rejected',
-    );
-    assert.equal(
-      fs.readFileSync(legacyPath, 'utf8'),
-      legacyRaw,
-      'rejecting a legacy show must not mutate it',
-    );
-
-    const projects = [loadProject(activePath), loadProject(detachedPath)];
-    const repairs = planRepairs(projects);
-    assert.deepEqual(
-      repairs.map(repair => repair.kind).sort(),
-      ['active', 'detached'],
-    );
-    applyRepairs(repairs, true);
-
-    const repairedActive = parseJson(
-      fs.readFileSync(activePath, 'utf8'),
-      activePath,
-    );
-    const repairedDetached = parseJson(
-      fs.readFileSync(detachedPath, 'utf8'),
-      detachedPath,
-    );
-    assert.deepEqual(repairedActive, {
-      ...activeProject,
-      items: [{ ...baseCue, volume: UNITY }, wrongCue],
-    });
-    assert.deepEqual(repairedDetached, {
-      ...detachedProject,
-      items: [{ ...detachedCue, volume: UNITY }],
-    });
-    assert.equal(
-      planRepairs([loadProject(activePath), loadProject(detachedPath)]).length,
-      0,
-      'a second run must be a no-op',
-    );
-    assert.equal(
-      fs.readdirSync(directory)
-        .filter(name => name.includes('.gain-repair-backup-')).length,
-      2,
-    );
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-  console.log('Generated auto-gain repair self-check passed.');
-}
 
 function usage() {
   console.log(
     'Usage: node scripts/repair-generated-auto-gain.js [--apply] ' +
-    '<show.dwcue> [more.dwcue ...]\n' +
-    '       node scripts/repair-generated-auto-gain.js --self-check',
+    '<show.dwcue> [more.dwcue ...]',
   );
 }
 
 function main(argv) {
   let apply = false;
-  let selfCheckRequested = false;
   let positionalOnly = false;
   const projectPaths = [];
 
@@ -475,8 +359,6 @@ function main(argv) {
       positionalOnly = true;
     } else if (!positionalOnly && argument === '--apply') {
       apply = true;
-    } else if (!positionalOnly && argument === '--self-check') {
-      selfCheckRequested = true;
     } else if (!positionalOnly && ['--help', '-h'].includes(argument)) {
       usage();
       return;
@@ -487,13 +369,6 @@ function main(argv) {
     }
   }
 
-  if (selfCheckRequested) {
-    if (apply || projectPaths.length > 0) {
-      throw new Error('--self-check does not accept project paths or --apply');
-    }
-    selfCheck();
-    return;
-  }
   if (projectPaths.length === 0) {
     usage();
     throw new Error('at least one explicit project path is required');

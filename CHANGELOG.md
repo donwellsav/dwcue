@@ -1,0 +1,360 @@
+# DonWells Cue changelog
+
+This file records changes relative to the previous release. Keep unreleased work separate from released versions; do not count inherited features as new work. Update the relevant section as changes land. A successful build or automated check does not establish live-show readiness.
+
+## 2.8.2 — Unreleased
+
+Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
+
+### Current source follow-up — Fader range and readability
+
+- Cap cue gain controls at **+12 dB** instead of +10 dB in Properties and playlist level fields; group gain behavior is unchanged. Use sharper system-font numeric labels with tabular alignment and no synthetic font styling for fader values and scale markers.
+
+### Current source follow-up — Focused Cards workspace layout
+
+- On wide Cards windows, place the selected-part tools beside the canvas instead of giving them a separate full-width row below it. This lets the 16:9 preview use more of the available space while keeping Content and Position & size visible.
+- Fold the less-used Text style, Transform, and Warp & animation controls into one **Style, transform & motion** accordion. Cards and Built-in cards also fold closed so Parts can use the left rail's height. No editing, saving, assignment, or output behavior changed.
+- Use the previously empty lower-right area for a readable horizontal card catalog, leaving Parts with the full left rail. Keep timer setup with the selected timer's other controls rather than above the canvas.
+- Make numeric values compact right-aligned fields with labels beside them instead of stretching them like text inputs. Keep timer setup and canvas sizing on compact rows so common controls fit with less scrolling. Use short X/Y/W/H labels, keep the font-size label visible, and prevent timer thresholds from being clipped in the detached window.
+- Align timer setup, font family, size, color and text alignment on consistent two-column grids. Make canvas dimensions wider and remove number spinners that obscured their values.
+- Open Built-in cards across the full workspace with a readable responsive control grid. Add background color swatches for Midnight, Black, White, Slate, Chroma green and Chroma blue without changing the existing default or custom color picker.
+- Allow ordinary wheel/trackpad scrolling through the horizontal card preview strip. Rename unlocked parts directly in Parts with double-click or F2; Enter/blur commits and Escape cancels.
+- Replace decimal-minutes timer entry with hours/minutes/seconds fields and 5/10/15/30/60-minute quick durations. Add a time-zone suggestion picker for clocks while preserving custom zones and existing timer semantics.
+- Cache card font faces per host document and resolve font URLs from that document, so detached Cards does not reuse main-window faces. Cards saved with another bundled-font revision use this build's copy of the same family with a portability warning instead of being blocked by a revision-only error.
+- Add **Current** to the Card picture controls in Properties. It assigns the current Cards draft for the same show through the existing guarded snapshot/save path, including individual audio files without video; no preset is required and Apply/output/timer state is unchanged. Align the mode, saved-card selector and Current/Edit/New actions in a responsive grid, and refresh Properties when the shared card-library revision changes or the app window regains focus so saved cards are not stale.
+- Add **Add Card** to the playlist Import menu. It opens a `.dwcard` as an independent draft in Cards without creating an audio cue, attaching to a destination, starting a timer or selecting output. The menu now remains available for audio/card choices even when online importers are unavailable.
+- Separate **My cards** (user-saved designs) from **Preset cards** (starters and supported built-ins) in the card strip without changing existing drag order. Rename the toolbar action to **Save to My cards / Update My card** and retain **Save a copy** plus portable `.dwcard` export.
+- Add **All audio in playlist** to Cards assignment and rename the existing destination **Playlist standby** to make the distinction clear. Bulk assignment uses one validated snapshot for every audio cue, reports progress, performs one initial playlist sync rather than resyncing every cue, saves once, preserves independent cue pictures and does not Apply, start timers or open output. Partial progress is reported rather than hidden if a cue changes mid-operation. Mixed cards on different cues are labeled accurately instead of using the first card's name.
+- Add direct **Set time** entry to live card timer controls. Accept seconds, minutes:seconds or hours:minutes:seconds through a guarded native set operation that preserves runtime/source identity, target-deadline behavior, stopped/running state and all literal adjustment buttons.
+
+### Current source follow-up — Parts access and detached appearance
+
+- Keep **+ Part** as the single insertion menu for new parts, saved parts and portable `.dwcard` fragments. Move selected-part **Save parts / Export parts** beside the existing duplicate/delete/order actions, removing the repeated reuse form from the Parts list. Preserve the same draft/import/save commands and optional preset saving.
+- Give the card catalog and legacy built-in settings bounded local overflow so they no longer consume the whole Parts rail. Keep add/selected-part actions outside the scrolling part collection. Retain reachable overflow in genuinely small windows; use the actual editor height for compact spacing rather than the outer viewport.
+- Put precise position/size fields before alignment/nudge controls. Shorten style-copy controls and move their explanation to a tooltip; align weight with the other numeric text-style fields. Preserve all underlying styling and transform controls.
+- Preserve the show's accent and document direction/language when detaching Cards. The detached shell previously copied `#app` but omitted the accent inherited from `<html>`, reverting to the default purple. Observe both owner roots so appearance changes follow the same mounted editor.
+- These follow-ups are source-only and are **not in Dev18**. Native Dev18 review exposed Parts crowding and inspector scrolling; a speaker timer rendered without a visible font error docked and detached, which does not establish resolution of every reported font issue. The new layout and detached appearance still need native observation. No tests, new packaged copy, playback or physical-output activation in this follow-up.
+
+### Current source follow-up — Shared visual-card catalog
+
+- Bring editable starters, supported built-in visual designs and saved cards into the designer's existing thumbnail grid. Use stable IDs, preserve saved-card ordering, and allow drag or Alt-arrow ordering across the combined catalog. A tile opens an editable draft; it never calls Show or starts diagnostic audio. Keep a direct New blank card action rather than a second creation dropdown.
+- Preserve the current playlist/group/audio-file destination when starting another design, opening a preset, importing, or editing a copy of the applied/built-in card. Keep unsaved-draft replacement confirmation and stale destination checks. Discard a delayed import/recall if a newer draft request or destination choice superseded it; do not silently redirect it.
+- Cancel pending card loads and draft-replacement prompts immediately when **Use for** or the show changes, including when no assigned-card edit context exists. If assignment commits but saving the show fails, retain the editor's new picture reference while still reporting the save error; do not mistake the next edit for an external replacement.
+- Decode visible card images, active pattern masks and active brand logos before explicit Assign or Apply. Report the affected part and keep the previous picture/output on failure; hidden parts, disabled masks and unused logos do not block the action. Decode sequentially and reuse each result only within that action, without adding a background checker or player. Preserve post-await destination/draft guards. Apply failures use the existing action alert rather than permanently disabling Apply; retries still perform the checks, and preview diagnostics remain owned by the preview.
+- Keep video players out of library thumbnails, including nested groups; show a static video marker instead while preserving real editor/output playback. A failed thumbnail image now falls back to Preview unavailable instead of presenting broken artwork as a ready preview.
+- Render the chosen custom logo in the brand pattern instead of always substituting the app icon. Keep the existing icon when no custom logo is set; legacy built-ins and designer copies share this correction. Native appearance remains unconfirmed.
+- Add a strict, data-only visual-pattern part for artwork not faithfully expressible as existing modular parts. Existing v1 cards remain v1; cards containing patterns use v2. Rendering, designer copying, fragment insertion, assignment and portable-file readers share the representation. Older app copies do not support v2 pattern cards. Existing built-in settings remain readable; AV Sync stays on its explicit diagnostic route.
+- Feed passive artwork explicit size/time; suppress its clocks, motion and particle player in thumbnails while retaining intentional motion on live rendering. Isolate SVG resource IDs and control radio groups between simultaneous previews; repair the brand pattern's unresolved corner-radar reference. Do not expose the native window-drag region inside a modular pattern part.
+- Keep Cards selectors in their actual window: docked controls retain the current Reka menus; detached controls use the same styled native selectors to avoid the library's main-document pointer listeners. Close open menus on detach/dock without remounting the editor or discarding its draft/history. Native operating acceptance remains outstanding.
+- Source-only work: non-test typecheck, relevant Electron syntax checks, tracked whitespace and new Cards source whitespace checks passed after the final catalog-order and drag-region edits. Native appearance, full workflow, save/reload/export, fonts and docked/detached usability remain unconfirmed. No tests added/restored/run, packaged copy produced, physical output activated or original show changed.
+
+### Current source follow-up — Direct card assignment and automatic fallback
+
+- Add a show-saved **Show card when no video** toggle, on by default for new and existing shows. Automatic selection respects playing video, held frames, cue/group/playlist still images and deliberate manual/built-in overrides. With no assigned picture, the applied card is the fallback; the toggle never opens or enables output.
+- Put **Use for → Playlist / named group / individual audio file → Use this card / Replace card** beside the design, using an independent snapshot of the current draft. All card compositions use this same flow: text, images, clocks, timers and mixed layouts, whether newly made, recalled or imported. No required starter, timer content, preset-saving prerequisite or additional setup tab. Include playlist cue numbers so repeated group/file names can be distinguished. Validate rendering/fonts before assignment; keep removal separate and do not clear a remaining still image when removing a card.
+- Follow the playing audio group's picture rather than changing to a different group's Up Next picture between songs. Start group/playlist break clocks at the music's play edge, retain one clock across songs and brief follow handoffs, and keep them in the native process so opening/reopening video output does not restart the break. Assignment alone does not start timers or change the manually applied card.
+- Compare assigned pictures by JSON content rather than object-property insertion order, including nested card parts. Native key sorting must not make an unchanged card look replaced and cancel an assignment or misread its acknowledgement; actual value/array-order changes still count as changes.
+- Tie manual timer commands to the selected card and clock generation, retaining an unavailable selection instead of silently targeting another clock. Fresh clock identities use an in-memory sequence so browser output is not dependent on HTTPS-only UUID creation; resetting/adjusting the same clock retains its identity. Timing setup and portable card files are unchanged.
+- Restore the designer's space when docking Cards back into the main window: close Settings on entry to Cards, not only when its tab is clicked. Explicitly opening Settings remains available; draft and playback state are untouched.
+- These are source changes; native assignment/save/reload and docked/detached usability still need direct observation. No tests added, restored or run; no physical output activated.
+
+### Current source follow-up — One-surface card designer
+
+- Remove the Design / New-open / Canvas-size / Timer-setup / Built-in navigation and the Edit / Layout / Effects inspector tabs. Keep the canvas mounted beside saved cards, Parts and built-in controls; show selected-part content, position, transforms, warp/animation and text styling together in a compact property grid.
+- Put canvas dimensions/output sizing beside the canvas and selected timer setup directly above it. Preserve timer-source naming/sharing, independent copies, unused-source removal, preset ordering, Undo, portable files and separate Apply/picture/live-timer actions. Reflow the same controls in smaller windows instead of adding navigation. Long collections and genuinely small windows retain overflow rather than clipping tools.
+- Source typecheck and whitespace checks passed during implementation. Final native visual/workflow review is still outstanding; no tests added, restored or run and no physical output activated.
+
+### Current source follow-up — Assigned pictures and shared grid lines
+
+- Offer None / Image / Card in existing individual audio-cue, group and playlist standby picture controls. Saved-card selection copies the design into the show rather than linking to the preset library. Preserve embedded media and bundled-font identities, capture project timer colours at assignment, and preflight rendering/fonts without applying the manual card, selecting output or starting timers.
+- Route an audio cue's assigned card through its picture slot while it plays. Keep actual video behaviour and the manually selected card/built-in output override. Resolve idle standby from the nearest assigned group containing the engine's Up Next, then the playlist; selecting a row does not change this source. Automatic cards use a separate stopped runtime, independent of the manually operated card/timers.
+- Keep card and image assignments mutually exclusive, including capture, clear and capture Undo. Include externally linked group standby images when exporting a project; card assets remain embedded in the show snapshot.
+- Reduce Cues/Cards navigation and Cards toolbar height. Give Video Output six equal tiles on shared heading/control grid lines, consistent section titles and compact framing rows. Remove the duplicate standby-picture listing from Settings' capture tile; the dedicated standby choice remains visible alongside it. Narrow windows reflow the same tools rather than introducing more tabs.
+- Non-test typecheck and whitespace verification passed during implementation. Native assignment/save/reload/export, font loading and final docked/detached/grid usability still require review; these source checks do not establish operator acceptance. No tests added, restored or run; no physical output or playback controls activated.
+
+### Current source follow-up — Common card tools together
+
+- Combine Content, Style and timer Colors into one Edit view. Keep words, fonts and common appearance together; show timer duration, mode, at-zero behavior, display and colors without switching between those views. Layout and Effects remain available; selecting another part starts at Edit.
+- Replace the duplicate Inspector heading with the selected part's editable name, Lock and Visible controls. Arrange common font controls in two compact rows and timer thresholds/colors in a small grid. Keep clock format/time zone before typography; omit irrelevant font controls for analog clocks and timer bars. Give narrow Parts actions room rather than clipping their labels.
+- Rebind the canvas ResizeObserver to its actual owner window after dock/detach so the complete artwork stays centered and resizes within the preview. Open shared choice pickers in their trigger's owner document instead of leaving their menus in the main window.
+- Keep standard-size controls while tightening short-window inspector spacing and placing the timer color-mode label beside its selector. Browser review at 1024×720 shows the common timer setup, font controls and all three color thresholds together in the detached window, with the complete canvas visible. This is component-level evidence, not native workflow acceptance.
+- Browser-only component review found and corrected the timer inspector's off-screen column and excess height. The Speaker timer's common setup, fonts and three custom color thresholds fit at 1024×800 without inspector scrolling; text and clock editing were reviewed at 1280×720. Small windows, expanded advanced options and long user content can still require local overflow. This is not docked/detached native acceptance or confirmation of the reported native font error.
+- Non-test typecheck passed. No tests added, restored or run; no packaged build, app reopening or physical output activation.
+
+### Current follow-up — Visible output grid and independent Cards
+
+- Give Cards its own Settings navigation tab outside Video Output. Open the existing Cards workspace directly and dismiss Settings, without mounting another editor. Remember the previous Settings tab for next time. Clicking the main Cards tab also dismisses Settings so the designer is not covered.
+- Replace Video Output's inner tabs with one visible compact grid: output display/status, framing, signal format, picture sync, standby image and capture. Keep fields proportionate, frame size and Apply on the same line where space allows, and all related controls visible rather than hiding form rows. The grid adapts to narrower windows; only the Settings body overflows when space genuinely runs out.
+- Expose signal and available timing controls without another disclosure panel. Shorten the picture-sync explanation without changing its 0–500 ms range or native operation.
+- Browser component inspection at 1400px and 1024px widths informed the grid correction; the final 1024px layout fits the available browser-only controls in a 440px panel. A real Cards-tab click closed Settings, selected the shared Cards workspace and retained Video Output as the previous Settings tab. This preview has no native bridge or loaded show, so it cannot establish the height of native-only controls, font-error resolution or native workflow acceptance. No tests added, restored or run; no physical output activated.
+
+### Source follow-up after Dev9 — Card font checks
+
+- Use the same rendered-font selection for preview loading and Apply preflight. Analog clocks and timer bars no longer require fonts they do not draw; clock/timer layers ignore unused styled-text runs. Text, numeric clocks/timers and ring labels retain their font checks, including base text metrics and styled text runs. Missing fonts actually used by a card still block output.
+- Non-test typecheck and whitespace verification passed. This follow-up is not in Dev9; the cause of the operator's reported font error still needs native confirmation. No tests added, restored or run; no output activated.
+
+### GUI batch through Dev9 — Detachable Cards, compact design tools and Video Output
+
+- Add Detach / Dock Cards, moving the existing editor rather than opening another draft. Carry the selected part, unsaved edits and Undo history between windows; restore the editor when the child window closes, including closures that skip unload events. Match the app theme and block the detached editor during parent decisions/recovery/settings. Opening or moving Cards never opens audience output or starts a timer.
+- Keep the canvas between compact Parts and Inspector panels. Use in-place Design, New / open, Canvas size, Timer setup and Built-in cards views rather than a growing page. Split selected-part Content, Style, Colors (timers), Layout and Effects; group advanced effects by tool. Put timer duration/mode/at-zero/display in two rows. Keep common part actions in one icon row, with accessible names and tooltips; retain overflow for small windows and long user-created lists.
+- Rearrange saved cards and built-in choices by dragging, with Alt + arrow keys as an alternative; remember the operator's order. Drag parts within their group to change stacking order, keeping locked groups protected and design Undo available.
+- Resolve bundled card-font URLs relative to the app's actual document instead of the filesystem root. Register loaded faces with the document hosting the canvas so detached previews use the same fonts. Show specific loading errors and Retry fonts instead of only a generic preview failure; keep output preflight safeguards. Refresh the existing icon subset so detach, duplicate, remove and stacking controls render as icons, not literal names.
+- Rework Video Output into persistent display/status/session controls and in-place Picture framing, Signal format and Standby & capture views. Keep the display picker bounded, Canvas/Scaling/Frame size together and numeric fields short rather than stretching controls across the panel or restoring sparse columns. Remove the nested pane scrollbar; the Settings body remains accessible when a window genuinely runs out of room. Reuse installed Reka tabs for linked panels and deliberate keyboard activation without changing native output commands. Center shared button contents and the built-in card choices.
+- Follow-up layout review uses the frontend-design guidance and the installed Reka 2.11.0 documentation, not a new framework. The updated Video Output component was reviewed at 1400px and 1024px widths in a 380px-high Settings panel, including arrow-key focus without accidental tab activation and Enter activation. No native bridge was supplied to the preview; unavailable-engine errors remain visible rather than hidden.
+- Non-test typecheck and whitespace verification passed. Browser review of the actual UI components covered the 1280×720 designer, 1200×800 detached editor, font/icon rendering, closure/reattachment with an edited selected part and subsequent Undo, and compact Video Output. The browser has no native bridge; this is not native save/output or loaded-project acceptance. No tests added, restored or run; no physical output activated. Package status is recorded in DEV_BUILDS.md.
+
+The following sections describe earlier source increments included in this batch; their source-only labels record their original delivery state.
+
+### Earlier source increment — Operator GUI detail pass
+
+- Align the Parts, Canvas and selected-part inspector headers to the shared panel height/type. Keep Parts and Inspector headings visible while their contents scroll, leave room for keyboard-focused controls under those headings, and remove the inspector fieldset's browser-default inset. Preserve selected-part colour on hover.
+- Replace advanced typography's internal property names with readable labels and units. Keep numeric values aligned with tabular figures and shorten repeated transform guidance; no controls or card capabilities removed.
+- Restore an explicit keyboard-focus outline on shared form controls, including sliders, without changing their layout. Match native selects, checkboxes and other form controls to the selected light/dark theme.
+- Keep icon buttons from being squeezed by neighbouring text. Truncate constrained button/Properties-tab labels cleanly, retain their full labels as tooltips, and turn picker chevrons upward while open. Identify QuickPlay settings/removal controls by slot number as well as cue name, without moving controls or changing Show Mode geometry.
+- Narrow picker key interception to navigation and typing instead of swallowing every key. Escape closes the menu and restores its trigger without triggering Stop All; our wrapper leaves unrelated modified/function shortcuts available to the app.
+- Browser component review covers Cards at 1280, 1024 and 640 widths, both themes, the aligned headers and selected-part styling; Settings review covers the visible keyboard-focused font-size slider, dark picker, typeahead and Escape dismissal without changing the selection. Properties/loaded QuickPlay changes are source-reviewed only. Native persistence/output and complete native usability remain unestablished. No tests, new framework, playback/native-operation changes, packaged build or Dev-bundle changes.
+
+### Source only — Shared operator GUI refinement (not packaged)
+
+- Unify the operator UI around neutral dark/light surfaces, shared rounded controls, restrained shadows, clear keyboard focus and consistent type. Apply the same treatment to the header/clocks, cue rows, QuickPlay tiles, Properties, Settings and the Cards workspace. Keep red live, green next, white operational labels and the striped Stop All treatment; preserve the waveform's full available width.
+- Reuse the installed Reka primitives for Cues / Cards tabs and inline setting pickers rather than adding another UI framework. Keep tab activation deliberate, preserve mounted workspace state, and retain separate draft editing, preset saving, Apply, timers and picture selection. No audience-card artwork or playback/native-output changes in this visual pass.
+- Give Cards clearer toolbar/panel hierarchy, selected-part contrast and themed editing handles without adding another workflow or panel. Keep the existing fonts, icons, portable designs and advanced controls.
+- Replace expanding inline choice lists with themed, collision-aware popovers. Preserve the caller's string/number values, including an empty-string choice, through internal option IDs. Contain menu keyboard events so Escape closes the menu and restores trigger focus rather than reaching transport shortcuts.
+- Make Settings controls roomier and reflow Audio/UI forms into two columns in compact panels and one in narrow panels. Wrap narrow Settings navigation into two readable rows instead of clipping tab names.
+- Browser component review covered Cards/header in both themes at desktop/compact sizes and the Settings/picker refinements at desktop, compact and narrow sizes. It does not establish loaded cue/QuickPlay/Properties or native persistence/output acceptance. No tests added, restored or run; no new packaged build or changes to existing Dev bundles.
+
+### Source only — Development test removal (not packaged)
+
+- Remove first-party development test suites, fixtures, harnesses, self-test hooks and test-only build/CI/package commands. Delete temporary review reports, screenshots, generated test profiles/shows and staging materials; remove obsolete developer test instructions. Preserve application features, normal build tools, dependencies, user projects/media and existing numbered Dev bundles. No tests added or run and no new packaged build.
+
+### Source only — Cards usability second pass (not packaged)
+
+- Replace the designer’s internal Design / Live / Built-in tabs with one editing workspace. Keep Parts, a larger canvas and the selected-part inspector together; put explicit applied-card/output actions and live timers directly below, and built-in cards in an expandable section. Keep the existing Cues / Cards tabs and app styling.
+- Open saved presets and portable files directly into the editor, retaining confirmation before replacing unsaved work. Keep reusable group insertion under Reuse parts rather than forcing every open through an intermediate preview. Preserve preset update/copy identity and separate Save, Apply and output selection.
+- Make adding common parts one click. Put text, bundled font, size, color, alignment and familiar Bold/Italic controls first; leave exact weight, styled-part appearance, transforms and effects available under advanced controls. Keep styled words directly editable. Place timer duration/mode/at-zero behavior together and retain all literal ±30-second/1/5/10-minute live adjustments.
+- Move canvas sizing and shared-source setup below the main editing area, shorten guidance and group layer/timer actions. On smaller widths, keep Parts before the canvas instead of hiding them below it. Label Apply as Update on output when the custom card is already selected. No tests or new test materials, packaged build or changes to existing Dev bundles.
+
+### Earlier source increments — Card workspace and workflow corrections (not packaged)
+
+- Add **Retry saving card settings** after a built-in settings write fails. Keep the edited values available instead of requiring the operator to change a control again. Retry uses the same serialized settings writer, cannot duplicate a pending request, and disappears after success or a newer successful edit. A picture-selection failure does not offer a misleading settings retry. Controlled workspace regressions cover failure/retry/coalescing; native acceptance remains pending.
+- Add primary **Cues / Cards** tabs, outside Project Settings. Keep show transport available, retain both workspaces and draft/selection/Undo state, and mount Cards only on first use. Settings now routes to Cards instead of owning a second designer. Opening/switching tabs never applies, selects picture, opens output or starts timers; leaving the active designer cancels unfinished canvas gestures.
+- Rework Cards around **Design**, **Live card & timers**, and **Built-in cards**, using the app's shared colors, fonts, controls, focus rings and panel headers in dark/light themes. Keep a prominent canvas between Parts and the contextual inspector; collapse starter/library, sizing and advanced sections when not needed. Put selected-timer duration/mode near the top, show draft/save state, and keep save/copy and explicit Apply together. Preserve portable fonts, parts, reusable presets, transforms, color bands and all literal timer adjustments.
+- Isolate local card-editing keys from hidden cue/QuickPlay actions while preserving Stop All, Settings, visible transport and commands forwarded from detached QuickPlay/video output. Move built-in settings to one workspace writer with coalesced changes, stale-refresh protection, visible failures and acknowledged checkbox state after failed selection. Regression checks cover these boundaries. Component-only browser review covers 1440/1024 layouts, both themes, starter selection and a 2.5-minute timer edit; it is not full native or copied-real-show acceptance. Refresh the existing generated UI-icon subset using the repository script, and extend static safety assertions for cue-only Preview/Properties placement. No new package or changes to existing Dev bundles.
+
+- Finish pending inspector field changes before switching canvas selection, including locked/nested parts. Previously, selecting first could write unfinished text or numeric edits to the newly selected layer when the field lost focus. Keep the existing changed-document cancellation guard so committed numeric edits cannot be overwritten by stale drag coordinates. A controlled browser focus/change experiment and actual-scene regressions cover the ordering; native usability acceptance is still pending.
+
+- Select and drag unlocked top-level parts directly on the draft canvas, retaining the Move handle. Ignore small click jitter, keep movement in scene coordinates under zoom/transforms, and commit only once on release. Escape/cancellation or a changed scene discards the preview; selecting a new part does not cancel its own drag. Leaving Design disables editing and cancels pending move/resize gestures without committing hidden edits. Pointer cancellation/capture loss affects only the matching active pointer. Nested/locked parts remain selectable without moving their enclosing group.
+- Make scene editing opt-in for the draft only. Preset previews and audience output cannot select parts, show editing overlays or begin move/resize gestures. Put common content, font, clock/timer and media controls before geometry; reset inspector scroll on part changes, not ordinary edits. Controlled SFC checks cover these behaviors and one-step movement Undo. Native visual/real-show acceptance is still pending; no new build.
+
+- Separate preset-file identity from the fresh runtime identity assigned on recall. **Update preset** now replaces the opened library preset; **Save a copy** creates a separate entry and makes that copy the current save target. Preserve the source target when inserting a preset as a group; clear it when starting/importing a separate draft. Retain the target through unsaved-draft confirmation and settings close/reopen. Reject invalid, missing or damaged update targets instead of silently creating/replacing them. A new unassociated preset also gets a fresh file identity, preventing an applied-card draft from silently overwriting a preset through a reused runtime ID. Saving does not Apply or operate output.
+- Record the exact snapshot written to disk, not edits made during a pending save. Preserve that clean baseline through settings close/reopen and Undo. Retain the native-operation busy state and preset listing across editor remounts so closing settings cannot start an overlapping save or hide the completed entry. Keep later edits dirty and identify the saved design in the success message. Controlled SFC/native-boundary regressions cover these cases; full native workflow acceptance is still pending.
+
+- Earlier source increment: move the modular designer out of the legacy settings disclosure into a full-width **Video card** tab (superseded by the primary **Cards** workspace above). Put built-in cards in that same workspace, preserving their existing configuration and native operations. Add navigation between Video output settings and the card workspace; show whether the output window is open without opening it.
+- Separate **Design card**, **Live card & timers**, and **Built-in cards** views. Keep the draft/selection/Undo history when switching views; switching itself sends no output or timer commands. Keep the applied card name and picture-selection status visible. Move canvas/output sizing into a disclosure rather than crowding the drawing area.
+- Put Parts, canvas and the selected-part inspector together at wide widths, with container-width-based fallbacks for smaller panels and independently scrolling sidebars. These source layout changes still need visual review in the full native app; no usability acceptance is claimed.
+- Stop feeding applied live timer snapshots into the draft canvas: a running applied timer must not conceal changed draft setup. Add **Edit applied card** using the existing unsaved-draft replacement protection; editing the copy does not mutate the applied design.
+- Keep **Return to cue picture** accessible across card views. Use one native command to clear custom selection and stop the built-in card/AV Sync, even without an applied custom card or a current renderer status snapshot. Cancel pending custom selection before awaiting shutdown. Reject a handoff if AV Sync still owns its cue after a failed stop, retain ownership for retry, and show the failure in the card workspace; the playback owner records errors instead of throwing, so awaiting it alone was insufficient. Preserve explicit picture selection, live timer operation and Apply separation. Native interaction verification remains pending.
+- Add a corner box-resize handle for visible/unlocked top-level parts, with temporary preview, single-step Undo on release and cancel on Escape/capture loss or changed scene. Account for scene zoom, rotation, skew and mirroring without moving the rendered outer top-left. Preserve fixed text sizes and child coordinates; keep numeric editing for nested/perspective/collapsed cases. Resizing does not Apply, select output or operate timers. No additional dependency or new Dev build.
+- Extend the existing SFC regression checks for workspace placement, one shared built-in/custom workspace, draft-preview isolation, view switching, guarded applied-card editing and Return dispatch. These checks are prerequisites, not substitutes for copied-real-show/native acceptance. No new Dev bundle was made; Dev6 does not contain these source changes.
+
+### Dev6 — video-height Card sizing (packaged for review; native visual acceptance pending)
+
+- Default modular Card output to the video picture area's height and scale the entire composition uniformly as that area resizes. Preserve authored canvas dimensions, text sizes, layer coordinates and transforms instead of rewriting the saved design on window changes. Center horizontally; narrower windows may crop the sides.
+- Add **Video window sizing** with **Match video height** (default) and **Fit whole card** (no cropping). Keep the design/preset preview fitted to the entire editable canvas. The choice has Undo, takes effect on Apply and is retained through presets/import/export; earlier files without the setting use the requested height default. Invalid/inherited selectors do not override accepted settings.
+- Check the actual scene SFC at widescreen, square, short-wide, portrait-design, zero-size and 4K sizes, including sequential resizing, uniform transform, centering, full-card fallback and immutable authored geometry. Controlled checks do not establish native visual or copied-real-show acceptance.
+- Build and reveal the full **DonWells Cue 2.8.2 Dev6** macOS arm64 app without launching it. Verify sizing UI, exact bundled card schema/defaults, bundle identity, engine and strict deep signature; preserve Dev1–Dev5. Real native visual/show acceptance remains pending accessible copied user shows and media.
+
+### In development — modular Video Cards (native usability acceptance pending)
+
+- Record the complete modular-card design and requirement-based verification expectations in `docs/modular-video-cards.md`; research Storytold design applications without embedding another application framework.
+- Add a versioned, data-only composition model with module/group validation, timer/media references and portable JSON parsing/serialization. Runtime timer fields and unknown executable fields are not imported.
+- Add pure timer transitions and a main-process-ready runtime owner: all eight +/- adjustments, pause/resume, hold/overtime and fixed deadlines; transactional layout application preserves running timers. Native IPC now owns this runtime; editor and output rendering remain unfinished.
+- Include 29 built-in OFL font families (24,140,224 font bytes), with exact upstream revision, hashes, metadata and original copyright/licenses. Keep original binaries unchanged; omit a redundant 9.2 MB Merriweather pair. The initial editor font picker and shared preview renderer now use these assets; browser/native visual verification is still pending. Bundled CSS does not use installed `local()` font sources.
+- Add native draft-only import/recall, portable export, local preset storage and bounded media import. Restrict edits and file dialogs to the control window. Send timer snapshots separately from composition/media data; Apply does not open physical output.
+- Add a packaged-font loader with revision validation, missing-font errors and explicit local-font portability warnings. Add design-only Undo/Redo, module duplication/reordering, nested groups, shared timer-source handling and transaction validation; these helpers are not yet connected to a finished editor.
+- Add an initial modular design workspace inside existing Video Card settings: selectable layers, text/clock/timer/media/shape/group modules, editable geometry and typography, explicit Apply, preset dialogs and independent live timer controls. Preserve the draft and its Undo history across settings close/reopen in the same app session; reject changed drafts during asynchronous font preflight.
+- Add shared scene/module preview components and ordinary editable speaker-timer, break-timer, welcome and chroma starter compositions. Timers support numeric/stacked/bar/ring displays; clocks include analog and digital. Draft media/animations do not autoplay. Direct manipulation and complete reusable styles/groups are not yet finished. The workspace is explicitly marked in development, not ready for live-show use.
+- Add perspective corner warping and curved fixed-size text/numeric displays, with preflight rejection of folded/degenerate geometry, unsupported curved graphics and invalid clock time zones. Visual review remains pending.
+- Connect the applied scene to the existing audience window with separate Use applied card on output / Return to cue picture controls. Selection neither opens a display nor starts/stops cue audio or card timers. Keep existing cue video slots mounted. A newer Return or legacy-card selection cancels an earlier pending modular selection.
+- Capture project timer colors on Apply, including nested modules, so the audience window does not depend on editor-only project state. Keep draft colors linked to project settings until Apply; fixed/custom module colors remain unchanged.
+- Add canvas/parent-group alignment, 10-pixel nudges and a Move handle for top-level layers. Drag preview stays off-air and commits one design transaction on release; Escape or pointer cancellation discards it. Nested layers use inspector positioning. Browser/native interaction review is still pending.
+- Enforce ancestor group locks for module editing, adding children, removal, reordering, alignment, duplication and base-style paste. The inspector explains inherited locks; a locked top-level layer may still be duplicated as an unlocked copy without unlocking the original.
+- Add base-text-style copy/paste and editable rich-text parts with individual bundled fonts, sizes, weights, colors and italic settings. Conversion back to plain text preserves words and line breaks. Base-style paste preserves rich parts and timer source identity.
+- Correct shrink-to-fit so styled text runs scale with the base text, and remeasure wrapping instead of relying on a single size ratio. Fixed-size curved text stays separate. These rendering changes require native visual review; no live-show quality claim is made.
+- Save/export a selected layer or group through the existing portable-card path, including referenced media/timer definitions and ancestor transforms without unrelated siblings. Insert a preset or imported card as a group without replacing the draft. Insertions use fresh layer/media/timer IDs, preserve source-internal shared timers and commit as one Undo step. Recall/import now opens a separate preview rather than changing the draft on async completion. Preview shows canvas dimensions, source/media counts and renderer/font diagnostics, with explicit Replace draft or Insert as group choices. Unsaved replacement still requires confirmation. Neither preview, save nor insertion changes live output. Add `npm run test:cards` for the existing card checks plus selection/insertion regressions. Native interaction acceptance remains pending.
+- Retain per-layer image/video decode failures alongside font/render diagnostics rather than overwriting them. Layout/font edits preserve media failures; successful loads, changed media and removed/hidden layers clear the relevant stale report. Add data-level regression coverage; actual decoder behavior still needs native review.
+- Add focused native-boundary and draft-history checks alongside document/runtime/font-integrity checks. Passing these checks does not establish editor usability, output readiness or real-show acceptance. The full macOS arm64 app was packaged as 2.8.2 Dev1 for user review; that is not live-show acceptance.
+
+### Dev2 stabilization — packaged for review; native acceptance pending
+
+- Reset preset/starter action menus after selection so the same item can be invoked again without choosing a different one first.
+- Cancel delayed Apply before dispatch when its editor closes during font preflight. Late import/recall/media results no longer act on a closed editor.
+- Separate live timer commands from the designer busy flag. Preserve rapid adjustment and Start/Pause/Reset presses in order, recover after a failed command, and cancel queued commands if their card changes or the editor closes. Already dispatched operations are not undone.
+- Add bounded actual-SFC lifecycle/command regressions with controlled IPC/font boundaries. These do not substitute for user-made show/native-app acceptance. Packaged as the full macOS arm64 2.8.2 Dev2 app; bundle identity, current stabilization code, engine presence and code signature verified. Dev1 remains unchanged. No physical output was activated.
+
+### Dev3 card designer development — packaged for review; native usability pending
+
+- Add common canvas sizes (HD, Full HD, UHD, portrait, square) and custom dimensions. Resizing is one design Undo transaction, keeps artwork geometry unchanged and does not Apply or change output. Match draft/preset-preview framing to the card’s own aspect ratio.
+- Add Fit layout box to canvas/parent group, respecting nested locks and retaining rotation, scale, skew and other appearance settings.
+- Add image/video replacement in place, retaining the layer identity, name, layout and animation. Preserve other layers sharing the old asset; omit old bytes from the current document only after its final reference is replaced. Undo restores the old media. Reject wrong media types, stale selections/drafts, locked targets and callbacks after closing.
+- Move media-fit choices next to replacement with plain-language Show all / Fill and crop / Stretch labels. Keep position/size visible and move rotation, mirroring, skew and opacity into an expandable section with units and explanations.
+- Extend transaction/actual-SFC handler checks for both media kinds, transformed layers, nested/shared references, invalid sizes and IDs, Undo and delayed picker results. These do not establish native visual/usability acceptance.
+- Package the full macOS arm64 app as 2.8.2 Dev3, preserving Dev1 and Dev2. Verify bundle identity, current UI text, bundled engine and signature without launching the engine or activating output. Consolidate those package checks in `scripts/verify-dev-mac.cjs`; build record and log remain project-local.
+
+### Dev4 timer workflow development — packaged for review; native usability pending
+
+- Label timer sources and show how many displays use each one, including nested layers. New sources receive distinct default names; operators can edit source names instead of managing a list of identical “Timer” entries.
+- Add **Make independent timer copy** for shared displays. It copies setup and changes only the selected display’s source in one Undo transaction, retaining the other displays and native timer state. Apply creates the new source stopped; it does not copy the live remaining time or running state.
+- Separate draft timer settings from **Applied timer controls**, with native time readouts, running/stopped status and explicit Reset-stops-timer labeling. Keep all eight +/- adjustments. Fixed-deadline timers disable Pause instead of accepting a click that must fail.
+- Keep the applied card operable while a different card is being drafted. Previously, changing draft identity disabled access to the still-applied timers. Live controls now carry their applied-card identity through the queue, preload and native IPC; stale/missing identities are rejected before operating, including when the replacement card reuses source IDs.
+- Extend native-boundary, actual-SFC and draft/runtime checks for these interactions, source sharing, nested locks, Undo, naming boundaries and the 64-source limit. These checks are not native visual review or real-show acceptance. No physical output has been activated by this work.
+- Package the full macOS arm64 app as **DonWells Cue 2.8.2 Dev4**. Verify bundle identity, current timer UI, exact native IPC/preload/runtime bytes, bundled engine and strict deep code signature; reveal Dev4 in Finder without launching it. Dev1–Dev3 remain present and unchanged by this build.
+
+### Dev5 source-management development — packaged for review; native usability pending
+
+- Add explicit **Remove unused source** beside draft timer setup. It reclaims timer capacity without deleting connected displays, touching applied timers or silently cleaning up running sources. Hidden/nested/locked displays count as connected; removing setup is one Undo step.
+- Reject same-card Apply if it would drop a still-running timer source, including a held-at-zero timer or a source started after draft cleanup. The operator can still reach applied controls to Pause or Reset it, then Apply. Rejection leaves the complete applied design and all native timers unchanged. Applying a different card retains its existing explicit stopped-source semantics.
+- Fix a late-status draft replacement: after an operator edits back to the original empty design, incoming initial applied-card status must not overwrite their chosen blank draft or erase its Undo history. Untouched drafts still load the initial applied design.
+- Check actual editor handlers against the real timer runtime for cleanup/Apply/stop order, plus all three modes, shared/nested displays, atomic refusal, source-capacity recovery and Undo isolation. Native visual and copied-real-session acceptance remain outstanding.
+- Package and reveal the full **DonWells Cue 2.8.2 Dev5** macOS arm64 app without launching it. Verify UI text, exact native runtime/IPC/preload contents, bundle identity, engine and strict deep signature. Dev1–Dev4 remain present. Real-show testing requires accessible copies of the user’s saved shows and media; the candidate-local input folder still contains only its README, and its available practice fixture is explicitly null-audio—not real-show acceptance evidence.
+
+### Changed — technician workflow
+
+- Rename English user-facing Test Card labels/help and the native menu fallback to Video Card. Preserve internal keys and saved project formats.
+- Add named Chroma Green (#00FF00) and Chroma Blue (#0000FF) buttons to the shared color picker, including Video Card background, foreground, text and grid controls. These select opaque RGB colors; switcher key settings and any card gradients remain operator-controlled.
+- Future local builds use incrementing Dev1, Dev2, etc. titles and separate `client/dist-electron/DevN` outputs. Each packaging attempt reserves its number and saves status/timestamps plus a changelog snapshot in `client/dist-electron/build-history`. Failed attempts consume their number; keep history when pruning old bundles. Existing unnumbered apps remain untouched. The numbering mechanism has been used for the full Dev1 and Dev2 review bundles; this does not establish native usability acceptance.
+
+- Make the Properties waveform the primary panel surface: use the full available panel width beside the volume fader, remove the settings-form width cap, and increase the canvas minimum height from 120px to 240px.
+- Move numerical timing, fade, and transition controls into an expandable strip below the waveform. Keep all controls, narrow-panel stacking, and visible marker/time readouts; open precision controls by default for multi-selection. Move file analysis and pointer inspection below the waveform.
+- Preserve the playlist Locate controls and their navigation-only behavior. Add regressions for newest live playlist cue selection, nested targets, pending/stale Up Next state, and QuickPlay exclusion. QuickPlays are not playlist rows; this does not add QuickPlay navigation.
+- Add a visible waveform heading and labeled In/Out time readouts. Increase timeline text to 13px with primary text contrast and suppress overlapping or clipped timeline labels. Native real-show visual review remains pending.
+
+- Increase selected-cue waveform detail from 16,384 to 65,536 buckets per channel and draw to physical canvas resolution, including redraws when display pixel density changes. Streaming intermediate aggregation remains bounded at 65,536 sub-buckets per channel; final response/array sizes increase. This is bucket detail, not sample-level editing.
+- Add a peak/RMS/source-outline legend, channel labels, and named In/Out/Fade/Next markers with time readouts. Keep cue-coloured peaks and complementary RMS fills; never substitute peaks for missing RMS.
+- Add a pointer readout for source bucket peak/RMS estimates in dBFS, separate from cue gain. Put whole-file source LUFS/true peak and detail count in an expandable section; explicitly distinguish these measurements from live output and trimmed-cue analysis.
+- Reserve the timeline ruler from fade shading; avoid colliding canvas marker names while retaining their wrapping text readouts. Enlarge trim grips and zoom/scroll thumbs, improve focus outlines, and let the waveform grow beyond its new 240px minimum when panel space is available.
+- Supply the new labels in English across locale files pending translation.
+
+- Put Pre-show Check, Level Check, and Video Check together in a persistent strip above the Settings tabs, reusing the existing controls.
+- Keep the Level Check exit control available even when no eligible cues remain.
+- Prepare online-import tools when needed rather than initializing/downloading yt-dlp and Deno at ordinary app startup. First use may still require tool preparation.
+
+### Fixed — Level Check
+
+- Make the Stop button stop the current audition instead of invoking Play; align its tooltip and accessibility label with the action.
+- Exclude waveform buckets beyond a cue's out point when selecting the loudest audition window, and clamp the selected peak to the trimmed range.
+- Prevent delayed Next/Previous operations from starting playback after Exit or after exiting and reopening Level Check.
+- Leave Level Check mode immediately on Exit, before waiting for the stop acknowledgement.
+- Associate audition stops with a specific playback sequence and show session. The engine ignores stale receipts instead of stopping a newer playback of the same cue.
+- Handle Exit during a pending audition start by stopping the acknowledged audition instance, without arming its timer.
+- Arm the audition timer only after receiving a valid playback receipt; rejected starts do not schedule a stop.
+- Use a dedicated audition command so older engines reject unsupported auditions rather than starting them without playback-instance protection.
+
+Level Check entry remains silent. Auditions continue to use PROGRAM, not preview output.
+
+### Fixed — online imports
+
+- Explicitly initialize and validate yt-dlp for Spotify imports, removing the dependency on startup initialization or a previous YouTube import.
+
+### Development and packaging — not new operator features
+
+- Update candidate version metadata and displayed version to 2.8.2.
+- Build the full native macOS app labeled `DonWells Cue 2.8.2 Dev`, inheriting the ordinary release identity, file/protocol associations, updater, profile, settings, and engine configuration. The Dev label no longer selects a separate runtime or fresh profile.
+- Remove the earlier development-only home/cache/temp/profile redirection and repository-location requirement. Launching this build uses the normal app storage and can modify the same settings and shows; it is not a safe-copy sandbox.
+- Keep build commands and their caches inside the clone, using the isolated command wrapper. This is build-time separation only, not a packaged-runtime restriction.
+- Use local ad-hoc signing without notarization or signing-account credentials; this remains different from a publicly signed release.
+- Add a local FFmpeg build adaptation for workspace paths containing spaces.
+- Add focused technician-workflow, playback-instance, and isolation regressions; update existing checks for the changed interfaces.
+- Retire the synthetic-show review launcher as an acceptance path.
+
+### Validation and release status
+
+- Full isolated native candidate built successfully.
+- Technician regressions, headless engine runtime tests, client checks, and typechecking passed for the implemented changes. These are prerequisites, not product acceptance.
+- Full native acceptance with safely copied user-made shows and their media is still pending. No claim of live-show readiness, measured performance improvement, or completed real-show usability validation is made.
+- Playback-instance protection is not a guarantee of timed stopping during connection loss or a missing acknowledgement.
+- Unreleased local candidate; not a published update.
+
+### Not included in this update
+
+- The check-hub redesign and localization-loading rewrite from the earlier `dwcue-streamlined` experiment are not part of this candidate.
+- Existing 2.8.1 video/HDMI, picture-framing, thumbnail, elapsed-time, and other upstream improvements are inherited baseline functionality, not new 2.8.2 work.
+
+## Historical releases — reconstructed summaries
+
+The entries below summarize original release notes stored at their release tags and are traceable through the [Git change index](docs/release-notes/git-history.md). They are historical descriptions, not new validation or work done for 2.8.2. Original notes retain their hardware/testing caveats. Publication dates are not inferred from commit dates.
+
+## 2.8.1
+
+Comparison: `v2.8.0..v2.8.1`. [Original release notes](docs/release-notes/v2.8.1.md).
+
+### Added and changed
+
+- macOS HDMI signal-format selection, including 1080p59.94, explicit 60.00 Hz and supported legacy NTSC choices; checks on reconnect and temporary-mode restoration reporting on close. Receiver lock still depends on the hardware chain.
+- Picture framing inside a fixed canvas, proportional cropping, and matching the output window.
+- Video thumbnails and frame selection for thumbnails, cue images, or standby; F fullscreen shortcut.
+- A green Loop button on playing playlist rows in place of their Stop button. Stopping remains available from the active-cue card, QuickPlay tile, or Stop All.
+- Larger elapsed time beside Now Playing; `/` and `?` locators for the live cue and Up Next.
+- Live sample-peak indication above 0 dBFS instead of file-peak alarms; output limiter retained.
+- Immediate English labels while translations load, and updated operator documentation.
+
+## 2.8.0
+
+Comparison: `v2.7.1..v2.8.0`. [Original release notes and validation limits](docs/release-notes/v2.8.0.md).
+
+### Added and changed
+
+- One metered/faded Main path for the chosen Program output, with automatic lost-output recovery.
+- Picture sync compensation for delayed video chains, cue preloading and revised audio/video synchronization.
+- Confirmation before switching shows during playback; restored MIDI-controller availability.
+- Lower operator-window redraw and waveform-request load; recovery for unresponsive engine and crashed windows.
+
+### Fixed
+
+- Audio clicks and gaps around loops, restarts, fades, pause/resume and cue transitions; LTC generation and compressed-media playback issues.
+- GO/Up Next behavior across loops, groups, overlapping cues and repeated starts; Keep Music Going and timed custom actions.
+- Video/still handoffs, last-frame holding, audio-only cues interrupting video, and video-output recovery.
+- Slow-drive imports, duplicate copies, linked media missing from exported projects, and cancelled Windows conversions.
+- Remote transport ordering around Stop All, settings disturbing playback, unsaved-edit recovery, backup restore and durable saves.
+- Stale playback indications, trim countdowns, group durations and disconnected meters.
+
+These are grouped highlights, not an exhaustive replacement for the original notes. Those notes explicitly distinguish tested changes from later fixes checked only by tests, and list outstanding hardware/Windows checks.
+
+## 2.7.1
+
+Comparison: `v2.7.0..v2.7.1`. [Original release notes](docs/release-notes/v2.7.1.md).
+
+### Changed and fixed
+
+- Select output and capture displays fresh each launch rather than retaining stale screen assignments.
+- Fix single-screen fullscreen output closing unexpectedly; restore output to its assigned display when it returns.
+- Make QuickPlay Restart retrigger sound and picture from the In point; retain Ignore behavior.
+- Widen the attached QuickPlay panel for key labels and adjust playlist space accordingly.
+
+Show-file compatibility with 2.7.0 is retained. The original notes require updating remote engines and flag real-projector reconnect and Windows validation as outstanding.
+
+## 2.7.0
+
+Comparison: `v2.6.24..v2.7.0`. [Original release notes and upgrade cautions](docs/release-notes/v2.7.0.md).
+
+### Added and changed
+
+- Red live / green next indicators, hazard-striped Stop controls, countdown colors, List Left, Find Cue and cue locators.
+- Row-level gain adjustments and notes; consistent Show/Edit geometry, larger interface controls and sleep prevention while running shows.
+- Full QuickPlay properties, per-pass Cue to Continue and revised tile layouts.
+- Pre-show checks, save-time backups with restore, PDF cue sheets and guarded media cleanup.
+- Single-assigned-display video handling, unsupported-video conversion, automatic idle video checking and saved captures.
+- Startup recovery and smaller packaging; download conversion tools on first use.
+
+### Compatibility and removals
+
+- QuickPlay storage changed: older 2.6 versions do not display 2.7 QuickPlays even though their data is retained. Read the original upgrade instructions before sharing shows across versions.
+- Remote QuickPlay slot route changed from `/api/transport/cart/<slot>/play` to `/api/transport/quickplay/<slot>/play`.
+- MIDI-file, tracker-module and game-console-music playback removed; MIDI controllers are separate and unaffected by that removal.
+- Windows server desktop shortcut and the old periodic backup timer retired.
+
+## Earlier tagged history: 2.5.15–2.6.24
+
+See the [version-by-version Git change index](docs/release-notes/git-history.md). It covers all 36 locally available tags through 2.8.1, with 35 tag-to-tag ranges and commit links, including merges. Older entries remain explicitly labeled commit history rather than unverified operator-facing claims.
+
+The earliest available tag, 2.5.15, is an anchor only: no preceding tag is available to establish its release delta. Missing version numbers are not silently filled in or assigned invented release notes.

@@ -30,8 +30,8 @@
         type="button"
         class="quickplay-control quickplay-settings-button"
         :class="{ 'is-active': settingsOpen }"
-        :aria-label="t('quickPlays.settingsFor', { name: item.displayName })"
-        :title="t('quickPlays.settings')"
+        :aria-label="t('quickPlays.settingsFor', { name: `${position + 1} · ${item.displayName}` })"
+        :title="t('quickPlays.settingsFor', { name: `${position + 1} · ${item.displayName}` })"
         :aria-expanded="settingsOpen"
         @click.stop="toggleMenu"
       >
@@ -42,8 +42,8 @@
         type="button"
         class="quickplay-control quickplay-remove-button"
         :class="{ 'is-active': removeOpen }"
-        :aria-label="t('quickPlays.removeFor', { name: item.displayName })"
-        :title="t('quickPlays.remove')"
+        :aria-label="t('quickPlays.removeFor', { name: `${position + 1} · ${item.displayName}` })"
+        :title="t('quickPlays.removeFor', { name: `${position + 1} · ${item.displayName}` })"
         :aria-expanded="removeOpen"
         @click.stop="toggleRemove"
       >
@@ -99,7 +99,7 @@
       <section
         v-if="menuOpen"
         class="quickplay-settings"
-        :aria-label="t('quickPlays.settingsFor', { name: item.displayName })"
+        :aria-label="t('quickPlays.settingsFor', { name: `${position + 1} · ${item.displayName}` })"
       >
         <h3 class="quickplay-settings-title">{{ item.displayName }}</h3>
         <small
@@ -559,8 +559,9 @@ onUnmounted(() => {
   padding: var(--spacing-xs) var(--spacing-sm);
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-sm);
-  background: var(--color-surface);
+  border-radius: var(--control-radius);
+  background: var(--color-surface-raised);
+  box-shadow: var(--control-shadow);
   color: var(--color-text-primary);
   cursor: grab;
   transition:

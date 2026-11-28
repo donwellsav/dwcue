@@ -140,7 +140,7 @@ The audio data path is **not** via IPC — it's directly between the renderer an
 
 **Interactive operator help (added after the source baseline above):** the native Help menu, welcome screen, and Settings → Help open one independent, movable reader window. `electron/operator-manual.js` hosts the sandboxed reader controls and a separate native PDF `WebContentsView`; search targets only the document, not the search field. The reader offers previous/next matches and a Contents shortcut, while the PDF viewer supplies chapter bookmarks, thumbnails, page selection, zoom, print, and download. Cmd/Ctrl+F finds, Escape clears the search, and Cmd/Ctrl+W closes only Help; transport shortcuts are not forwarded to the show. The entry label is translated in all 21 locales and explicitly identifies the English manual.
 
-Electron Builder copies `../docs/operators-manual.pdf` unchanged to `resources/help/operators-manual.pdf` using `extraResources`; development reads that same repository PDF. No network or audio-server connection is needed to read it. The reader has its own minimal preload and exact-owner IPC checks; the PDF view has no application preload. Neither receives the main renderer's filesystem or transport API. Run `npm run test:operator-manual` in `client` for the navigation, search, IPC, keyboard, and bounds contracts; it is also part of the root `check:client` gate.
+Electron Builder copies `../docs/operators-manual.pdf` unchanged to `resources/help/operators-manual.pdf` using `extraResources`; development reads that same repository PDF. No network or audio-server connection is needed to read it. The reader has its own minimal preload and exact-owner IPC checks; the PDF view has no application preload. Neither receives the main renderer's filesystem or transport API.
 
 New shows and normal saves use the native `.dwcue` JSON document. Portable exports are ZIP archives named `.dwcuepack`. Each archive must contain exactly one root `.dwcue` document. The project selector handles older DonWells Cue server responses.
 
@@ -196,7 +196,7 @@ N/O/S/W/Q commands, and development shortcuts. Keep this policy in
 [`electron/video-output-shortcuts.js`](electron/video-output-shortcuts.js); do not create a
 second shortcut implementation in the output renderer.
 
-`useVideoOutput` owns pending play attempts by generation: pause, source replacement and disposal invalidate earlier promises. It waits for current-media readiness, retains the native positions of background program cues, excludes stopped cues before fallback selection, and clears the old picture while a new cue's document is unresolved. Unrelated document refreshes, older-cue events and preview events do not force a seek or establish native-clock recovery for the displayed cue. Upcoming-video warming during audio preserves any retained video fallback; there is still one video element. The separate `node --test scripts/video-transition-playback.test.js` check runs from the repository root on a desktop host with synthetic H.264 media and a real Chromium renderer. See [video reliability evidence and limits](../docs/video-playback-reliability.md).
+`useVideoOutput` owns pending play attempts by generation: pause, source replacement and disposal invalidate earlier promises. It waits for current-media readiness, retains the native positions of background program cues, excludes stopped cues before fallback selection, and clears the old picture while a new cue's document is unresolved. Unrelated document refreshes, older-cue events and preview events do not force a seek or establish native-clock recovery for the displayed cue. Upcoming-video warming during audio preserves any retained video fallback; there is still one video element. See [video reliability evidence and limits](../docs/video-playback-reliability.md).
 
 ---
 
@@ -396,7 +396,6 @@ Use IPC **only** for capabilities that genuinely need the Electron main process 
 - **IPC tracing**: add a log inside the handler and inside the call site — handy when wiring up a new channel.
 - **Server traffic**: open the WebSocket frame inspector in DevTools (Network → WS).
 - **Live state**: open the diagnostics popup via the View menu — driven by `useStateViewer` and its separate preload.
-- **Video Output safety policy**: run `npm run test:video-output` from `client/` (or `npm run test:video-output --workspace=client` from the monorepo root) after changing shortcut forwarding or the native recovery menu.
 
 For the audio/transport side of any bug (timing, fades, routing, meters), the issue is almost always server-side — see [`server/README.md`](../server/README.md).
 

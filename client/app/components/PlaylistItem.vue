@@ -1028,8 +1028,9 @@ const findItemByIndex = (index: number[]): AudioItem | GroupItem | null => {
   overflow: hidden;
   margin-bottom: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-sm);
-  background: var(--color-surface);
+  border-radius: var(--control-radius);
+  background: var(--color-surface-raised);
+  box-shadow: var(--control-shadow);
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),

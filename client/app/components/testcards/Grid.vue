@@ -9,34 +9,34 @@
       <div class="cornerCircles">
         <svg>
           <defs>
-            <circle id="smallCircle" cx="0" cy="0" r="130" :stroke="config.grid.crosshair" stroke-width="2" :fill="config.grid.bg" fill-opacity="0.5" />
-            <circle id="bigCircle" cx="0" cy="0" r="430" :stroke="config.grid.crosshair" stroke-width="2" :fill="config.grid.bg" fill-opacity="0.5" />
+            <circle :id="`${instanceId}-smallCircle`" cx="0" cy="0" r="130" :stroke="config.grid.crosshair" stroke-width="2" :fill="config.grid.bg" fill-opacity="0.5" />
+            <circle :id="`${instanceId}-bigCircle`" cx="0" cy="0" r="430" :stroke="config.grid.crosshair" stroke-width="2" :fill="config.grid.bg" fill-opacity="0.5" />
           </defs>
         </svg>
         <div class="circleTopLeft">
           <svg viewBox="-135 -135 270 270" height="100%" width="100%" preserveAspectRatio="xMinYMin meet">
-            <use href="#smallCircle" />
+            <use :href="`#${instanceId}-smallCircle`" />
           </svg>
         </div>
         <div class="circleTopRight">
           <svg viewBox="-135 -135 270 270" height="100%" width="100%" preserveAspectRatio="xMaxYMin meet">
-            <use href="#smallCircle" />
+            <use :href="`#${instanceId}-smallCircle`" />
           </svg>
         </div>
         <div class="circleBottomLeft">
           <svg viewBox="-135 -135 270 270" height="100%" width="100%" preserveAspectRatio="xMinYMax meet">
-            <use href="#smallCircle" />
+            <use :href="`#${instanceId}-smallCircle`" />
           </svg>
         </div>
         <div class="circleBottomRight">
           <svg viewBox="-135 -135 270 270" height="100%" width="100%" preserveAspectRatio="xMaxYMax meet">
-            <use href="#smallCircle" />
+            <use :href="`#${instanceId}-smallCircle`" />
           </svg>
         </div>
       </div>
       <div class="centerCircle">
         <svg viewBox="-432 -432 864 864" height="100%" width="100%">
-          <use href="#bigCircle" />
+          <use :href="`#${instanceId}-bigCircle`" />
         </svg>
       </div>
     </div>
@@ -55,9 +55,11 @@
 
 <script>
 import InfoCircle from './InfoCircle.vue'
+import { useId } from 'vue'
   export default {
     name: "GridTestCard",
     components: { InfoCircle },
+    setup: () => ({ instanceId: useId().replaceAll(':', '-') }),
     props: {
       config: Object,
       info: Object

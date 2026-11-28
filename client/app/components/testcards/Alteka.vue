@@ -56,10 +56,14 @@
     <div class="cornerCircles">
       <svg viewBox="0 0 50 50">
         <defs>
-          <clipPath id="clipSmallCircle">
+          <g v-if="config.animated" :id="svgId('spinny-radar')">
+            <animateTransform v-if="!passive" attributeName="transform" type="rotate" dur="4s" from="0" to="360" repeatCount="indefinite" />
+            <path d="M0,0 L45,0 A45,45 0 0,1 44.83,3.92z" />
+          </g>
+          <clipPath :id="svgId('clipSmallCircle')">
             <circle cx="0" cy="0" r="25" />
           </clipPath>
-          <linearGradient id="vAlphaB" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient :id="svgId('vAlphaB')" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" style="stop-color:rgb(0 0 0);stop-opacity:0" />
             <stop offset="100%" style="stop-color:rgb(0 0 0);stop-opacity:1" />
           </linearGradient>
@@ -67,24 +71,24 @@
       </svg>
       <div class="circleTopLeft">
         <svg viewBox="-25 -25 50 50" height="100%" width="100%" preserveAspectRatio="xMinYMin meet">
-          <g clip-path="url(#clipSmallCircle)">
+          <g :clip-path="svgUrl('clipSmallCircle')">
             <rect x="-25" y="-25" height="26" width="26" fill="rgb(0 0 0)" />
             <rect x="0" y="-25" height="26" width="25" fill="rgb(16 16 16)" />
             <rect x="-25" y="0" height="25" width="26" fill="rgb(16 16 16)" />
             <rect x="0" y="0" height="25" width="25" fill="rgb(0 0 0)" />
-            <use href="#spinny-radar" fill="url('#vAlpha')"/>
+            <use :href="`#${svgId('spinny-radar')}`" :fill="svgUrl('vAlpha')"/>
             <circle cx="0" cy="0" r="25" stroke="white" stroke-width="1" fill="none" />
           </g>
         </svg>
       </div>
       <div class="circleTopRight">
         <svg viewBox="-25 -25 50 50" height="100%" width="100%" preserveAspectRatio="xMaxYMin meet">
-          <g clip-path="url(#clipSmallCircle)">
+          <g :clip-path="svgUrl('clipSmallCircle')">
             <rect x="-25" y="-25" height="26" width="26" fill="rgb(255 255 255)" />
             <rect x="0" y="-25" height="26" width="25" fill="rgb(234 234 234)" />
             <rect x="-25" y="0" height="25" width="26" fill="rgb(234 234 234)" />
             <rect x="0" y="0" height="25" width="25" fill="rgb(255 255 255)" />
-            <use href="#spinny-radar" fill="url('#vAlphaB')" />
+            <use :href="`#${svgId('spinny-radar')}`" :fill="svgUrl('vAlphaB')" />
             <circle cx="0" cy="0" r="25" stroke="white" stroke-width="1" fill="none" />
           </g>
         </svg>
@@ -92,28 +96,28 @@
       
       <div class="circleBottomLeft">
         <svg viewBox="-25 -25 50 50" height="100%" width="100%" preserveAspectRatio="xMinYMax meet">
-          <g clip-path="url(#clipSmallCircle)">
+          <g :clip-path="svgUrl('clipSmallCircle')">
             <path d='M0,0 L45,0 A45,45 0 0,1 22.5,38.97z' fill="rgb(0 180 180)" />
             <path d='M0,0 L22.5,38.97 A45,45 0 0,1 -22.5,38.97z' fill="rgb(180 0 180)" />
             <path d='M0,0 L-22.5,38.97 A45,45 0 0,1 -45,0z' fill="rgb(180 180 0)" />
             <path d='M0,0 L-45,0 A45,45 0 0,1 -22.5,-38.97z' fill="rgb(0 255 255)" />
             <path d='M0,0 L-22.5,-38.97 A45,45 0 0,1 22.5,-38.97z' fill="rgb(255 0 255)" />
             <path d='M0,0 L22.5,-38.97 A45,45 0 0,1 45,0z' fill="rgb(255 255 0)" />
-            <use href="#spinny-radar" fill="url('#vAlphaB')"/>
+            <use :href="`#${svgId('spinny-radar')}`" :fill="svgUrl('vAlphaB')"/>
             <circle cx="0" cy="0" r="25" stroke="white" stroke-width="1" fill="none" />
           </g>
         </svg>
       </div>
       <div class="circleBottomRight">
         <svg viewBox="-25 -25 50 50" height="100%" width="100%" preserveAspectRatio="xMaxYMax meet">
-            <g clip-path="url(#clipSmallCircle)">
+            <g :clip-path="svgUrl('clipSmallCircle')">
             <path d='M0,0 L45,0 A45,45 0 0,1 22.5,38.97z' fill="rgb(180 0 0)" />
             <path d='M0,0 L22.5,38.97 A45,45 0 0,1 -22.5,38.97z' fill="rgb(0 180 0)" />
             <path d='M0,0 L-22.5,38.97 A45,45 0 0,1 -45,0z' fill="rgb(0 0 180)" />
             <path d='M0,0 L-45,0 A45,45 0 0,1 -22.5,-38.97z' fill="rgb(235 0 0)" />
             <path d='M0,0 L-22.5,-38.97 A45,45 0 0,1 22.5,-38.97z' fill="rgb(0 235 0)" />
             <path d='M0,0 L22.5,-38.97 A45,45 0 0,1 45,0z' fill="rgb(0 0 235)" />
-            <use href="#spinny-radar" fill="url('#vAlpha')"/>
+            <use :href="`#${svgId('spinny-radar')}`" :fill="svgUrl('vAlpha')"/>
             <circle cx="0" cy="0" r="25" stroke="white" stroke-width="1" fill="none" />
           </g>
         </svg>
@@ -122,19 +126,19 @@
 
     <div id="centerbox">
       <transition name="fade">
-        <img v-if="config.alteka.showLogo" ref="customLogo" id="customLogo" :src="'./assets/icons/SVG/app_icon_lightmode@web.svg'" height="0" width="0" alt="DonWells Cue"/>      
+        <img v-if="config.alteka.showLogo" ref="customLogo" id="customLogo" :src="config.alteka.logo || './assets/icons/SVG/app_icon_lightmode@web.svg'" height="0" width="0" :alt="config.alteka.logo ? 'Card logo' : 'DonWells Cue'"/>
       </transition>
 
       <svg viewBox="-50 -50 100 100" height="100%" width="100%">
         <defs>
-          <clipPath id="clipCircle">
+          <clipPath :id="svgId('clipCircle')">
             <circle cx="0" cy="0" r="45" />
           </clipPath>
-          <linearGradient id="hLuma" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient :id="svgId('hLuma')" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" style="stop-color:rgb(16,16,16);stop-opacity:1" />
             <stop offset="100%" style="stop-color:rgb(235,235,235);stop-opacity:1" />
           </linearGradient>
-          <linearGradient id="parade" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient :id="svgId('parade')" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0" stop-color="rgb(235 0 0)" />
             <stop offset="0.333" stop-color="rgb(235 235 0)" />
             <stop offset="0.5" stop-color="rgb(0 235 0)" />
@@ -142,17 +146,17 @@
             <stop offset="0.833" stop-color="rgb(0 0 235)" />
             <stop offset="1" stop-color="rgb(235 0 235)" />
           </linearGradient>
-          <linearGradient id="vLuma" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient :id="svgId('vLuma')" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" style="stop-color:rgb(235 235 235);stop-opacity:1" />
             <stop offset="100%" style="stop-color:rgb(16 16 16);stop-opacity:1" />
           </linearGradient>
-          <linearGradient id="vAlpha" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient :id="svgId('vAlpha')" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" style="stop-color:rgb(235 235 235);stop-opacity:0" />
             <stop offset="100%" style="stop-color:rgb(235 235 235);stop-opacity:1" />
           </linearGradient>
         </defs>
 
-        <g ref="clipMe" id="clip-me" clip-path="url('#clipCircle')">
+        <g ref="clipMe" id="clip-me" :clip-path="svgUrl('clipCircle')">
           <transition name="fade">
             <svg v-if="!config.alteka.showLogo" viewBox="0 0 850.39 283.46" x="-45" y="-15" width="90" height="30" aria-label="DonWells Cue">
               <rect style="fill:#6ab42f;" width="850.39" height="283.46"/>
@@ -160,9 +164,9 @@
               <text x="425.195" y="193" text-anchor="middle" style="fill:#fff;font-family:Sansation,Helvetica,sans-serif;font-size:34px;letter-spacing:6px;">dwcue.com</text>
             </svg>
           </transition>
-          <rect x="-45" y="-45" width="90" height="30.1" fill="url('#hLuma')" />
-          <rect x="-45" y="15" width="90" height="30.1" fill="url('#parade')" />
-          <rect x="-45" y="15" width="90" height="30.1" fill="url('#vLuma')" style="mix-blend-mode: multiply" />
+          <rect x="-45" y="-45" width="90" height="30.1" :fill="svgUrl('hLuma')" />
+          <rect x="-45" y="15" width="90" height="30.1" :fill="svgUrl('parade')" />
+          <rect x="-45" y="15" width="90" height="30.1" :fill="svgUrl('vLuma')" style="mix-blend-mode: multiply" />
           <transition name="fade">
             <g v-if="config.showInfo">
             <g v-if="config.alteka.showLogo" :fill="config.alteka.bg" fill-opacity="75%">
@@ -177,8 +181,8 @@
           </transition>
           <transition name="fade">
           <g v-if="config.animated" id="spinny-box">
-            <animateTransform attributeName="transform" type="rotate" dur="4s" from="0" to="360" repeatCount="indefinite" />
-            <path d='M0,0 L45,0 A45,45 0 0,1 44.83,3.92z' fill="url('#vAlpha')" />
+            <animateTransform v-if="!passive" attributeName="transform" type="rotate" dur="4s" from="0" to="360" repeatCount="indefinite" />
+            <path d='M0,0 L45,0 A45,45 0 0,1 44.83,3.92z' :fill="svgUrl('vAlpha')" />
           </g>
           </transition>
           <circle cx="0" cy="0" r="45" stroke="white" stroke-width="1" fill="none" />
@@ -190,13 +194,16 @@
 
 <script>
 import Swatch from './Swatch.vue'
+import { useId } from 'vue'
 export default {
   name: "AltekaTestCard",
   components: { Swatch },
+  setup: () => ({ instanceId: useId().replaceAll(':', '-') }),
   props: {
     config: Object,
     info: Object,
-    borderSize: Number
+    borderSize: Number,
+    passive: { type: Boolean, default: false }
   },
   data: function() {
     return {
@@ -244,6 +251,8 @@ export default {
     }
   },
   methods: {
+    svgId(name) { return `${this.instanceId}-${name}` },
+    svgUrl(name) { return `url(#${this.svgId(name)})` },
     toLuma: function(hex) {
       var c = hex.substring(1)
       var rgb = parseInt(c, 16)
@@ -261,11 +270,12 @@ export default {
       let circle = this.$refs.clipMe
       let customLogo = this.$refs.customLogo
       if (!pillarLeft || !pillarRight || !circle || width <= 0 || height <= 0) return
-      let circleWidth = circle.getBoundingClientRect().width
+      const circleSvg = circle.ownerSVGElement
+      let circleWidth = Math.min(circleSvg.clientWidth, circleSvg.clientHeight) * 0.9
 
       if (customLogo) {
         customLogo.style.width = circleWidth + 'px'
-        customLogo.style.height = (circle.getBoundingClientRect().height / 3) + 2 + 'px'
+        customLogo.style.height = (circleWidth / 3) + 2 + 'px'
       }
 
       // New and improved pillar size and position algorithm
@@ -333,8 +343,8 @@ let gridSize = this.borderSize * 2
       }
     },
     measure: function() {
-      const bounds = this.$refs.rootElement?.getBoundingClientRect()
-      if (bounds) this.handleResize(bounds)
+      const root = this.$refs.rootElement
+      if (root) this.handleResize({ width: root.clientWidth, height: root.clientHeight })
     }
   },
   mounted: function() {

@@ -11,6 +11,8 @@
         <button
           v-for="tab in audioTabs"
           :key="tab.id"
+          type="button"
+          :title="tab.label"
           :class="['tab-btn', { active: activeTab === tab.id }]"
           :aria-pressed="activeTab === tab.id"
           @click="activeTab = tab.id"
@@ -70,6 +72,13 @@
             </div>
           </div>
           <div v-if="selectedItem.type === 'group'" class="property-field">
+            <span class="property-label">Standby picture</span>
+            <PictureChoice :key="`${projectEpoch}:${selectedItem.uuid}`" label="Group standby picture" :destination="`group:${selectedItem.uuid}`"
+              :image="groupItem.imagePath" :card="groupItem.card" :disabled="_server.cueStartsBlocked || selectedItems.size !== 1"
+              @image="filePicker = 'cue'" @assigned="originalSnapshot = JSON.parse(JSON.stringify(selectedItem))" />
+            <p class="property-help">Used while a cue in this group is Up Next. None uses the parent group or playlist standby.</p>
+          </div>
+          <div v-if="selectedItem.type === 'group'" class="property-field">
             <label for="group-property-uuid">{{ t('properties.uuid') }}</label>
             <div class="input-with-btn">
               <input id="group-property-uuid" :value="selectedItem.uuid" readonly />
@@ -124,31 +133,10 @@
             :cue="audioItem" :disabled="_server.cueStartsBlocked || isReplacingMedia"
             @apply="saveVideoThumbnailTime" />
           <div class="property-field">
-            <label for="cue-property-cueImage">{{ t('properties.cueImage') }}</label>
-            <div class="input-with-btn">
-              <input id="cue-property-cueImage"
-                :value="audioItem.imagePath || ''"
-                readonly
-                :placeholder="t('properties.cueImageNone')"
-              />
-              <button
-                class="icon-btn"
-                :title="t('properties.cueImageChoose')"
-                :aria-label="t('properties.cueImageChoose')"
-                @click="filePicker = 'cue'"
-              >
-                <span class="material-symbols-rounded">image</span>
-              </button>
-              <button
-                v-if="audioItem.imagePath"
-                class="icon-btn"
-                :title="t('properties.cueImageClear')"
-                :aria-label="t('properties.cueImageClear')"
-                @click="handleClearCueImage"
-              >
-                <span class="material-symbols-rounded">close</span>
-              </button>
-            </div>
+            <span class="property-label">Cue picture</span>
+            <PictureChoice :key="`${projectEpoch}:${selectedItem.uuid}`" label="Cue picture" :destination="`cue:${selectedItem.uuid}`"
+              :image="audioItem.imagePath" :card="audioItem.card" :disabled="_server.cueStartsBlocked || selectedItems.size !== 1"
+              @image="filePicker = 'cue'" @assigned="originalSnapshot = JSON.parse(JSON.stringify(selectedItem))" />
           </div>
           <div class="property-field">
             <label for="cue-property-waveform">{{ t('properties.waveform') }}</label>
@@ -157,7 +145,7 @@
               <span>{{ isRegenerating ? t('properties.regeneratingWaveform') : t('properties.regenerateWaveform') }}</span>
             </button>
           </div>
-          <p class="property-help">{{ t('properties.cueImageHelp') }}</p>
+          <p class="property-help">The image or card is shown while this audio cue plays. Video files keep their own picture.</p>
           <p v-if="replaceMediaStatus" class="property-help" :class="{ 'property-help--error': replaceMediaError }" role="status">
             {{ replaceMediaStatus }}
           </p>
@@ -447,6 +435,7 @@
 
 <script setup lang="ts">
 import type { AudioItem, GroupItem } from '~/types/project';
+import PictureChoice from './PictureChoice.vue';
 import { PRESET_COLORS } from '~/types/project';
 import {
   applyLoudnessMatch,
@@ -514,16 +503,21 @@ const handleCueImagePicked = async (path: string) => {
   const epoch = projectEpoch.value;
   const uuid = selectedItem.value?.uuid;
   const isCurrent = () => currentProject.value === project && projectEpoch.value === epoch;
-  if (!project || !uuid || selectedItem.value?.type !== 'audio' || _server.cueStartsBlocked) return;
+  if (!project || !uuid || !['audio', 'group'].includes(selectedItem.value?.type ?? '') || _server.cueStartsBlocked || selectedItems.value.size !== 1) return;
+  const picture = (item: AudioItem | GroupItem) => JSON.stringify({ card: item.card ?? null, image: item.imagePath || '' });
+  const baseline = picture(selectedItem.value as AudioItem | GroupItem);
   try {
     const dest = await _server.copyToMedia(path);
     if (!isCurrent() || _server.cueStartsBlocked) return;
     const item = findItemByUuid(uuid);
-    if (item?.type !== 'audio') return;
+    if (item?.type !== 'audio' && item?.type !== 'group') return;
+    if (picture(item) !== baseline) { showHeaderWarning('The assigned picture changed while the image was being copied. The newer picture was left alone.'); return; }
+    item.card = null;
     const folder = project.folderPath;
     item.imagePath = folder && dest.startsWith(folder)
       ? dest.slice(folder.length).replace(/^[\\/]+/, '').replace(/\\/g, '/')
       : dest;
+    if (selectedItem.value?.uuid === uuid) originalSnapshot.value = JSON.parse(JSON.stringify(item));
     await endItemBatch();
     if (isCurrent()) await persistPropertyChanges();
   } catch (e) {
@@ -531,12 +525,6 @@ const handleCueImagePicked = async (path: string) => {
   }
 };
 
-const handleClearCueImage = async () => {
-  const item = audioItem.value;
-  if (!item || item.type !== 'audio') return;
-  delete item.imagePath;
-  await handleSave();
-};
 const selectedAudioItems = computed(() => getSelectedItems().filter(
   (item): item is AudioItem => item.type === 'audio',
 ));
@@ -1500,7 +1488,7 @@ const formatTime = (seconds: number): string => {
   align-self: stretch;
   min-width: 0;
   gap: 2px;
-  padding: 0;
+  padding: 5px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1519,7 +1507,8 @@ const formatTime = (seconds: number): string => {
   padding: 0 var(--spacing-sm);
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
   cursor: pointer;
   color: var(--color-text-primary);
   font-size: 13px;
@@ -1531,8 +1520,15 @@ const formatTime = (seconds: number): string => {
     border-color var(--transition-fast);
 
   .material-symbols-rounded {
+    flex-shrink: 0;
     font-size: 18px;
     color: inherit;
+  }
+
+  > span:not(.material-symbols-rounded) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &:hover {
@@ -1541,9 +1537,10 @@ const formatTime = (seconds: number): string => {
   }
 
   &.active {
-    color: var(--color-accent-text);
-    background-color: var(--color-accent-soft);
-    border-bottom-color: var(--color-accent);
+    color: var(--color-text-primary);
+    background-color: var(--color-surface-raised);
+    border-color: var(--color-border);
+    box-shadow: var(--control-shadow);
   }
 }
 
@@ -1663,6 +1660,8 @@ const formatTime = (seconds: number): string => {
 }
 
 .properties-content:has(.playback-panel) {
+  /* Unlike the settings forms, the waveform uses every available column. */
+  width: 100%;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(min-content, 1fr);
   align-content: stretch;

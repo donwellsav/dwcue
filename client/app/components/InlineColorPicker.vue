@@ -10,6 +10,14 @@
         :aria-pressed="color === currentColor" :title="color" :style="{ backgroundColor: color }"
         @click="applyColor(color)" />
     </div>
+    <div class="inline-chroma-presets" role="group" :aria-label="t('colors.chromaPresets')">
+      <button v-for="preset in chromaPresets" :key="preset.color" type="button"
+        :aria-pressed="preset.color === currentColor" :title="preset.color"
+        @click="applyColor(preset.color)">
+        <span class="inline-color-chip" :style="{ backgroundColor: preset.color }" aria-hidden="true"></span>
+        {{ t(preset.label) }}
+      </button>
+    </div>
     <form class="inline-color-form" @submit.prevent="applyColor(draft)">
       <input v-model="draft" type="text" maxlength="9" autocomplete="off" spellcheck="false"
         :aria-label="t('colors.hexFor', { label })" :aria-invalid="invalid" :aria-describedby="invalid ? errorId : undefined"
@@ -40,6 +48,10 @@ const draft = ref(props.value);
 const invalid = ref(false);
 const presets = ['#000000', '#FFFFFF', ...DEFAULT_COUNTDOWN_COLOR_BANDS.map(band => band.color),
   '#00CCFF', '#315FCF', '#9900FF'];
+const chromaPresets = [
+  { color: '#00FF00', label: 'colors.chromaGreen' },
+  { color: '#0000FF', label: 'colors.chromaBlue' },
+];
 const currentColor = computed(() => readHexColor(props.value, !!props.opaque));
 
 function readHexColor(value: string, opaque: boolean): string | null {
@@ -108,6 +120,15 @@ watch(() => props.value, resetDraft);
   outline: 1px solid var(--color-text-primary);
   outline-offset: 1px;
 }
+.inline-chroma-presets { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 6px; }
+.inline-chroma-presets button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 30px;
+  padding: 4px 6px; border: 1px solid var(--color-border-strong);
+  border-radius: var(--control-radius); background: var(--color-control);
+  color: var(--color-text-primary); font-size: 12px;
+}
+.inline-chroma-presets button[aria-pressed="true"],
+.inline-chroma-presets button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
 .inline-color-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
