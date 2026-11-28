@@ -68,6 +68,11 @@
           <label>Display<select :value="selected.timerFormat" @change="update(module => { module.timerFormat = value($event) as CardModule['timerFormat']; })"><option v-for="format in ['auto', 'hms', 'ms', 'seconds', 'stacked', 'bar', 'ring']" :key="format">{{ format }}</option></select></label>
           <small>Draft setup · Apply, then Reset</small>
         </fieldset>
+        <fieldset v-if="selected.kind === 'clock'" class="timer-setup-row timer-setup-inspector" aria-label="Selected clock setup">
+          <label>Clock format<select :value="selected.clockFormat" @change="update(module => { module.clockFormat = value($event) as CardModule['clockFormat']; })"><option value="24h">24 hour</option><option value="12h">12 hour</option><option value="analog">Analog</option></select></label>
+          <label>Time zone<input :value="selected.timeZone" list="card-time-zone-options" placeholder="Local, or choose a zone" @change="update(module => { module.timeZone = value($event); })"><datalist id="card-time-zone-options"><option value="" label="Local (this computer)"></option><option value="UTC"></option><option value="Europe/London"></option><option value="Europe/Paris"></option><option value="America/New_York"></option><option value="America/Chicago"></option><option value="America/Denver"></option><option value="America/Los_Angeles"></option><option value="Asia/Dubai"></option><option value="Asia/Tokyo"></option><option value="Australia/Sydney"></option></datalist></label>
+          <small>Simple clock setup · no start/stop needed</small>
+        </fieldset>
         <section class="content-tools tool-tile" aria-label="Part content"><h4>Content &amp; appearance</h4>
         <TestCardControls v-if="selectedPatternConfig" :key="selected.id" :config="selectedPatternConfig" :disabled="selectionLocked" visual-only @change="changePattern" />
         <div v-if="(selected.kind === 'image' || selected.kind === 'video')" class="text-field">
@@ -81,7 +86,6 @@
           <label v-if="!selected.runs.length" class="text-field">Text <textarea rows="3" :value="selected.text" @change="update(module => { module.text = value($event); })" /></label>
           <label v-for="(run, index) in selected.runs" v-show="index === styledRunIndex" :key="index" class="text-field"><span class="sr-only">Text · part {{ index + 1 }}</span><textarea rows="2" :data-run-index="index" :value="run.text" @change="editRuns(runs => { runs[index]!.text = value($event); })" /></label>
         </template>
-        <template v-if="selected.kind === 'clock'"><label>Clock <select :value="selected.clockFormat" @change="update(module => { module.clockFormat = value($event) as CardModule['clockFormat']; })"><option>24h</option><option>12h</option><option>analog</option></select></label><label>Time zone <input :value="selected.timeZone" list="card-time-zone-options" placeholder="Local, or choose a zone" @change="update(module => { module.timeZone = value($event); })"><datalist id="card-time-zone-options"><option value="" label="Local (this computer)"></option><option value="UTC"></option><option value="Europe/London"></option><option value="Europe/Paris"></option><option value="America/New_York"></option><option value="America/Chicago"></option><option value="America/Denver"></option><option value="America/Los_Angeles"></option><option value="Asia/Dubai"></option><option value="Asia/Tokyo"></option><option value="Australia/Sydney"></option></datalist></label></template>
         <div class="text-appearance" v-if="(selected.kind === 'text' || (selected.kind === 'timer' && selected.timerFormat !== 'bar') || (selected.kind === 'clock' && selected.clockFormat !== 'analog'))">
           <template v-if="selected.kind !== 'text' || !selected.runs.length">
           <label class="font-family">Bundled font <select :value="selected.typography.font.family" @change="update(module => { module.typography.font = { source: 'builtin', family: value($event), version: cardFontRevision }; })"><option v-for="font in cardFontFamilies" :key="font.id" :value="font.id">{{ font.family }}</option></select></label>
@@ -173,14 +177,15 @@
   </section>
 </template>
 <script setup lang="ts">
-import { useCardImportRequest } from '~/composables/useCardImportRequest';
 import { cardRenderingProblems, resolveCardProjectColors } from '~/utils/cardRendering';
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { CardDocument, CardModule, CardModuleKind, CardPresetEntry, CardTypography, CardTimerDefinition } from '~/types/card';
 import { createCardDocument, createCardModule } from '../../../electron/card-document.mjs';
 import { CardDraft, findCardModule } from '~/utils/cardDraft';
-import { cardStarterPresets, createCardStarter, createVisualCard, type CardStarterPreset } from '~/utils/cardPresets';
-import { CARD_PATTERN_PRESETS, cardPatternFromConfig } from '../../../electron/card-pattern.mjs';
+import { cloneCardData } from '~/utils/cardClone';
+import { createCardStarter, createVisualCard, type CardStarterPreset } from '~/utils/cardPresets';
+import { cardCatalog } from '~/utils/cardCatalog';
+import { cardPatternFromConfig } from '../../../electron/card-pattern.mjs';
 import { createTestCardConfig, type TestCardConfig } from '../../../electron/test-card-config.mjs';
 import TestCardControls from '../TestCardControls.vue';
 import { cardFontFamilies, cardFontRevision, prepareCardFonts } from '~/utils/cardFonts';
@@ -193,12 +198,8 @@ import CardTimerControls from './CardTimerControls.vue';
 import type { CardAssignmentContext } from '~/composables/useCardAssignments';
 const assignments = useCardAssignments();
 const { request: editRequest, editing: editDestination } = useCardEditRequest();
-const { request: independentImportRequest } = useCardImportRequest();
 const pendingDestination = shallowRef<CardAssignmentContext | null>(null);
-const catalog = [
-  ...cardStarterPresets.map(preset => ({ id: preset.id, label: preset.label, card: createCardStarter(preset.id) })),
-  ...CARD_PATTERN_PRESETS.map(preset => ({ id: `pattern:${preset.id}`, label: preset.label, card: createVisualCard(preset.id) })),
-];
+const catalog = cardCatalog;
 const props = defineProps<{ projectBands?: { startSeconds: number; color: string }[]; builtInSelected?: boolean; active?: boolean; fontDocument?: Document }>();
 const emit = defineEmits<{ returnToCue: [] }>();
 const { active, snapshot, outputSelected, connected, error: nativeError, assignedTimers } = useCardStudio();
@@ -331,10 +332,10 @@ function fitLayout() { attempt(() => { draft.fitToParent(selectedId.value); }); 
 const selectionLocked = computed(() => !!selected.value && draft.isLocked(selectedId.value));
 const ancestorLocked = computed(() => !!selected.value && draft.isLocked(selectedId.value, true));
 const copiedTypography = shallowRef<CardTypography | null>(null);
-function enableStyledText() { update(module => { module.runs = [{ text: module.text, typography: structuredClone(module.typography) }]; }); }
+function enableStyledText() { update(module => { module.runs = [{ text: module.text, typography: cloneCardData(module.typography) }]; }); }
 async function addTextPart() {
   const id = selectedId.value; const index = selected.value?.runs.length ?? 0;
-  update(module => { module.runs.push({ text: '', typography: structuredClone(module.typography) }); });
+  update(module => { module.runs.push({ text: '', typography: cloneCardData(module.typography) }); });
   if (selected.value?.runs.length !== index + 1) return;
   styledRunIndex.value = index;
   await nextTick();
@@ -343,7 +344,7 @@ async function addTextPart() {
   }
 }
 function editRuns(change: (runs: CardModule['runs']) => void) { update(module => { change(module.runs); module.text = module.runs.map(run => run.text).join(''); }); }
-function copyTypography() { if (selected.value) copiedTypography.value = structuredClone(selected.value.typography); }
+function copyTypography() { if (selected.value) copiedTypography.value = cloneCardData(selected.value.typography); }
 function pasteTypography() { attempt(() => { if (copiedTypography.value) draft.applyStyle([selectedId.value], copiedTypography.value); }); }
 function align(alignment: Parameters<CardDraft['align']>[1]) { attempt(() => { draft.align(selectedId.value, alignment); }); }
 function nudge(x: number, y: number) { update(module => { module.x += x; module.y += y; }); }
@@ -435,11 +436,10 @@ function saveSelection(exportOnly: boolean) { void native(async () => {
   if (exportOnly) { if (await window.cardStudio!.exportCard(card)) message.value = 'Selected layers exported with their referenced media and timer definitions.'; }
   else { await window.cardStudio!.savePreset(card); presets.value = await window.cardStudio!.listPresets(); message.value = 'Selection saved as a reusable preset. The full draft is still unchanged.'; }
 }); }
-function importCard(insert = false, independent = false) { void native(async () => {
-  const intent = ++draftIntent; const previousDestination = editDestination.value;
-  const destination = independent ? null : previousDestination;
+function importCard(insert = false) { void native(async () => {
+  const intent = ++draftIntent; const destination = editDestination.value;
   const card = await window.cardStudio!.importCard();
-  if (disposed || !card || intent !== draftIntent || editDestination.value !== previousDestination) return;
+  if (disposed || !card || intent !== draftIntent || editDestination.value !== destination) return;
   if (insert) attempt(() => insertComposition(card)); else stage(card, undefined, destination);
 }); }
 function recall(key: string, insert = false) { if (key) void native(async () => {
@@ -505,11 +505,6 @@ watch(editRequest, request => {
   finally { if (editRequest.value?.token === request.token) editRequest.value = null; }
 }, { immediate: true });
 watch(active, card => { if (!initialized && card && !draft.dirty) { initialized = true; replace(card); } });
-watch([independentImportRequest, connected], ([token, isConnected]) => {
-  if (!token || !isConnected) return;
-  independentImportRequest.value = '';
-  importCard(false, true);
-}, { immediate: true });
 onMounted(() => { if (window.cardStudio) void native(async () => { presets.value = await window.cardStudio!.listPresets(); }); });
 </script>
 <style scoped>

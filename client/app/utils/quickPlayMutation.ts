@@ -1,4 +1,4 @@
-import type { AudioItem, GroupItem, Project } from '../types/project';
+import type { AudioItem, GroupItem, Project, PlaylistItem } from '../types/project';
 import type {
   QuickPlayMutableFields,
   QuickPlayMutationIdentity,
@@ -141,9 +141,9 @@ const validateFields = (value: unknown): value is QuickPlayMutableFields => {
   });
 };
 
-const findItem = (items: readonly (AudioItem | GroupItem)[], uuid: string): AudioItem | GroupItem | null => {
+const findItem = (items: readonly PlaylistItem[], uuid: string): AudioItem | GroupItem | null => {
   for (const item of items) {
-    if (item.uuid === uuid) return item;
+    if (item.uuid === uuid) return item.type === 'card' ? null : item;
     if (item.type === 'group') {
       const nested = findItem(item.children, uuid);
       if (nested) return nested;
@@ -161,7 +161,7 @@ const findQuickPlayByOrder = (document: QuickPlayMutationDocument, order: number
   for (const item of document.quickPlayItems.values()) {
     if (item.quickPlay?.order === order) return item;
   }
-  const visit = (items: readonly (AudioItem | GroupItem)[]): AudioItem | null => {
+  const visit = (items: readonly PlaylistItem[]): AudioItem | null => {
     for (const item of items) {
       if (item.type === 'audio' && item.quickPlay?.order === order) return item;
       if (item.type === 'group') {

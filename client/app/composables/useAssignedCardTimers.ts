@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
-import type { AudioItem, GroupItem } from '~/types/project';
+import type { AudioItem, GroupItem, PlaylistItem } from '~/types/project';
 import type { CardDocument } from '~/types/card';
 
 /** The control window owns assignment lifecycle, even with video output closed. */
@@ -10,7 +10,7 @@ export function useAssignedCardTimers() {
   const topology = computed(() => {
     const parents = new Map<string, GroupItem[]>();
     const groups: GroupItem[] = [];
-    const walk = (items: (AudioItem | GroupItem)[], ancestors: GroupItem[]) => {
+    const walk = (items: PlaylistItem[], ancestors: GroupItem[]) => {
       for (const item of items) {
         parents.set(item.uuid, ancestors);
         if (item.type === 'group') { groups.push(item); walk(item.children, [...ancestors, item]); }

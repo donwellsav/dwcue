@@ -135,9 +135,10 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     runtime.operate(id, action, seconds);
     return synchronize();
   });
-  handle('import', async () => {
+  handle('import', async purpose => {
+    if (purpose !== undefined && purpose !== 'draft' && purpose !== 'playlist') throw new Error('Invalid card import destination');
     const result = await dialog.showOpenDialog(getControlWindow(), {
-      title: 'Import Video Card into draft', properties: ['openFile'], filters: [{ name: 'Video Card', extensions: ['dwcard'] }],
+      title: purpose === 'playlist' ? 'Add Card to Playlist' : 'Import Video Card into draft', properties: ['openFile'], filters: [{ name: 'Video Card', extensions: ['dwcard'] }],
     });
     if (result.canceled || !result.filePaths[0]) return null;
     const document = parseCardDocument((await readBounded(result.filePaths[0], MAX_CARD_FILE_BYTES)).toString('utf8'));

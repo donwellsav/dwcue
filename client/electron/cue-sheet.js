@@ -141,7 +141,7 @@ function normalizeItems(rawItems, depth, budget) {
     // position in the list, so dropping it would renumber everything after it.
     const raw = isRecord(entry) ? entry : {};
     const item = {
-      type: raw.type === 'group' ? 'group' : 'audio',
+      type: raw.type === 'group' ? 'group' : raw.type === 'card' ? 'card' : 'audio',
       displayName: cleanText(raw.displayName, CUE_SHEET_LIMITS.maxTitleLength),
       note: cleanText(raw.note, CUE_SHEET_LIMITS.maxNoteLength),
       endBehavior: normalizeEndBehavior(raw.endBehavior),
@@ -154,7 +154,7 @@ function normalizeItems(rawItems, depth, budget) {
         item.children = [];
         if (Array.isArray(raw.children) && raw.children.length > 0) budget.truncated = true;
       }
-    } else {
+    } else if (item.type === 'audio') {
       item.duration = boundedNumber(raw.duration, 0, MAX_DURATION_SECONDS);
       item.volume = boundedNumber(raw.volume, 0, MAX_LINEAR_VOLUME);
     }

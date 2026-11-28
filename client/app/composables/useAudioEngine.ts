@@ -29,7 +29,7 @@
 // composable so existing components don't need changes.
 // =====================================================================
 import { computeActiveGroups } from '../utils/groupProgress';
-import type { AudioItem, GroupItem } from '~/types/project';
+import type { AudioItem, GroupItem, PlaylistItem } from '~/types/project';
 import { runExclusivePendingAction, runPendingAction } from '~/utils/acknowledgedAction';
 import { quickPlayFollowsUpNext, type CueFollowOverride } from '~/utils/quickPlays';
 
@@ -117,7 +117,7 @@ export const useAudioEngine = () => {
   // ---- Helpers -------------------------------------------------------
   const findItemByServerCueId = (cueId: string): AudioItem | null => {
     if (!currentProject.value || !cueId) return null;
-    const walk = (arr: (AudioItem | GroupItem)[]): AudioItem | null => {
+    const walk = (arr: PlaylistItem[]): AudioItem | null => {
       for (const it of arr) {
         if (it.type === 'audio' && (it as any).cueId === cueId) return it as AudioItem;
         if (it.type === 'group') {
@@ -214,7 +214,7 @@ export const useAudioEngine = () => {
     'transport:jump:' + item.uuid,
     async () => {
       const advanceTarget = resolveLoopContinuationTarget(item);
-      let nextItem: AudioItem | GroupItem | null = null;
+      let nextItem: PlaylistItem | null = null;
       if (advanceTarget.action === 'goto-item' && advanceTarget.targetUuid) {
         nextItem = findItemByUuid(advanceTarget.targetUuid);
       } else if (advanceTarget.action === 'goto-index' && advanceTarget.targetIndex) {
@@ -224,7 +224,7 @@ export const useAudioEngine = () => {
         nextIndex[nextIndex.length - 1]++;
         nextItem = findItemByIndex(nextIndex);
       }
-      if (!(await stopCue(item.uuid)) || !nextItem) return false;
+      if (!(await stopCue(item.uuid)) || !nextItem || nextItem.type === 'card') return false;
       return nextItem.type === 'audio'
         ? playCue(nextItem as AudioItem)
         : triggerGroup(nextItem);

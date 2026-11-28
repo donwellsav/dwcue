@@ -1,7 +1,8 @@
 import { isTextEntry } from '../utils/textEntry';
-import type { QuickPlaySlotKeyBinding, PlaybackKeyAction, AudioItem, Project } from '~/types/project';
+import type { QuickPlaySlotKeyBinding, PlaybackKeyAction, AudioItem, CardItem, Project } from '~/types/project';
 import { DEFAULT_PLAYBACK_KEYS } from '../types/project';
-import { buildQuickPlayCells } from '../utils/quickPlays';
+import { buildMediaQuickPlayCells } from '../utils/quickPlays';
+import { useStandaloneCard } from './useStandaloneCard';
 
 const RESERVED_COMBOS: QuickPlaySlotKeyBinding[] = [
   { key: 's', ctrlKey: true,  shiftKey: false, altKey: false },
@@ -82,7 +83,7 @@ const isWorkspaceAction = (action: PlaybackKeyAction): action is WorkspaceAction
   WORKSPACE_ACTIONS.some(candidate => action === candidate);
 
 export const resolveKeyboardBindings = (
-  slots: readonly (AudioItem | null)[],
+  slots: readonly (AudioItem | CardItem | null)[],
   savedPlayback: Project['playbackKeys'] = {},
 ) => {
   const keyMappings: Record<number, QuickPlaySlotKeyBinding> = Object.fromEntries(
@@ -161,7 +162,7 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
   const { captureStill } = useVideoStandbyCapture();
   const { playCue, playNext, setNextItem, pauseCue, resumeCue, stopAllCues, activeCues, queueLoopContinuation, jumpCue } = useAudioEngine();
 
-  const quickPlayCells = computed(() => buildQuickPlayCells(
+  const quickPlayCells = computed(() => buildMediaQuickPlayCells(
     currentProject.value?.items ?? [],
     Array.from(quickPlayItems.value.values()),
   ));
@@ -211,6 +212,10 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
 
   const triggerSlot = async (slotIndex: number) => {
     const item = quickPlayCells.value[slotIndex];
+    if (item?.type === 'card') {
+      try { return await useStandaloneCard().showCard(item); }
+      catch (cause) { showHeaderWarning(cause instanceof Error ? cause.message : String(cause)); return false; }
+    }
     if (item) return playQuickPlay(item);
   };
 

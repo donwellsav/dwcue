@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('cardStudio', {
   selectOutput: selected => ipcRenderer.invoke('cards:select-output', selected),
   apply: document => ipcRenderer.invoke('cards:apply', document),
   timer: (id, action, seconds, expectedCardId, expectedTimerRunId) => ipcRenderer.invoke('cards:timer', id, action, seconds, expectedCardId, expectedTimerRunId),
-  importCard: () => ipcRenderer.invoke('cards:import'),
+  importCard: purpose => ipcRenderer.invoke('cards:import', purpose),
   exportCard: document => ipcRenderer.invoke('cards:export', document),
   savePreset: (document, key) => ipcRenderer.invoke('cards:save-preset', document, key),
   listPresets: () => ipcRenderer.invoke('cards:list-presets'),

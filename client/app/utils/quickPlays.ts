@@ -3,7 +3,7 @@
 // quickPlaySlots, quickplay_slot_set). Shows saved before the rename used other
 // names; utils/legacyQuickPlayNames.ts converts them as a show enters the app
 // and is the only code that still reads them.
-import type { AudioItem, GroupItem } from '../types/project';
+import type { AudioItem, CardItem, GroupItem, PlaylistItem } from '../types/project';
 
 export type QuickPlayPlaybackMode = 'overlay' | 'duck' | 'replace';
 // 'goto' reports a Go to Item / Go to Index ending authored in Properties. The
@@ -23,7 +23,7 @@ export const isQuickPlay = (item: AudioItem): boolean =>
   !!item.quickPlay && typeof item.quickPlay === 'object';
 
 export const flattenQuickPlays = (
-  items: readonly (AudioItem | GroupItem)[],
+  items: readonly PlaylistItem[],
   standaloneItems: readonly AudioItem[] = [],
 ): AudioItem[] => {
   const found: Array<{ item: AudioItem; traversal: number }> = [];
@@ -35,11 +35,11 @@ export const flattenQuickPlays = (
     if (isQuickPlay(item)) found.push({ item, traversal });
     traversal++;
   };
-  const walk = (source: readonly (AudioItem | GroupItem)[]) => {
+  const walk = (source: readonly PlaylistItem[]) => {
     for (const item of source) {
       if (item.type === 'audio') {
         include(item);
-      } else {
+      } else if (item.type === 'group') {
         walk(item.children);
       }
     }
@@ -57,7 +57,7 @@ export const flattenQuickPlays = (
 };
 
 export const buildQuickPlayCells = (
-  items: readonly (AudioItem | GroupItem)[],
+  items: readonly PlaylistItem[],
   standaloneItems: readonly AudioItem[] = [],
   minimumSlots = 0,
 ): Array<AudioItem | null> => {
@@ -98,8 +98,59 @@ export const buildQuickPlayCells = (
   return slots;
 };
 
+export type QuickPlayMediaItem = AudioItem | CardItem;
+
+/** Playlist + standalone audio and visual cards for the operator QuickPlay grid. */
+export const buildMediaQuickPlayCells = (
+  items: readonly PlaylistItem[],
+  standaloneItems: readonly AudioItem[] = [],
+  minimumSlots = 0,
+): Array<QuickPlayMediaItem | null> => {
+  const found: Array<{ item: QuickPlayMediaItem; traversal: number }> = [];
+  const seen = new Set<string>();
+  let traversal = 0;
+  const include = (item: QuickPlayMediaItem) => {
+    if (seen.has(item.uuid)) return;
+    seen.add(item.uuid);
+    if (item.quickPlay && typeof item.quickPlay === 'object') found.push({ item, traversal });
+    traversal++;
+  };
+  const walk = (source: readonly PlaylistItem[]) => {
+    for (const item of source) {
+      if (item.type === 'audio' || item.type === 'card') include(item);
+      else if (item.type === 'group') walk(item.children);
+    }
+  };
+  walk(items); standaloneItems.forEach(include);
+  found.sort((a, b) => {
+    const aOrder = Number.isFinite(a.item.quickPlay?.order) ? a.item.quickPlay!.order : Number.POSITIVE_INFINITY;
+    const bOrder = Number.isFinite(b.item.quickPlay?.order) ? b.item.quickPlay!.order : Number.POSITIVE_INFINITY;
+    return aOrder - bOrder || a.traversal - b.traversal;
+  });
+  const quickPlays = found.map(({ item }) => item);
+  const safeMinimum = Math.min(MAX_QUICK_PLAY_SLOTS, Math.max(0, Math.floor(Number.isFinite(minimumSlots) ? minimumSlots : 0)));
+  const highestOrder = quickPlays.reduce((highest, item) => {
+    const order = item.quickPlay?.order;
+    return typeof order === 'number' && Number.isInteger(order) && order >= 0 && order < MAX_QUICK_PLAY_SLOTS ? Math.max(highest, order) : highest;
+  }, -1);
+  const slotCount = Math.min(MAX_QUICK_PLAY_SLOTS, Math.max(safeMinimum, highestOrder + 1, quickPlays.length));
+  const slots: Array<QuickPlayMediaItem | null> = Array.from({ length: slotCount }, () => null);
+  const unplaced: QuickPlayMediaItem[] = [];
+  for (const item of quickPlays) {
+    const order = item.quickPlay?.order;
+    if (typeof order === 'number' && Number.isInteger(order) && order >= 0 && order < slotCount && !slots[order]) slots[order] = item;
+    else unplaced.push(item);
+  }
+  for (const item of unplaced) {
+    const freeSlot = slots.indexOf(null);
+    if (freeSlot === -1) break;
+    slots[freeSlot] = item;
+  }
+  return slots;
+};
+
 export const nextAvailableQuickPlayOrder = (
-  items: readonly (AudioItem | GroupItem)[],
+  items: readonly PlaylistItem[],
   standaloneItems: readonly AudioItem[] = [],
 ): number => {
   const slots = buildQuickPlayCells(items, standaloneItems);
@@ -109,7 +160,7 @@ export const nextAvailableQuickPlayOrder = (
 };
 
 export const nextQuickPlayOrder = (
-  items: readonly (AudioItem | GroupItem)[],
+  items: readonly PlaylistItem[],
   standaloneItems: readonly AudioItem[] = [],
 ): number => flattenQuickPlays(items, standaloneItems).reduce(
   (next, item) => Number.isFinite(item.quickPlay?.order)
@@ -166,7 +217,7 @@ export const cloneAsPlaylistItem = (
   return clone;
 };
 
-export const removeQuickPlayDesignation = (item: AudioItem): void => {
+export const removeQuickPlayDesignation = (item: QuickPlayMediaItem): void => {
   delete item.quickPlay;
 };
 

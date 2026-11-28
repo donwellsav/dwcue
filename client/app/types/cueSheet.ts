@@ -9,7 +9,7 @@ export interface CueSheetEndBehavior {
 }
 
 export interface CueSheetItem {
-  type: 'audio' | 'group';
+  type: 'audio' | 'group' | 'card';
   displayName: string;
   note?: string;
   // Played length in seconds (trimmed by the in/out points), audio only.

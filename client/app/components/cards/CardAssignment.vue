@@ -3,6 +3,7 @@
     <label class="card-assignment__toggle"><input type="checkbox" :checked="automatic" :disabled="disabled" @change="setAutomatic(($event.target as HTMLInputElement).checked)">Show card when no video</label>
     <label class="card-assignment__target">Use for
       <select v-model="target" :disabled="disabled" aria-label="Use card for">
+        <option v-if="editing?.destination.startsWith('card-item:')" :value="editing.destination">This playlist card</option>
         <option value="playlist">Playlist standby</option>
         <option value="playlist-all">All audio in playlist</option>
         <optgroup v-if="groups.length" label="Groups"><option v-for="group in groups" :key="group.uuid" :value="`group:${group.uuid}`">{{ formatItemIndex(group.index) }} {{ group.displayName }}</option></optgroup>
@@ -12,7 +13,7 @@
     <Btn type="button" :text="assigned ? 'Replace assigned card' : 'Use this card'" :disabled="disabled || unavailable" @click="assign(false)" />
     <span class="card-assignment__current" :title="assigned?.name">{{ assigned ? `Using: ${assigned.name}` : 'No card assigned' }}</span>
     <Btn v-if="assigned && target !== 'playlist-all'" type="button" text="Edit assigned" :disabled="disabled" @click="editAssigned" />
-    <Btn v-if="assigned" type="button" icon="close" text="" aria-label="Remove assigned card" title="Remove assigned card" :disabled="disabled" @click="assign(true)" />
+    <Btn v-if="assigned && !target.startsWith('card-item:')" type="button" icon="close" text="" aria-label="Remove assigned card" title="Remove assigned card" :disabled="disabled" @click="assign(true)" />
     <p v-if="error" role="alert">{{ error }}</p><p v-else-if="message" role="status">{{ message }}</p>
   </div>
 </template>

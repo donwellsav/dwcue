@@ -1,4 +1,4 @@
-import type { AudioItem, GroupItem } from '../types/project';
+import type { AudioItem, GroupItem, PlaylistItem } from '../types/project';
 
 export interface GroupProgress {
   uuid: string;
@@ -13,12 +13,13 @@ export interface GroupProgress {
 // them up, counting those before the playing one as played. A group playing
 // inside another counts toward its parent.
 export function computeActiveGroups(
-  items: (AudioItem | GroupItem)[],
+  items: PlaylistItem[],
   playing: ReadonlyMap<string, number>,
   lengthOf: (item: AudioItem) => number,
 ): Map<string, GroupProgress> {
   const groups = new Map<string, GroupProgress>();
-  const progress = (item: AudioItem | GroupItem): { total: number; elapsed: number; active: boolean } => {
+  const progress = (item: PlaylistItem): { total: number; elapsed: number; active: boolean } => {
+    if (item.type === 'card') return { total: 0, elapsed: 0, active: false };
     if (item.type === 'audio') {
       const total = lengthOf(item as AudioItem);
       const at = playing.get(item.uuid);

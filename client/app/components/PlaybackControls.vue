@@ -272,6 +272,7 @@
 import { formatKeyLabel } from '~/composables/useQuickPlayHotkeys';
 import { useLiveplayServer } from '~/composables/useLiveplayServer';
 import { useCueMeters } from '~/composables/useLiveMeters';
+import { useStandaloneCard } from '~/composables/useStandaloneCard';
 
 const { activeCues, panicStop, nextItemOverrideUuid, effectiveNextUuid, setNextItemPending, setNextItem, playNext } = useAudioEngine();
 const {
@@ -570,6 +571,7 @@ const effectiveNextContext = computed(() => {
     ? findItemByIndex(item.index.slice(0, -1)) : null;
   const details = item.type === 'group'
     ? [t('controls.nextGroup'), t(item.startBehavior?.action === 'play-all' ? 'startBehavior.playAll' : 'startBehavior.playFirst')]
+    : item.type === 'card' ? ['Card', 'Independent']
     : [t(item.hasVideo ? 'controls.nextVideo' : 'controls.nextAudio'),
        item.endBehavior?.action === 'loop' ? t('endBehavior.loop') : ''];
   return [...details, parent?.displayName].filter(Boolean).join(' · ');
@@ -599,6 +601,17 @@ const handlePanic = () => {
 
 const handlePlayNext = async () => {
   if (!effectiveNextUuid.value) return false;
+  const item = effectiveNextItem.value;
+  if (item?.type === 'card') {
+    try {
+      const shown = await useStandaloneCard().showCard(item);
+      if (shown) await setNextItem('');
+      return shown;
+    } catch (cause) {
+      useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
+      return false;
+    }
+  }
   return playNext();
 };
 </script>

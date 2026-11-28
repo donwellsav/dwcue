@@ -22,6 +22,7 @@ import type {
   Project,
   AudioItem,
   GroupItem,
+  PlaylistItem,
   BaseItem,
   Theme,
   QuickPlaySlot
@@ -210,7 +211,7 @@ export const useProject = () => {
   // openItemProperties() (the gear button).
   const propertiesPanelOpen = useState<boolean>('propertiesPanelOpen', () => false);
   const showProjectSettings = useState('showProjectSettings', () => false);
-  const workspaceImportPanel = useState<'import-choice' | 'media' | 'youtube' | 'spotify' | 'archive-import' | 'archive-export' | 'quickplay' | 'delete-selection' | 'repair' | 'show-check' | 'video-capture' | 'media-cleanup' | null>(
+  const workspaceImportPanel = useState<'import-choice' | 'add-card' | 'media' | 'youtube' | 'spotify' | 'archive-import' | 'archive-export' | 'quickplay' | 'delete-selection' | 'repair' | 'show-check' | 'video-capture' | 'media-cleanup' | null>(
     'workspaceImportPanel', () => null,
   );
   const quickPlayEditor = useState<{ uuid: string; remove: boolean } | null>('quickPlayEditor', () => null);
@@ -473,7 +474,7 @@ export const useProject = () => {
   };
 
   // Get all items as a flat array (for shift-select)
-  const getAllItemsFlat = (items?: (AudioItem | GroupItem)[]): BaseItem[] => {
+  const getAllItemsFlat = (items?: PlaylistItem[]): BaseItem[] => {
     const src = items ?? currentProject.value?.items ?? [];
     const result: BaseItem[] = [];
     for (const item of src) {
@@ -514,8 +515,8 @@ export const useProject = () => {
   // contains the given uuid, plus its position within that array.
   const findContainer = (
     uuid: string,
-    arr?: (AudioItem | GroupItem)[],
-  ): { arr: (AudioItem | GroupItem)[]; i: number } | null => {
+    arr?: PlaylistItem[],
+  ): { arr: PlaylistItem[]; i: number } | null => {
     const list = arr ?? currentProject.value?.items ?? [];
     const i = list.findIndex(x => x.uuid === uuid);
     if (i !== -1) return { arr: list, i };
@@ -1248,7 +1249,7 @@ export const useProject = () => {
   };
 
   // Update item indices recursively
-  const updateIndices = (items: (AudioItem | GroupItem)[], parentIndex: number[] = []): void => {
+  const updateIndices = (items: PlaylistItem[], parentIndex: number[] = []): void => {
     items.forEach((item, i) => {
       item.index = [...parentIndex, i];
       if (item.type === 'group') {
@@ -1258,7 +1259,7 @@ export const useProject = () => {
   };
 
   // Add an item to the project (local mutation; sync watcher will push).
-  const addItem = (item: AudioItem | GroupItem, parentIndex?: number[]) => {
+  const addItem = (item: PlaylistItem, parentIndex?: number[]) => {
     if (!currentProject.value) return;
 
     if (parentIndex && parentIndex.length > 0) {
@@ -1277,7 +1278,7 @@ export const useProject = () => {
   const removeItem = (uuid: string) => {
     if (!currentProject.value) return;
 
-    const removeFromArray = (items: (AudioItem | GroupItem)[]): boolean => {
+    const removeFromArray = (items: PlaylistItem[]): boolean => {
       const index = items.findIndex(item => item.uuid === uuid);
       if (index !== -1) {
         items.splice(index, 1);
@@ -1365,10 +1366,10 @@ export const useProject = () => {
   };
 
   // Find item by UUID
-  const findItemByUuid = (uuid: string): AudioItem | GroupItem | null => {
+  const findItemByUuid = (uuid: string): PlaylistItem | null => {
     if (!currentProject.value) return null;
 
-    const search = (items: (AudioItem | GroupItem)[]): AudioItem | GroupItem | null => {
+    const search = (items: PlaylistItem[]): PlaylistItem | null => {
       for (const item of items) {
         if (item.uuid === uuid) return item;
         if (item.type === 'group') {
@@ -1387,11 +1388,11 @@ export const useProject = () => {
   };
 
   // Find item by index
-  const findItemByIndex = (index: number[]): AudioItem | GroupItem | null => {
+  const findItemByIndex = (index: number[]): PlaylistItem | null => {
     if (!currentProject.value) return null;
 
-    let items: (AudioItem | GroupItem)[] = currentProject.value.items;
-    let currentItem: AudioItem | GroupItem | null = null;
+    let items: PlaylistItem[] = currentProject.value.items;
+    let currentItem: PlaylistItem | null = null;
 
     for (const idx of index) {
       // QuickPlay-only cues carry sentinel indices ([-1, 0]) — they are not in
@@ -2292,15 +2293,17 @@ export const useProject = () => {
       const item = () => {
         if (context.destination === 'playlist') return null;
         const group = context.destination.startsWith('group:');
-        if (!group && !context.destination.startsWith('cue:')) throw new Error('Unknown card destination.');
+        const standalone = context.destination.startsWith('card-item:');
+        if (!group && !standalone && !context.destination.startsWith('cue:')) throw new Error('Unknown card destination.');
         const uuid = context.destination.slice(context.destination.indexOf(':') + 1);
         const target = findItemByUuid(uuid);
-        if (!target || target.type !== (group ? 'group' : 'audio')) throw new Error('This card destination is no longer in the show.');
-        return target as AudioItem | GroupItem;
+        const expectedType = group ? 'group' : standalone ? 'card' : 'audio';
+        if (!target || target.type !== expectedType) throw new Error('This card destination is no longer in the show.');
+        return target as AudioItem | GroupItem | import('~/types/project').CardItem;
       };
       const picture = () => {
         const target = item();
-        return target ? { card: target.card ?? null, image: target.imagePath || '' }
+        return target ? { card: target.card ?? null, image: 'imagePath' in target ? target.imagePath || '' : '' }
           : { card: project!.settings.videoStandbyCard ?? null, image: project!.settings.videoStandbyImage || '' };
       };
       if (!current()) throw new Error('The show connection changed. Reopen this destination.');
@@ -2311,8 +2314,15 @@ export const useProject = () => {
       const next = { card, image: replacingImage ? '' : before.image };
       const expected = cardPictureKey(next);
       const target = item();
-      const patch = target ? { card, ...(replacingImage ? { imagePath: '' } : {}) }
+      const patch = target ? { card, ...(replacingImage && target.type !== 'card' ? { imagePath: '' } : {}) }
         : { videoStandbyCard: card, ...(replacingImage ? { videoStandbyImage: null } : {}) };
+      if (target?.type === 'card') {
+        if (!card) throw new Error('Delete the playlist card item instead of clearing its card.');
+        target.card = JSON.parse(JSON.stringify(card));
+        target.displayName = card.name;
+        if (cardPictureKey(picture()) !== expected) throw new Error('The playlist card could not be updated. Reopen it and try again.');
+        return;
+      }
       const mutationId = picturePatchIdentity.next();
       picturePatchGuards.set(mutationId, () => {
         try { return current() && cardPictureKey(picture()) === context.baseline; }

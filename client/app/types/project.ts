@@ -7,7 +7,7 @@ export interface BaseItem {
   // not the cue's name and is never sent to the transport or video output.
   note?: string;
   color: string;
-  type: 'audio' | 'group' | 'action'; // Extensible for future item types
+  type: 'audio' | 'group' | 'card' | 'action'; // Extensible for future item types
 }
 
 // Audio-specific properties
@@ -85,13 +85,21 @@ export interface WaveformData {
   true_peak_dbtp?: number | null;
 }
 
+export interface CardItem extends BaseItem {
+  type: 'card';
+  card: import('./card').CardDocument;
+  quickPlay?: QuickPlaySettings;
+}
+
+export type PlaylistItem = AudioItem | GroupItem | CardItem;
+
 // Group item properties
 export interface GroupItem extends BaseItem {
   type: 'group';
   // Standby picture for this group while its next cue is waiting.
   imagePath?: string;
   card?: import('./card').CardDocument | null;
-  children: (AudioItem | GroupItem)[];
+  children: PlaylistItem[];
   startBehavior: GroupStartBehavior;
   endBehavior: EndBehavior;
   keepMusicGoing?: boolean;
@@ -273,7 +281,7 @@ export interface Project {
   name: string;
   version: string;
   folderPath: string;
-  items: (AudioItem | GroupItem)[];
+  items: PlaylistItem[];
   quickPlaySlots: QuickPlaySlot[];
   quickPlaySlotKeys?: Record<number, QuickPlaySlotKeyBinding>;
   playbackKeys?: Record<string, QuickPlaySlotKeyBinding | null>;

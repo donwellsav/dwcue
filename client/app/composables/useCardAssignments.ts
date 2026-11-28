@@ -6,7 +6,7 @@ import { prepareCardFonts } from '~/utils/cardFonts';
 import { prepareCardImages } from '~/utils/cardImages';
 import { cardPictureKey } from '~/utils/cardPicture';
 
-export type CardDestination = 'playlist' | 'playlist-all' | `group:${string}` | `cue:${string}`;
+export type CardDestination = 'playlist' | 'playlist-all' | `group:${string}` | `cue:${string}` | `card-item:${string}`;
 export interface CardAssignmentContext {
   destination: CardDestination;
   epoch: number;
@@ -31,16 +31,17 @@ export function useCardAssignments() {
     if (destination === 'playlist' || destination === 'playlist-all') return null;
     const separator = destination.indexOf(':');
     const kind = destination.slice(0, separator);
-    if (separator < 1 || (kind !== 'group' && kind !== 'cue')) throw new Error('Unknown card destination.');
+    if (separator < 1 || (kind !== 'group' && kind !== 'cue' && kind !== 'card-item')) throw new Error('Unknown card destination.');
     const item = findItemByUuid(destination.slice(separator + 1));
-    if (!item || (item.type !== 'audio' && item.type !== 'group') || item.type !== (kind === 'group' ? 'group' : 'audio')) throw new Error('This card destination is no longer in the show.');
+    const expectedType = kind === 'group' ? 'group' : kind === 'cue' ? 'audio' : 'card';
+    if (!item || item.type !== expectedType) throw new Error('This card destination is no longer in the show.');
     return item;
   }
   function picture(destination: CardDestination) {
     if (!currentProject.value) throw new Error('Open a show before assigning a card.');
     if (destination === 'playlist-all') return { card: null, image: '' };
     const item = target(destination);
-    return item ? { card: item.card ?? null, image: item.imagePath || '' }
+    return item ? { card: item.card ?? null, image: 'imagePath' in item ? item.imagePath || '' : '' }
       : { card: currentProject.value.settings.videoStandbyCard ?? null, image: currentProject.value.settings.videoStandbyImage || '' };
   }
   function capture(destination: CardDestination): CardAssignmentContext {

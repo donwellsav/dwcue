@@ -43,8 +43,15 @@
         @dragleave="handleDragLeave($event, index)"
         @drop="handleDrop($event, index)"
       >
+        <QuickPlayCardTile
+          v-if="item && item.type === 'card'"
+          :item="item"
+          :position="index"
+          :hotkey="keyMappings[index]"
+          @remove="removeQuickPlay(item, index)"
+        />
         <QuickPlayTile
-          v-if="item"
+          v-else-if="item && item.type === 'audio'"
           :item="item"
           :position="index"
           :hotkey="keyMappings[index]"
@@ -114,12 +121,12 @@
 <script setup lang="ts">
 import { useDetachedQuickPlayMutation } from '~/composables/useDetachedQuickPlayMutation';
 import type { QuickPlayGridProfile } from '~/composables/useUiMode';
-import type { AudioItem } from '~/types/project';
+import type { AudioItem, CardItem } from '~/types/project';
 import { sameQuickPlayMutationIdentity } from '~/types/quickPlayMutation';
 import { DEFAULT_QUICK_PLAY_AUDIO_ITEM, colorForNewAudioItem } from '~/types/project';
 import { buildWaveformFromChannels } from '~/utils/audio';
 import {
-  buildQuickPlayCells,
+  buildMediaQuickPlayCells,
   cloneAsIndependentQuickPlay,
   MAX_QUICK_PLAY_SLOTS,
   markAsQuickPlay,
@@ -127,6 +134,7 @@ import {
 } from '~/utils/quickPlays';
 import { QUICK_PLAY_DEFAULT_SLOTS } from '~/composables/useQuickPlayHotkeys';
 import AudioImportModal from './AudioImportModal.vue';
+import QuickPlayCardTile from './QuickPlayCardTile.vue';
 import Btn from './Btn.vue';
 
 const props = defineProps<{ isDetachedWindow?: boolean }>();
@@ -161,7 +169,7 @@ const gridLayout = computed(() => quickPlayGridLayouts.value[gridProfile.value])
 const standaloneItems = computed(() => Array.from(quickPlayItems.value.values()));
 const quickPlayCells = computed(() => {
   const layout = gridLayout.value;
-  const slots = buildQuickPlayCells(
+  const slots = buildMediaQuickPlayCells(
     currentProject.value?.items ?? [],
     standaloneItems.value,
     Math.max(QUICK_PLAY_DEFAULT_SLOTS, layout.rows * layout.columns),
@@ -283,7 +291,7 @@ const replaceSlotItem = async (
   const { project, ownsProject } = captureProjectMutation();
   if (!project || !isCurrent()) return false;
   const previous = quickPlayCells.value[slot];
-  const previousWasStandalone = !!previous && quickPlayItems.value.has(previous.uuid);
+  const previousWasStandalone = !!previous && previous.type === 'audio' && quickPlayItems.value.has(previous.uuid);
   const previousQuickPlay = previous?.quickPlay;
 
   if (isDetached) {
@@ -308,7 +316,7 @@ const replaceSlotItem = async (
   }
 
   removeQuickPlayItem(replacement.uuid);
-  if (previousWasStandalone && previous) addQuickPlayItem(previous);
+  if (previousWasStandalone && previous?.type === 'audio') addQuickPlayItem(previous);
   else if (previous && previousQuickPlay) previous.quickPlay = previousQuickPlay;
   project.quickPlayItems = Array.from(quickPlayItems.value.values());
   throw new Error(t('quickPlays.saveFailed'));
@@ -394,7 +402,25 @@ const copyPlaylistItemIntoSlot = async (uuid: string, slot: number) => {
   const { isCurrent, ownsProject } = captureProjectMutation();
   if (!isCurrent()) return;
   const source = findItemByUuid(uuid);
-  if (!source || source.type !== 'audio' || !currentProject.value) return;
+  if (!source || !currentProject.value) return;
+  if (source.type === 'card') {
+    const target = quickPlayCells.value[slot];
+    if (target?.uuid === source.uuid) return;
+    const sourceQuickPlay = source.quickPlay ? { ...source.quickPlay } : undefined;
+    const targetQuickPlay = target?.quickPlay ? { ...target.quickPlay } : undefined;
+    const targetStandalone = target?.type === 'audio' && quickPlayItems.value.has(target.uuid);
+    if (targetStandalone) removeQuickPlayItem(target.uuid);
+    else if (target) removeQuickPlayDesignation(target);
+    source.quickPlay = { order: slot, retrigger: 'restart' };
+    clearSlotError(slot);
+    if (await saveProject() && ownsProject()) return;
+    if (sourceQuickPlay) source.quickPlay = sourceQuickPlay; else delete source.quickPlay;
+    if (targetStandalone && target?.type === 'audio') addQuickPlayItem(target);
+    else if (target && targetQuickPlay) target.quickPlay = targetQuickPlay;
+    if (ownsProject()) slotErrors[slot] = t('quickPlays.saveFailed');
+    return;
+  }
+  if (source.type !== 'audio') return;
   const clone = cloneAsIndependentQuickPlay(source, crypto.randomUUID(), slot);
   clearSlotError(slot);
   try {
@@ -407,9 +433,9 @@ const copyPlaylistItemIntoSlot = async (uuid: string, slot: number) => {
 const moveQuickPlayToSlot = async (uuid: string, sourceSlot: number, targetSlot: number) => {
   if (sourceSlot === targetSlot) return;
   const source = findItemByUuid(uuid);
-  if (!source || source.type !== 'audio' || !source.quickPlay) return;
+  if (!source || (source.type !== 'audio' && source.type !== 'card') || !source.quickPlay) return;
   const target = quickPlayCells.value[targetSlot];
-  if (isDetached) {
+  if (isDetached && source.type === 'audio') {
     const result = await mutate({ kind: 'move-slot', itemUuid: uuid, payload: { sourceSlot, targetSlot } });
     if (!result?.accepted) {
       slotErrors[targetSlot] = result?.error ?? t('quickPlays.moveFailed');
@@ -481,10 +507,10 @@ const handleDrop = async (event: DragEvent, slot: number) => {
   if (playlistUuid) await copyPlaylistItemIntoSlot(playlistUuid, slot);
 };
 
-const removeQuickPlay = async (item: AudioItem, slot: number) => {
-  const standalone = quickPlayItems.value.has(item.uuid);
-  const previousQuickPlay = item.quickPlay ? structuredClone(item.quickPlay) : undefined;
-  if (isDetached) {
+const removeQuickPlay = async (item: AudioItem | CardItem, slot: number) => {
+  const standalone = item.type === 'audio' && quickPlayItems.value.has(item.uuid);
+  const previousQuickPlay = item.quickPlay ? JSON.parse(JSON.stringify(item.quickPlay)) : undefined;
+  if (isDetached && item.type === 'audio') {
     const result = await mutate({ kind: 'remove-slot', itemUuid: item.uuid, payload: {} });
     if (!result?.accepted) {
       slotErrors[slot] = result?.error ?? t('quickPlays.removeFailed');
@@ -502,7 +528,7 @@ const removeQuickPlay = async (item: AudioItem, slot: number) => {
     if (standalone) rollbackSelectionForRemovedItem(item.uuid);
     return;
   }
-  if (standalone) addQuickPlayItem(item);
+  if (standalone && item.type === 'audio') addQuickPlayItem(item);
   else if (previousQuickPlay) item.quickPlay = previousQuickPlay;
   slotErrors[slot] = t('quickPlays.removeFailed');
 };

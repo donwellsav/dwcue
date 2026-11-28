@@ -1,10 +1,11 @@
 import { createCardDocument, createCardModule, validateCardDocument } from '../../electron/card-document.mjs';
 import type { CardDocument, CardModule, CardModuleKind, CardTypography } from '~/types/card';
+import { cloneCardData } from './cardClone';
 
 // Media strings are immutable and shared between history entries. Dragging a
 // title must not clone a 50 MB background into every Undo step.
 function copyDesign(card: CardDocument): CardDocument {
-  return { ...card, modules: structuredClone(card.modules), timers: structuredClone(card.timers), assets: card.assets.map(asset => ({ ...asset })) };
+  return { ...card, modules: cloneCardData(card.modules), timers: cloneCardData(card.timers), assets: card.assets.map(asset => ({ ...asset })) };
 }
 function signature(card: CardDocument) {
   return JSON.stringify({ ...card, assets: card.assets.map(({ id, name, mime }) => ({ id, name, mime })) });
@@ -38,7 +39,7 @@ function assertEditable(modules: CardModule[], id: string, ignoreSelf = false) {
   if (locked) throw new Error(`Unlock ${locked.name} before editing its contents`);
 }
 function newIds(module: CardModule): CardModule {
-  return { ...structuredClone(module), id: crypto.randomUUID(), children: module.children.map(newIds) };
+  return { ...cloneCardData(module), id: crypto.randomUUID(), children: module.children.map(newIds) };
 }
 
 function availableTimerName(base: string, card: CardDocument) {
@@ -231,7 +232,7 @@ export class CardDraft {
         const module = findCardModule(card.modules, id);
         if (!module) throw new Error('Module no longer exists');
         assertEditable(card.modules, id);
-        module.typography = structuredClone(typography);
+        module.typography = cloneCardData(typography);
       }
     });
   }

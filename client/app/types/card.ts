@@ -47,7 +47,7 @@ export interface CardStudioBridge {
   selectOutput(selected: boolean): Promise<CardStatus>;
   apply(document: CardDocument): Promise<CardStatus>;
   timer(id: string, action: 'start' | 'pause' | 'reset' | 'adjust' | 'set', seconds: number | undefined, expectedCardId: string, expectedTimerRunId: string): Promise<CardSnapshot>;
-  importCard(): Promise<CardDocument | null>;
+  importCard(purpose?: 'draft' | 'playlist'): Promise<CardDocument | null>;
   exportCard(document: CardDocument): Promise<boolean>;
   savePreset(document: CardDocument, existingKey?: string): Promise<string>;
   listPresets(): Promise<CardPresetEntry[]>;

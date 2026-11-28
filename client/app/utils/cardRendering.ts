@@ -1,11 +1,12 @@
 import type { CardDocument, CardModule } from '~/types/card';
 import { cardPerspectiveMatrix } from './cardGeometry';
 import { normalizeCountdownColorBands } from '../types/project';
+import { cloneCardData } from './cardClone';
 
 /** Audience windows have no editor project state. Capture colors on explicit
  * Apply, without mutating the draft or changing live output as settings change. */
 export function resolveCardProjectColors(document: CardDocument, bands?: { startSeconds: number; color: string }[]): CardDocument {
-  const result = structuredClone(document);
+  const result = cloneCardData(document);
   function visit(modules: CardModule[]) {
     for (const module of modules) {
       if (module.kind === 'timer' && module.colorMode === 'project') {

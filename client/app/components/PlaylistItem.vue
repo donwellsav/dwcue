@@ -1,5 +1,7 @@
 <template>
+  <PlaylistCardItem v-if="item.type === 'card'" :item="item" :depth="depth" />
   <div
+    v-else
     class="playlist-item"
     :data-item-uuid="item.uuid"
     :inert="!projectControlsReady"
@@ -320,14 +322,15 @@
 
 <script setup lang="ts">
 import { secondsLeft } from '~/utils/countdown';
-import { countdownColorForSeconds, countdownInk, type AudioItem, type GroupItem, type BaseItem } from '~/types/project';
+import { countdownColorForSeconds, countdownInk, type AudioItem, type GroupItem, type CardItem, type BaseItem, type PlaylistItem } from '~/types/project';
+import PlaylistCardItem from './PlaylistCardItem.vue';
 import ActionButton from './ActionButton.vue';
 import ItemLevel from './ItemLevel.vue';
 import { METER_COLORS } from '~/composables/useOutputTarget';
 import { cloneAsPlaylistItem } from '~/utils/quickPlays';
 
 const props = defineProps<{
-  item: AudioItem | GroupItem;
+  item: AudioItem | GroupItem | CardItem;
   depth: number;
 }>();
 
@@ -992,8 +995,8 @@ const insertPlaylistCloneAtTarget = (clone: AudioItem, e: DragEvent) => {
 };
 
 // Helper to get all items flattened
-const getAllItemsFlattened = (items: (AudioItem | GroupItem)[]): (AudioItem | GroupItem)[] => {
-  const result: (AudioItem | GroupItem)[] = [];
+const getAllItemsFlattened = (items: PlaylistItem[]): PlaylistItem[] => {
+  const result: PlaylistItem[] = [];
   for (const item of items) {
     result.push(item);
     if (item.type === 'group') {

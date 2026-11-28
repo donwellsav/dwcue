@@ -23,7 +23,7 @@
 // on the group is normally expanded and stays open until they collapse it by
 // hand.
 // =====================================================================
-import type { AudioItem, GroupItem } from '~/types/project';
+import type { AudioItem, GroupItem, PlaylistItem } from '~/types/project';
 
 export const usePlaylistReveal = () => {
   const { currentProject } = useProject();
@@ -39,7 +39,7 @@ export const usePlaylistReveal = () => {
     if (!items || !itemUuid) return [];
 
     const trail: GroupItem[] = [];
-    const walk = (level: (AudioItem | GroupItem)[], chain: GroupItem[]): boolean => {
+    const walk = (level: PlaylistItem[], chain: GroupItem[]): boolean => {
       for (const item of level) {
         if (item.uuid === itemUuid) {
           trail.push(...chain);

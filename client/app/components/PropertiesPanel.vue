@@ -133,8 +133,8 @@
             :cue="audioItem" :disabled="_server.cueStartsBlocked || isReplacingMedia"
             @apply="saveVideoThumbnailTime" />
           <div class="property-field">
-            <span class="property-label">Cue picture</span>
-            <PictureChoice :key="`${projectEpoch}:${selectedItem.uuid}`" label="Cue picture" :destination="`cue:${selectedItem.uuid}`"
+            <span class="property-label">Cards</span>
+            <PictureChoice :key="`${projectEpoch}:${selectedItem.uuid}`" label="Cards" :destination="`cue:${selectedItem.uuid}`"
               :image="audioItem.imagePath" :card="audioItem.card" :disabled="_server.cueStartsBlocked || selectedItems.size !== 1"
               @image="filePicker = 'cue'" @assigned="originalSnapshot = JSON.parse(JSON.stringify(selectedItem))" />
           </div>

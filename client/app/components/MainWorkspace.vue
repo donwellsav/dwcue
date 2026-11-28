@@ -5,14 +5,7 @@
          components read useUiMode() and hide their edit affordances, and
          nothing else: every size, waveform, colour, duration, behaviour flag
          and warning renders exactly as in Edit Mode. -->
-    <ProjectHeader :inert="recoveryOpen">
-      <template #workspace-navigation>
-        <TabsList class="workspace-tabs" aria-label="Main workspace" :inert="recoveryOpen || decisionOpen">
-          <TabsTrigger value="cues" class="workspace-tab">Cues</TabsTrigger>
-          <TabsTrigger value="cards" class="workspace-tab" @click="showProjectSettings = false">Cards</TabsTrigger>
-        </TabsList>
-      </template>
-    </ProjectHeader>
+    <ProjectHeader :inert="recoveryOpen" />
     <PlaybackControls />
     <LevelCheckBar :inert="recoveryOpen" />
 
@@ -279,7 +272,7 @@
 </template>
 
 <script setup lang="ts">
-import { TabsRoot, TabsList, TabsTrigger, TabsContent } from 'reka-ui';
+import { TabsRoot, TabsContent } from 'reka-ui';
 import CardsWorkspace from './cards/CardsWorkspace.vue';
 import { useWorkspaceTab } from '~/composables/useWorkspaceTab';
 import { isTextEntry } from '~/utils/textEntry';
@@ -345,6 +338,7 @@ const visibleImportPanel = computed(() => {
 });
 const importPanelTitle = computed(() => {
   if (visibleImportPanel.value === 'import-choice') return t('playlist.importMenu');
+  if (visibleImportPanel.value === 'add-card') return 'Add Card';
   if (visibleImportPanel.value === 'media') return t('importAudio.title');
   if (visibleImportPanel.value === 'youtube') return t('youtube.importFromYouTube');
   if (visibleImportPanel.value === 'spotify') return t('spotifyImport.title');

@@ -37,6 +37,8 @@
           @click="handleImportButton" />
         <Btn v-if="importReviewAvailable" icon="list_alt" :text="t('importAudio.resultsTitle')"
           :title="t('importAudio.resultsTitle')" :aria-label="t('importAudio.resultsTitle')" @click="handleImport" />
+        <Btn icon="add" text="Add Card" title="Choose a premade or saved card" aria-label="Add Card"
+          :disabled="!currentProject" :aria-expanded="workspaceImportPanel === 'add-card'" aria-controls="workspace-import-host" @click="openCardGallery" />
         <Btn icon="folder" :text="t('playlist.addGroup')" :title="t('playlist.addGroup')"
           :aria-label="t('playlist.addGroup')" :disabled="!currentProject" @click="handleAddGroup" />
         <Btn icon="shuffle" :text="t('shuffle.label')" :title="t('shuffle.playlist')"
@@ -77,10 +79,10 @@
     </div>
 
     <Teleport defer to="#workspace-import-host">
+      <CardGallery v-if="workspaceImportPanel === 'add-card'" @select="addStandaloneCard" @import="importIndependentCard" @close="workspaceImportPanel = null" />
       <section v-if="workspaceImportPanel === 'import-choice'" class="import-choice"
         :aria-label="t('playlist.importMenu')">
         <Btn type="button" icon="audio_file" :text="t('playlist.importFiles')" @click="openImport('media')" />
-        <Btn type="button" icon="add" text="Add Card" title="Import an independent card without attaching it to audio" @click="importIndependentCard" />
         <Btn v-if="canOnlineImport" type="button" icon="youtube_activity" :text="t('playlist.importYouTube')" @click="openImport('youtube')" />
         <Btn v-if="canOnlineImport" type="button" icon="library_music" :text="t('spotifyImport.button')" @click="openImport('spotify')" />
       </section>
@@ -118,8 +120,10 @@ import YouTubeImportModal from './YouTubeImportModal.vue';
 import AudioImportModal from './AudioImportModal.vue';
 import SpotifyImportModal from './SpotifyImportModal.vue';
 import Btn from './Btn.vue';
+import CardGallery from './cards/CardGallery.vue';
 import PlaylistSearch from './PlaylistSearch.vue';
 import type { AudioItem, GroupItem, Project, ProjectSettings } from '~/types/project';
+import type { CardDocument } from '~/types/card';
 import {
   DEFAULT_AUDIO_ITEM,
   DEFAULT_QUICK_PLAY_SLOT_KEYS,
@@ -131,7 +135,6 @@ import {
   transitionDefaultsForImport,
 } from '~/types/project';
 import { useLiveplayServer } from '~/composables/useLiveplayServer';
-import { useCardImportRequest } from '~/composables/useCardImportRequest';
 import { buildWaveformFromChannels } from '~/utils/audio';
 import { canonicalSpotifyMediaReference } from '~/utils/spotifyImport';
 import { cloneAsPlaylistItem } from '~/utils/quickPlays';
@@ -224,7 +227,6 @@ const playlistRowStyle = computed(() => ({
 }));
 const scrollContainer = ref<HTMLElement | null>(null);
 const canOnlineImport = computed(() => !!currentProject.value && server.isLocalServer);
-const { open: openIndependentCard } = useCardImportRequest();
 // Online-only importers close when unavailable; audio/card choices remain.
 watch(canOnlineImport, (allowed) => {
   if (!allowed && (workspaceImportPanel.value === 'youtube' || workspaceImportPanel.value === 'spotify')) workspaceImportPanel.value = null;
@@ -588,9 +590,46 @@ const handleImportButton = () => {
   showProjectSettings.value = false;
   workspaceImportPanel.value = workspaceImportPanel.value === 'import-choice' ? null : 'import-choice';
 };
-function importIndependentCard() {
+function openCardGallery() {
+  if (!currentProject.value) return;
+  showProjectSettings.value = false;
+  workspaceImportPanel.value = workspaceImportPanel.value === 'add-card' ? null : 'add-card';
+}
+async function addStandaloneCard(source: CardDocument) {
+  if (!currentProject.value) return;
+  const card = JSON.parse(JSON.stringify(source)) as CardDocument;
+  card.id = crypto.randomUUID();
+  const uuid = crypto.randomUUID();
+  addItem({
+    uuid,
+    index: [currentProject.value.items.length],
+    displayName: card.name,
+    color: '#687386',
+    type: 'card',
+    card,
+  });
   workspaceImportPanel.value = null;
-  openIndependentCard();
+  toggleItemSelection(uuid, false, false);
+  if (!await saveProject()) showHeaderWarning('Card added, but the show could not be saved. Save the show to keep it.');
+}
+async function importIndependentCard() {
+  const project = currentProject.value;
+  if (!project) return;
+  if (!window.cardStudio) {
+    showHeaderWarning('Card import requires the desktop app.');
+    return;
+  }
+  try {
+    const card = await window.cardStudio.importCard('playlist');
+    if (!card) return;
+    if (currentProject.value !== project) {
+      showHeaderWarning('The show changed while choosing a card. Open Add Card again in the current show.');
+      return;
+    }
+    await addStandaloneCard(card);
+  } catch (cause) {
+    showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
+  }
 }
 
 function openImport(panel: keyof typeof importOpen) {
