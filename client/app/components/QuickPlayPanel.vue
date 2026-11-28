@@ -432,6 +432,8 @@ const copyPlaylistItemIntoSlot = async (uuid: string, slot: number) => {
 
 const moveQuickPlayToSlot = async (uuid: string, sourceSlot: number, targetSlot: number) => {
   if (sourceSlot === targetSlot) return;
+  const { isCurrent, ownsProject } = captureProjectMutation();
+  if (!isCurrent()) return;
   const source = findItemByUuid(uuid);
   if (!source || (source.type !== 'audio' && source.type !== 'card') || !source.quickPlay) return;
   const target = quickPlayCells.value[targetSlot];
@@ -449,7 +451,8 @@ const moveQuickPlayToSlot = async (uuid: string, sourceSlot: number, targetSlot:
   const targetOrder = target?.quickPlay?.order;
   source.quickPlay.order = targetSlot;
   if (target?.quickPlay) target.quickPlay.order = sourceSlot;
-  if (await saveProject()) return;
+  if (await saveProject() && ownsProject()) return;
+  if (!ownsProject()) return;
   source.quickPlay.order = sourceOrder;
   if (target?.quickPlay && targetOrder !== undefined) target.quickPlay.order = targetOrder;
   slotErrors[targetSlot] = t('quickPlays.moveFailed');
@@ -508,6 +511,8 @@ const handleDrop = async (event: DragEvent, slot: number) => {
 };
 
 const removeQuickPlay = async (item: AudioItem | CardItem, slot: number) => {
+  const { isCurrent, ownsProject } = captureProjectMutation();
+  if (!isCurrent()) return;
   const standalone = item.type === 'audio' && quickPlayItems.value.has(item.uuid);
   const previousQuickPlay = item.quickPlay ? JSON.parse(JSON.stringify(item.quickPlay)) : undefined;
   if (isDetached && item.type === 'audio') {
@@ -524,10 +529,11 @@ const removeQuickPlay = async (item: AudioItem | CardItem, slot: number) => {
   }
   if (standalone) removeQuickPlayItem(item.uuid);
   else removeQuickPlayDesignation(item);
-  if (await saveProject()) {
+  if (await saveProject() && ownsProject()) {
     if (standalone) rollbackSelectionForRemovedItem(item.uuid);
     return;
   }
+  if (!ownsProject()) return;
   if (standalone && item.type === 'audio') addQuickPlayItem(item);
   else if (previousQuickPlay) item.quickPlay = previousQuickPlay;
   slotErrors[slot] = t('quickPlays.removeFailed');

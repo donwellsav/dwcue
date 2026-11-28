@@ -144,7 +144,9 @@ import { projectPathInFolder } from '~/utils/projectFileFormats';
 const { readOnly } = defineProps<{ readOnly: boolean }>();
 const {
   currentProject,
+  selectedItem,
   addItem,
+  moveItem,
   removeItem,
   saveProject,
   getAllItemsFlat,
@@ -599,6 +601,7 @@ async function addStandaloneCard(source: CardDocument) {
   if (!currentProject.value) return;
   const card = JSON.parse(JSON.stringify(source)) as CardDocument;
   card.id = crypto.randomUUID();
+  const insertBefore = selectedItem.value?.index ? [...selectedItem.value.index] : null;
   const uuid = crypto.randomUUID();
   addItem({
     uuid,
@@ -608,6 +611,7 @@ async function addStandaloneCard(source: CardDocument) {
     type: 'card',
     card,
   });
+  if (insertBefore) moveItem([currentProject.value.items.length - 1], insertBefore);
   workspaceImportPanel.value = null;
   toggleItemSelection(uuid, false, false);
   if (!await saveProject()) showHeaderWarning('Card added, but the show could not be saved. Save the show to keep it.');

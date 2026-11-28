@@ -9,7 +9,7 @@
       <button :disabled="busy || !connected" title="Export a portable card file" @click="exportCard">Export…</button>
       <label class="card-name"><span class="sr-only">Card name</span><input aria-label="Card name" :value="document.name" @change="edit(card => { card.name = value($event); })"></label>
       <span class="draft-state" :class="{ 'is-dirty': draftDirty }" role="status">{{ draftDirty ? 'Unsaved draft' : currentPresetKey ? 'My card saved' : editDestination ? `Editing ${editDestination.label}` : 'Draft only' }}</span>
-      <button :disabled="busy || !connected" :title="currentPresetKey ? 'Update this design in My cards' : 'Save this design in My cards on this computer'" @click="save(false)">{{ currentPresetKey ? 'Update My card' : 'Save to My cards' }}</button>
+      <button :disabled="busy || !connected" :title="currentPresetKey ? 'Update this design in My cards' : 'Save this design in My cards on this computer. Premade defaults are never overwritten.'" @click="save(false)">{{ currentPresetKey ? 'Update My card' : 'Save to My cards' }}</button>
       <button v-if="currentPresetKey" :disabled="busy || !connected" @click="save(true)" title="Keep the original preset and save this design separately">Save a copy</button>
       <div class="history-controls" role="group" aria-label="Design history">
       <button :disabled="!canUndo" @click="history('undo')" title="Undo design"><span class="material-symbols-rounded" aria-hidden="true">undo</span><span class="sr-only">Undo design</span></button>

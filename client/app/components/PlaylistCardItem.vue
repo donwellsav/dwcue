@@ -16,12 +16,14 @@
       <Btn v-if="!showMode" type="button" icon="settings" text="" title="Edit this playlist card" aria-label="Edit card" @click="editCard" />
       <Btn v-if="!showMode" type="button" icon="delete" text="" title="Delete this playlist card" aria-label="Delete card" @click="removeCard" />
     </span>
+    <CardQuickEdit v-if="selected && !showMode" :item="item" />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { CardItem } from '~/types/project';
+import type { CardItem, PlaylistItem } from '~/types/project';
 import CardThumbnail from './cards/CardThumbnail.vue';
+import CardQuickEdit from './CardQuickEdit.vue';
 import Btn from './Btn.vue';
 import { useStandaloneCard } from '~/composables/useStandaloneCard';
 
@@ -55,10 +57,21 @@ function drop(event: DragEvent) {
   if (showMode.value || !currentProject.value) return;
   event.preventDefault(); event.stopPropagation(); dragPosition.value = null;
   const uuid = event.dataTransfer?.getData('item-uuid');
-  if (!uuid || uuid === props.item.uuid) return;
-  const moving = findItemByUuid(uuid);
-  if (!moving) return;
-  removeItem(uuid);
+  if (!uuid) return;
+  let ids = [uuid];
+  const selectedData = event.dataTransfer?.getData('selected-items');
+  if (selectedData) {
+    try {
+      const parsed = JSON.parse(selectedData);
+      if (Array.isArray(parsed) && parsed.length) ids = [...new Set(parsed.filter((item): item is string => typeof item === 'string'))];
+    } catch {}
+  }
+  if (ids.includes(props.item.uuid)) return;
+  const moving = ids.flatMap(id => { const item = findItemByUuid(id); return item ? [item] : []; });
+  if (!moving.length) return;
+  const containsTarget = (item: PlaylistItem): boolean => item.uuid === props.item.uuid || (item.type === 'group' && item.children.some(containsTarget));
+  if (moving.some(containsTarget)) return;
+  for (const item of moving) removeItem(item.uuid);
   const target = findItemByUuid(props.item.uuid);
   if (!target) return;
   let parentArray = currentProject.value.items;
@@ -70,7 +83,7 @@ function drop(event: DragEvent) {
   if (targetPosition < 0) return;
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
   const after = event.clientY - rect.top >= rect.height / 2;
-  parentArray.splice(targetPosition + (after ? 1 : 0), 0, moving);
+  parentArray.splice(targetPosition + (after ? 1 : 0), 0, ...moving);
   updateIndices(currentProject.value.items);
   void saveProject();
 }

@@ -6,10 +6,14 @@
         <option v-if="editing?.destination.startsWith('card-item:')" :value="editing.destination">This playlist card</option>
         <option value="playlist">Playlist standby</option>
         <option value="playlist-all">All audio in playlist</option>
+        <option v-if="selectedAudio" :value="`cue:${selectedAudio.uuid}`">Selected audio · {{ formatItemIndex(selectedAudio.index) }} {{ selectedAudio.displayName }}</option>
         <optgroup v-if="groups.length" label="Groups"><option v-for="group in groups" :key="group.uuid" :value="`group:${group.uuid}`">{{ formatItemIndex(group.index) }} {{ group.displayName }}</option></optgroup>
-        <optgroup v-if="cues.length" label="Audio files"><option v-for="cue in cues" :key="cue.uuid" :value="`cue:${cue.uuid}`">{{ formatItemIndex(cue.index) }} {{ cue.displayName }}</option></optgroup>
+        <optgroup v-if="visibleCues.length" label="Audio files"><option v-for="cue in visibleCues" :key="cue.uuid" :value="`cue:${cue.uuid}`">{{ formatItemIndex(cue.index) }} {{ cue.displayName }}</option></optgroup>
+        <option v-else-if="audioSearch" disabled>No matching audio files</option>
       </select>
     </label>
+    <input v-if="cues.length > 8" v-model="audioSearch" class="card-assignment__find" type="search" placeholder="Find audio…" aria-label="Find audio file"
+      :disabled="disabled" @keydown.enter.prevent="chooseFirstAudio">
     <Btn type="button" :text="assigned ? 'Replace assigned card' : 'Use this card'" :disabled="disabled || unavailable" @click="assign(false)" />
     <span class="card-assignment__current" :title="assigned?.name">{{ assigned ? `Using: ${assigned.name}` : 'No card assigned' }}</span>
     <Btn v-if="assigned && target !== 'playlist-all'" type="button" text="Edit assigned" :disabled="disabled" @click="editAssigned" />
@@ -26,7 +30,7 @@ import Btn from '../Btn.vue';
 
 const { card, unavailable = false, fontDocument } = defineProps<{ card: CardDocument; unavailable?: boolean; fontDocument?: Document }>();
 const emit = defineEmits<{ destinationChange: [] }>();
-const { currentProject, projectEpoch, getAllItemsFlat, formatItemIndex, saveProject, autoSaveEnabled } = useProject();
+const { currentProject, projectEpoch, selectedItem, getAllItemsFlat, formatItemIndex, saveProject, autoSaveEnabled } = useProject();
 const server = useLiveplayServer();
 const assignments = useCardAssignments();
 const { editing, open } = useCardEditRequest();
@@ -38,6 +42,19 @@ const message = ref('');
 const items = computed(() => getAllItemsFlat());
 const groups = computed(() => items.value.filter((item): item is GroupItem => item.type === 'group'));
 const cues = computed(() => items.value.filter((item): item is AudioItem => item.type === 'audio'));
+const selectedAudio = computed(() => selectedItem.value?.type === 'audio' ? selectedItem.value as AudioItem : null);
+const audioSearch = ref('');
+const visibleCues = computed(() => {
+  const query = audioSearch.value.trim().toLocaleLowerCase();
+  return cues.value.filter(cue => cue.uuid !== selectedAudio.value?.uuid && (!query ||
+    `${formatItemIndex(cue.index)} ${cue.displayName} ${cue.mediaFileName}`.toLocaleLowerCase().includes(query)));
+});
+function chooseFirstAudio() {
+  const cue = visibleCues.value[0];
+  if (!cue) return;
+  target.value = `cue:${cue.uuid}`;
+  audioSearch.value = '';
+}
 const automatic = computed(() => currentProject.value?.settings.videoCardWhenNoVideo !== false);
 const assigned = computed(() => {
   if (target.value === 'playlist-all') {
@@ -52,7 +69,7 @@ const assigned = computed(() => {
   try { return assignments.picture(target.value).card; } catch { return null; }
 });
 const disabled = computed(() => busy.value || assignments.unavailable.value);
-watch(projectEpoch, () => { target.value = 'playlist'; editing.value = null; error.value = ''; message.value = ''; emit('destinationChange'); }, { flush: 'sync' });
+watch(projectEpoch, () => { target.value = 'playlist'; editing.value = null; error.value = ''; message.value = ''; audioSearch.value = ''; emit('destinationChange'); }, { flush: 'sync' });
 watch(() => editing.value?.destination, destination => { if (destination) target.value = destination; }, { immediate: true });
 watch(target, destination => { if (editing.value?.destination !== destination) editing.value = null; error.value = ''; message.value = ''; emit('destinationChange'); }, { flush: 'sync' });
 function editAssigned() {
@@ -105,6 +122,7 @@ async function assign(clear: boolean) {
 .card-assignment label { display: flex; align-items: center; gap: 6px; color: var(--color-text-primary); font-size: 12px; }
 .card-assignment__toggle { white-space: nowrap; }
 .card-assignment__target select { min-width: 110px; max-width: 220px; height: var(--panel-control-height, 30px); color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: 4px; padding: 3px 6px; }
+.card-assignment__find { width: 130px; height: var(--panel-control-height, 30px); padding: 3px 7px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); }
 .card-assignment__current { min-width: 0; flex: 1 1 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .card-assignment :deep(.btn) { min-height: var(--panel-control-height, 30px); padding: 4px 8px; }
 .card-assignment p { flex-basis: 100%; margin: 0; font-size: 12px; }

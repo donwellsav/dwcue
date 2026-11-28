@@ -12,7 +12,13 @@ Double-click an unlocked part name in Parts, or focus its row and press **F2**, 
 
 The card strip labels **My cards** separately from **Preset cards**. Use **Save to My cards** for a new user preset, **Update My card** for the current one, **Save a copy** to keep the original, or **Export…** for a portable `.dwcard` file. Existing custom ordering is retained.
 
+The premade gallery retains the original five starters and adds Starting shortly, Coffee break, Lunch break, Q&A, Please take your seats, Session in progress, Announcement, Thank you/closing, Sponsor thanks and Speaker lower third. Every premade opens as ordinary editable parts. Saving an edited premade uses **Save to My cards** to create a separate user copy; the supplied default is never overwritten.
+
 The playlist **Add Card** button, beside **Add Group**, opens a searchable visual gallery of **Recent**, **My cards** and **Premade cards**. Choosing a thumbnail immediately inserts a standalone `card` playlist item with its own portable snapshot—no audio file, audio cue, file dialog or Cards-page navigation. **New blank card** and secondary **Import .dwcard…** cover custom/portable workflows. The same gallery appears in **Properties → Cards → Card**, replacing the old saved-card dropdown and giving standalone and attached cards one selection model. Its row has a passive preview, Up Next/GO, explicit Show, Edit and Delete. Cards drag/reorder with other playlist media and can be dropped into QuickPlay; the visual tile and its hotkey Show the card without audio, and removing the QuickPlay cell leaves the playlist card intact. Audio-file and group attachments continue to use the same gallery. Edit opens the Cards designer and **Replace assigned card** updates only that playlist item through the guarded draft/save path. Show/GO validates fonts/images before selecting output. The top Cues/Cards buttons are removed; open the designer from a playlist card's Edit action or Properties' Card controls. Open/Save/Export remain explicit actions on the Cards page, and opening Cards never opens a file dialog.
+
+Gallery choices insert before the selected playlist item (or append when nothing is selected). A selected standalone card exposes its name, common text parts, background and timer duration inline; changes save to the show without changing output until Show/GO. Multi-selection drops onto card rows retain order, and QuickPlay card move/remove operations keep project/session guards in attached and detached windows.
+
+For faster file targeting, **Use for** offers **Selected audio** for the current playlist selection and **Find audio…** searches cue numbers, titles and filenames in long shows.
 
 ## Current source follow-up — one visual catalog
 
