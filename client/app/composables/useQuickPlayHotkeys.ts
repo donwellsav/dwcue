@@ -3,6 +3,7 @@ import type { QuickPlaySlotKeyBinding, PlaybackKeyAction, AudioItem, CardItem, P
 import { DEFAULT_PLAYBACK_KEYS } from '../types/project';
 import { buildMediaQuickPlayCells } from '../utils/quickPlays';
 import { useStandaloneCard } from './useStandaloneCard';
+import { useManualPlaylistPlayback } from './useManualPlaylistPlayback';
 
 const RESERVED_COMBOS: QuickPlaySlotKeyBinding[] = [
   { key: 's', ctrlKey: true,  shiftKey: false, altKey: false },
@@ -322,15 +323,11 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
     }
 
     if (action === 'play-selected') {
-      const uuid = Array.from(selectedItems.value).pop();
-      if (!uuid) return;
-      const item = findItemByUuid(uuid);
-      if (!item || item.type !== 'audio') return;
-      return playCue(item as AudioItem);
+      return useManualPlaylistPlayback().playSelected();
     }
 
     if (action === 'play-next') {
-      return playNext();
+      return useManualPlaylistPlayback().playNext();
     }
   };
 
@@ -359,7 +356,9 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat && playbackAction !== 'select-up' && playbackAction !== 'select-down') return;
-      void dispatchPlaybackAction(playbackAction);
+      void dispatchPlaybackAction(playbackAction).catch(cause => {
+        useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
+      });
       return;
     }
 

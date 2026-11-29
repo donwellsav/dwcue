@@ -1,44 +1,97 @@
 <template>
-  <div class="playlist-card-item" :class="{ 'is-selected': selected, 'show-mode': showMode, 'is-dragging': dragging, 'drag-over-top': dragPosition === 'top', 'drag-over-bottom': dragPosition === 'bottom' }"
+  <div class="playlist-card-item" :class="{ 'is-selected': selected, 'is-expanded': expanded, 'show-mode': showMode, 'is-dragging': dragging, 'drag-over-top': dragPosition === 'top', 'drag-over-bottom': dragPosition === 'bottom' }"
     :data-item-uuid="item.uuid" :style="{ '--item-depth': depth }" :draggable="!showMode"
     @click="select" @dragstart="dragStart" @dragend="dragging = false" @dragover="dragOver" @dragleave="dragPosition = null" @drop="drop">
     <span class="playlist-card-item__rail" :style="{ backgroundColor: item.color }" aria-hidden="true"></span>
+    <button type="button" class="playlist-card-item__expand" :aria-expanded="expanded" :aria-controls="`card-details-${item.uuid}`"
+      :aria-label="expanded ? 'Collapse card' : 'Expand card'" :title="expanded ? 'Collapse card' : 'Expand card'" @click.stop="toggleExpanded">
+      <span class="material-symbols-rounded" aria-hidden="true">{{ expanded ? 'expand_more' : 'chevron_right' }}</span>
+    </button>
     <span class="playlist-card-item__index">{{ formatItemIndex(item.index) }}</span>
-    <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
     <span class="playlist-card-item__identity">
       <strong>{{ item.displayName }}</strong>
       <small>Card · independent</small>
     </span>
-    <span v-if="error" class="playlist-card-item__error" role="alert">{{ error }}</span>
+    <span class="playlist-card-item__timing" :class="{ 'is-on': isOn }">
+      <strong>{{ timingDisplay }}</strong><small>{{ timingLabel }}</small>
+    </span>
     <span class="playlist-card-item__actions" @click.stop>
       <Btn type="button" icon="fast_forward" text="" :class="{ 'is-queued': queued }" title="Set this card as Up Next" aria-label="Set card as Up Next" :disabled="setNextItemPending" @click="setNextItem(item.uuid)" />
-      <Btn type="button" icon="play_arrow" text="" title="Show this card on video output" aria-label="Show card" :disabled="busy" @click="showCard" />
+      <Btn type="button" text="ON" :class="{ 'is-on': isOn }" :title="timerDefinition ? 'Switch this card on and start its timer' : 'Switch this card on'" aria-label="Switch card on" :disabled="busy" @click="showCard" />
       <Btn v-if="!showMode" type="button" icon="settings" text="" title="Edit this playlist card" aria-label="Edit card" @click="editCard" />
       <Btn v-if="!showMode" type="button" icon="delete" text="" title="Delete this playlist card" aria-label="Delete card" @click="removeCard" />
     </span>
-    <CardQuickEdit v-if="selected && !showMode" :item="item" />
+    <span v-if="error" class="playlist-card-item__error" role="alert">{{ error }}</span>
+    <div v-if="expanded" :id="`card-details-${item.uuid}`" class="playlist-card-item__accordion" role="region" :aria-label="`${item.displayName} details`">
+      <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
+      <CardQuickEdit v-if="!showMode" :item="item" />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { CardItem, PlaylistItem } from '~/types/project';
+import type { CardModule } from '~/types/card';
 import CardThumbnail from './cards/CardThumbnail.vue';
 import CardQuickEdit from './CardQuickEdit.vue';
 import Btn from './Btn.vue';
-import { useStandaloneCard } from '~/composables/useStandaloneCard';
+import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 
 const props = defineProps<{ item: CardItem; depth: number }>();
 const { selectedItem, selectedItems, currentProject, findItemByUuid, findItemByIndex, removeItem, updateIndices, saveProject, toggleItemSelection, requestDeleteFromButton, formatItemIndex } = useProject();
 const { effectiveNextUuid, setNextItem, setNextItemPending } = useAudioEngine();
-const { showCard: showStandalone } = useStandaloneCard();
+const { showPlaylistCard, playNext: playNextPlaylistItem } = useManualPlaylistPlayback();
+const { active, snapshot, outputSelected } = useCardStudio();
 const { uiMode } = useUiMode();
 const showMode = computed(() => uiMode.value === 'playback');
 const selected = computed(() => selectedItem.value?.uuid === props.item.uuid);
+const expandedCardUuid = useState<string>('playlist-card-accordion', () => '');
+const expanded = computed(() => expandedCardUuid.value === props.item.uuid);
+function toggleExpanded() { expandedCardUuid.value = expanded.value ? '' : props.item.uuid; }
 const queued = computed(() => effectiveNextUuid.value === props.item.uuid);
 const busy = ref(false);
 const dragging = ref(false);
 const dragPosition = ref<'top' | 'bottom' | null>(null);
 const error = ref('');
+const now = ref(Date.now());
+const advancing = ref(false);
+const previousTimerValues = new Map<string, number>();
+const timerDefinition = computed(() => props.item.card.timers[0]);
+const timerState = computed(() => {
+  const definition = timerDefinition.value;
+  return definition && snapshot.value?.cardId === props.item.card.id
+    ? snapshot.value.timers.find(timer => timer.id === definition.id) : undefined;
+});
+const clockModule = computed(() => {
+  let found: CardModule | undefined;
+  const visit = (modules: CardModule[]) => { for (const module of modules) { if (!found && module.kind === 'clock') found = module; visit(module.children); } };
+  visit(props.item.card.modules); return found;
+});
+const isOn = computed(() => outputSelected.value && active.value?.id === props.item.card.id);
+function formatTimer(value: number) {
+  const seconds = Math.ceil(Math.abs(value) / 1000); const pad = (part: number) => String(part).padStart(2, '0');
+  return `${value < 0 ? '−' : ''}${seconds >= 3600 ? `${pad(Math.floor(seconds / 3600))}:` : ''}${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+}
+const timingDisplay = computed(() => {
+  const definition = timerDefinition.value;
+  if (definition) {
+    const value = timerState.value?.valueMs ?? (definition.mode === 'countup' ? 0 : definition.mode === 'target' ? definition.targetEpochMs - now.value : definition.durationSeconds * 1000);
+    return formatTimer(value);
+  }
+  const clock = clockModule.value;
+  if (clock?.clockFormat === 'analog') return 'Analog';
+  if (clock) {
+    try { return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: clock.clockFormat === '12h', ...(clock.timeZone ? { timeZone: clock.timeZone } : {}) }).format(now.value); }
+    catch { return 'Clock'; }
+  }
+  return 'Card';
+});
+const timingLabel = computed(() => timerDefinition.value
+  ? isOn.value ? timerState.value?.running ? 'ON · Running' : 'ON · Paused' : 'Timer'
+  : clockModule.value ? isOn.value ? 'ON · Clock' : 'Clock' : isOn.value ? 'ON' : 'Independent');
+let clockInterval: ReturnType<typeof setInterval> | undefined;
+onMounted(() => { if (clockModule.value) clockInterval = setInterval(() => { now.value = Date.now(); }, 1000); });
+onBeforeUnmount(() => clearInterval(clockInterval));
 function dragStart(event: DragEvent) {
   if (showMode.value || !event.dataTransfer) return;
   dragging.value = true;
@@ -101,15 +154,30 @@ async function showCard() {
   if (busy.value || !window.cardStudio) return;
   busy.value = true; error.value = '';
   try {
-    await showStandalone(props.item);
+    await showPlaylistCard(props.item);
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   } finally { busy.value = false; }
 }
+watch(snapshot, value => {
+  if (!value || value.cardId !== props.item.card.id) { previousTimerValues.clear(); return; }
+  for (const timer of value.timers) {
+    const key = `${timer.id}:${timer.runId}`;
+    const previous = previousTimerValues.get(key);
+    previousTimerValues.set(key, timer.valueMs);
+    if (!isOn.value || value.origin !== 'playlist' || !props.item.advanceOnTimerEnd || advancing.value || timer.mode === 'countup' || !timer.running) continue;
+    if (previous !== undefined && previous > 0 && timer.valueMs <= 0) {
+      advancing.value = true;
+      void playNextPlaylistItem().catch(cause => { error.value = cause instanceof Error ? cause.message : String(cause); advancing.value = false; });
+      break;
+    }
+  }
+});
+watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clear(); } });
 </script>
 
 <style scoped>
-.playlist-card-item { position: relative; display: grid; grid-template-columns: auto auto 96px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: var(--playlist-row-height, 64px); margin: 3px 0 3px calc(var(--item-depth) * 18px); padding: 5px 8px 5px 0; overflow: hidden; color: var(--color-text-primary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: default; }
+.playlist-card-item { position: relative; display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; margin: 3px 0 3px calc(var(--item-depth) * 18px); padding: 5px 8px 5px 0; overflow: hidden; color: var(--color-text-primary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: default; }
 .playlist-card-item.is-selected { border-color: var(--color-accent); background: var(--color-surface-selected); }
 .playlist-card-item[draggable="true"] { cursor: grab; }
 .playlist-card-item.is-dragging { opacity: .45; }
@@ -117,12 +185,21 @@ async function showCard() {
 .playlist-card-item.drag-over-bottom { box-shadow: inset 0 -3px 0 var(--color-accent); }
 .playlist-card-item__rail { align-self: stretch; width: 4px; }
 .playlist-card-item__index { min-width: 28px; color: var(--color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; text-align: end; }
-.playlist-card-item__preview { width: 96px; height: 54px; overflow: hidden; border-radius: var(--radius-sm); background: #000; }
+.playlist-card-item__preview { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-sm); background: #000; }
+.playlist-card-item__expand { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; color: var(--color-text-secondary); background: transparent; border: 0; border-radius: var(--control-radius); }
+.playlist-card-item__expand:hover { color: var(--color-text-primary); background: var(--color-surface-hover); }
+.playlist-card-item__accordion { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(140px, 180px) minmax(0, 1fr); align-items: start; gap: 10px; padding: 8px 10px 10px; background: var(--color-background); border-top: 1px solid var(--color-border); }
+.playlist-card-item__accordion :deep(.card-quick-edit) { grid-column: auto; padding: 0; border-top: 0; }
 .playlist-card-item__identity { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .playlist-card-item__identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playlist-card-item__identity small { color: var(--color-text-secondary); }
-.playlist-card-item__error { max-width: 260px; color: var(--color-danger); font-size: 12px; }
+.playlist-card-item__error { grid-column: 1 / -1; max-width: none; color: var(--color-danger); font-size: 12px; }
+.playlist-card-item__timing { display: flex; min-width: 82px; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.playlist-card-item__timing strong { font-size: 16px; line-height: 1.1; white-space: nowrap; }
+.playlist-card-item__timing small { color: var(--color-text-secondary); white-space: nowrap; }
+.playlist-card-item__timing.is-on strong { color: var(--color-accent); }
 .playlist-card-item__actions { display: flex; align-items: center; gap: 4px; }
 .playlist-card-item__actions .is-queued { color: var(--state-up-next-text); border-color: var(--state-up-next); background: var(--state-up-next); }
+.playlist-card-item__actions .is-on { color: var(--color-accent-contrast, #fff); border-color: var(--color-accent); background: var(--color-accent); }
 .playlist-card-item.show-mode .playlist-card-item__actions { margin-right: 4px; }
 </style>

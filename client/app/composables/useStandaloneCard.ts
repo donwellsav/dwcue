@@ -1,21 +1,24 @@
 import type { CardItem } from '~/types/project';
-import { cardRenderingProblems, resolveCardProjectColors } from '~/utils/cardRendering';
-import { prepareCardFonts } from '~/utils/cardFonts';
-import { prepareCardImages } from '~/utils/cardImages';
+import { prepareCardForOutput } from '~/utils/cardOutput';
 
 /** Deliberate playlist-card output; never called by opening/editing Cards. */
 export function useStandaloneCard() {
   const { currentProject } = useProject();
-  async function showCard(item: CardItem) {
+  async function showCard(item: CardItem, startTimers = true, origin: 'playlist' | 'quickplay' = 'quickplay') {
     if (!window.cardStudio) throw new Error('Card output requires the desktop app.');
-    const card = resolveCardProjectColors(item.card, currentProject.value?.settings.countdownColorBands);
-    const problems = cardRenderingProblems(card);
-    if (problems.length) throw new Error(problems.join(' '));
-    const [fonts, images] = await Promise.all([prepareCardFonts(card), prepareCardImages(card)]);
-    const failures = [...fonts.errors, ...images];
-    if (failures.length) throw new Error(failures.join(' '));
-    await window.cardStudio.apply(card);
+    const card = await prepareCardForOutput(item.card, currentProject.value?.settings.countdownColorBands);
+    const status = await window.cardStudio.apply(card, origin);
     await window.cardStudio.selectOutput(true);
+    if (startTimers) {
+      for (const timer of status.snapshot.timers) {
+        // ON replays an ended countdown/target without resetting a running or
+        // paused timer. This keeps repeat manual playback predictable.
+        if (!timer.running && timer.mode !== 'countup' && timer.valueMs <= 0) {
+          await window.cardStudio.timer(timer.id, 'reset', undefined, card.id, timer.runId);
+        }
+        await window.cardStudio.timer(timer.id, 'start', undefined, card.id, timer.runId);
+      }
+    }
     return true;
   }
   return { showCard };

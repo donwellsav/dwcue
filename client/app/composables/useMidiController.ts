@@ -1,6 +1,7 @@
 import { QUICK_PLAY_SLOT_COUNT_LIMITS, type AudioItem } from '~/types/project';
 import { buildQuickPlayCells } from '~/utils/quickPlays';
 import { controlPressed } from '~/utils/midiPress';
+import { useManualPlaylistPlayback } from './useManualPlaylistPlayback';
 
 // MIDI binding: identifies a specific control on a MIDI device
 export interface MidiBinding {
@@ -240,15 +241,11 @@ export const useMidiController = () => {
     }
 
     if (actionId === 'play-selected') {
-      const uuid = Array.from(selectedItems.value).pop();
-      if (!uuid) return;
-      const item = findProjectItem(uuid);
-      if (!item || item.type !== 'audio') return;
-      return playCue(item as import('~/types/project').AudioItem);
+      return useManualPlaylistPlayback().playSelected();
     }
 
     if (actionId === 'play-next') {
-      return playNext();
+      return useManualPlaylistPlayback().playNext();
     }
   };
 

@@ -32,6 +32,7 @@ import { computeActiveGroups } from '../utils/groupProgress';
 import type { AudioItem, GroupItem, PlaylistItem } from '~/types/project';
 import { runExclusivePendingAction, runPendingAction } from '~/utils/acknowledgedAction';
 import { quickPlayFollowsUpNext, type CueFollowOverride } from '~/utils/quickPlays';
+import { followingPlaylistMedia } from '~/utils/playlistMedia';
 
 // ---------------------------------------------------------------------
 // Shapes consumed by Vue components.
@@ -255,17 +256,21 @@ export const useAudioEngine = () => {
   // ---- autoNextItemUuid (derived) -----------------------------------
   const autoNextItemUuid = computed((): string | null => {
     if (!currentProject.value) return null;
+    // A card is a real manual playlist position even though it has no audio
+    // engine cue. Continue from the card most recently switched ON.
+    const currentCardUuid = useState<string>('playlist-current-card-uuid', () => '').value;
+    const currentCard = currentCardUuid ? findItemByUuid(currentCardUuid) : null;
+    if (currentCard?.type === 'card') {
+      return followingPlaylistMedia(currentCard, findItemByIndex)?.uuid ?? null;
+    }
     // The engine's GO continues from the cue fired last (highest triggerSeq);
     // document order breaks ties, as it does there.
     const firedLast = getAllItemsFlat(currentProject.value.items)
       .filter((item) => activeCues.value.has(item.uuid) && item.type === 'audio')
       .map((item, order) => ({ item, order, seq: activeCues.value.get(item.uuid)?.triggerSeq ?? 0 }))
       .sort((a, b) => b.seq - a.seq || a.order - b.order);
-    const nextInOrder = (audioItem: AudioItem): string | null => {
-      const nextIndex = [...audioItem.index];
-      nextIndex[nextIndex.length - 1]++;
-      return findItemByIndex(nextIndex)?.uuid ?? null;
-    };
+    const nextInOrder = (audioItem: AudioItem): string | null =>
+      followingPlaylistMedia(audioItem, findItemByIndex)?.uuid ?? null;
     for (const { item } of firedLast) {
       const audioItem = item as AudioItem;
       // QuickPlay-only cues live outside the playlist tree (sentinel index
@@ -303,6 +308,11 @@ export const useAudioEngine = () => {
           break;
       }
 
+    }
+    if (activeCues.value.size === 0) {
+      const first = getAllItemsFlat(currentProject.value.items)
+        .find(item => item.type === 'audio' || item.type === 'card');
+      return first?.uuid ?? null;
     }
     return null;
   });
@@ -520,10 +530,18 @@ export const useAudioEngine = () => {
   // Note: the server's WS `play` handler routes to trigger_item, which
   // dispatches audio→play_item and group→walk-startBehavior. So a single
   // playItem(uuid) is enough for both kinds of items.
-  const playItem = (uuid: string): Promise<boolean> => runPendingAction(
-    'transport:play:' + uuid,
-    () => server.playItem(uuid),
-  );
+  const playItem = async (uuid: string): Promise<boolean> => {
+    const played = await runPendingAction(
+      'transport:play:' + uuid,
+      () => server.playItem(uuid),
+    );
+    const item = played ? findItemByUuid(uuid) : null;
+    if (item && (item.type === 'audio' || item.type === 'group') &&
+        item.index.length && item.index.every(index => index >= 0)) {
+      useState<string>('playlist-current-card-uuid', () => '').value = '';
+    }
+    return played;
+  };
   const playCue = (item: AudioItem): Promise<boolean> => {
     if (!item?.uuid) return Promise.resolve(false);
     return playItem(item.uuid);

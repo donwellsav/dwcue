@@ -3675,11 +3675,14 @@ std::string ProjectState::first_playable_item_uuid_locked(const json* scope) con
         for (const auto& it : arr) {
             if (!result.empty()) return;
             if (!it.is_object()) continue;
-            if (it.value("type", std::string{}) == "audio") {
+            const auto type = it.value("type", std::string{});
+            // Cards are manually fired by the client; arming them here lets
+            // Play Next/Space traverse a mixed audio/card playlist.
+            if (type == "audio" || type == "card") {
                 result = it.value("uuid", std::string{});
                 return;
             }
-            if (it.value("type", std::string{}) == "group" && it.contains("children"))
+            if (type == "group" && it.contains("children"))
                 walk(it["children"]);
         }
     };

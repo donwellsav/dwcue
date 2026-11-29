@@ -2,16 +2,21 @@
   <section class="card-quick-edit" aria-label="Quick card editing" @click.stop>
     <label>Card name<input maxlength="200" :value="item.displayName" :disabled="busy" @change="change(item => { item.displayName = value($event); item.card.name = item.displayName; })"></label>
     <label v-if="background">Background<input type="color" :value="background.fill" :disabled="busy" @change="change(() => { background!.fill = value($event); })"></label>
-    <fieldset v-if="timer" class="card-quick-edit__timer" :disabled="busy">
+    <fieldset v-if="timer?.mode === 'countdown'" class="card-quick-edit__timer" :disabled="busy">
       <legend>Timer · {{ timer.name }}</legend>
       <label>H<input type="number" min="0" max="9999" :value="Math.floor(timer.durationSeconds / 3600)" @change="setDuration('hours', $event)"></label>
       <label>Min<input type="number" min="0" max="59" :value="Math.floor(timer.durationSeconds / 60) % 60" @change="setDuration('minutes', $event)"></label>
       <label>Sec<input type="number" min="0" max="59" :value="Math.floor(timer.durationSeconds) % 60" @change="setDuration('seconds', $event)"></label>
     </fieldset>
+    <label v-if="timer?.mode === 'target'" class="card-quick-edit__target">Target date & time
+      <input type="datetime-local" :value="targetValue(timer.targetEpochMs)" :disabled="busy" @change="setTarget">
+    </label>
+    <label v-if="timer && timer.mode !== 'countup'" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnTimerEnd === true" :disabled="busy"
+      @change="change(item => { item.advanceOnTimerEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when the timer expires</label>
     <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
       <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />
     </label>
-    <small>Updates this playlist card · Show/GO applies it to output</small>
+    <small>Updates this playlist card · ON/GO applies it to output</small>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>
 </template>
@@ -58,6 +63,16 @@ function setDuration(part: 'hours' | 'minutes' | 'seconds', event: Event) {
         : hours * 3600 + minutes * 60 + Math.min(59, amount);
   });
 }
+function setTarget(event: Event) {
+  const targetEpochMs = new Date(value(event)).getTime();
+  if (!Number.isFinite(targetEpochMs)) return;
+  void change(() => { if (timer.value?.mode === 'target') timer.value.targetEpochMs = targetEpochMs; });
+}
+function targetValue(epochMs: number) {
+  const date = new Date(epochMs);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 </script>
 
 <style scoped>
@@ -67,7 +82,8 @@ function setDuration(part: 'hours' | 'minutes' | 'seconds', event: Event) {
 .card-quick-edit input[type="color"] { width: 70px; height: 30px; padding: 2px; }
 .card-quick-edit__timer { grid-column: span 2; display: grid; grid-template-columns: repeat(3, minmax(45px, 1fr)); padding: 5px; border: 1px solid var(--color-border); border-radius: var(--control-radius); }
 .card-quick-edit__timer legend { padding: 0 4px; }
-.card-quick-edit__text { grid-column: span 2; }
+.card-quick-edit__text, .card-quick-edit__target { grid-column: span 2; }
+.card-quick-edit__advance { grid-column: 1 / -1; flex-direction: row !important; align-items: center; }
 .card-quick-edit small { grid-column: 1 / -1; color: var(--color-text-secondary); }
 .card-quick-edit p { grid-column: 1 / -1; margin: 0; color: var(--color-danger); }
 </style>

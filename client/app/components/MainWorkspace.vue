@@ -275,6 +275,7 @@
 import { TabsRoot, TabsContent } from 'reka-ui';
 import CardsWorkspace from './cards/CardsWorkspace.vue';
 import { useWorkspaceTab } from '~/composables/useWorkspaceTab';
+import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 import { isTextEntry } from '~/utils/textEntry';
 import LevelCheckBar from './LevelCheckBar.vue';
 import PreShowCheckPanel from './PreShowCheckPanel.vue';
@@ -922,7 +923,10 @@ const handleKeydown = (e: KeyboardEvent) => {
   // Save on F1 key (alternative to big play button)
   if (e.key === 'F1') {
     e.preventDefault();
-    if (selectedItem.value && selectedItem.value.type === 'audio') {
+    if (selectedItem.value?.type === 'card') {
+      void useManualPlaylistPlayback().showPlaylistCard(selectedItem.value as import('~/types/project').CardItem)
+        .catch(cause => useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause)));
+    } else if (selectedItem.value?.type === 'audio') {
       const { playCue } = useAudioEngine();
       void playCue(selectedItem.value as any);
     }

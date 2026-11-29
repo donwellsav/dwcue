@@ -118,8 +118,8 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     if (!disposed && revision === outputRevision) { outputSelected = true; broadcast('cards:changed', status()); }
     return status();
   });
-  handle('apply', document => {
-    runtime.apply(document);
+  handle('apply', (document, origin) => {
+    runtime.apply(document, origin);
     // Design is sent only on Apply, never on the 10 Hz timer channel.
     const result = { document: runtime.getDocument(), snapshot: synchronize(), outputSelected };
     broadcast('cards:changed', result);

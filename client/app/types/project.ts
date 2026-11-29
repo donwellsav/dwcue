@@ -89,6 +89,7 @@ export interface CardItem extends BaseItem {
   type: 'card';
   card: import('./card').CardDocument;
   quickPlay?: QuickPlaySettings;
+  advanceOnTimerEnd?: boolean;
 }
 
 export type PlaylistItem = AudioItem | GroupItem | CardItem;

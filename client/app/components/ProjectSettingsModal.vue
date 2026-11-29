@@ -639,6 +639,7 @@
 import PictureChoice from './PictureChoice.vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { useOutputTarget } from '~/composables/useOutputTarget';
+import { useBuiltInCardOutput } from '~/composables/useBuiltInCardOutput';
 import {
   DEFAULT_COUNTDOWN_COLOR_BANDS,
   normalizeCountdownColorBands,
@@ -663,7 +664,6 @@ import AboutContent from './AboutContent.vue';
 import ShowBackupsList from './ShowBackupsList.vue';
 import ControlConfigModal from './ControlConfigModal.vue';
 import { useWorkspaceTab } from '~/composables/useWorkspaceTab';
-import { createTestCardConfig, type TestCardConfig } from '../../electron/test-card-config.mjs';
 import { DEFAULT_VIDEO_FRAMING, VIDEO_FRAME_PRESETS, VIDEO_FRAME_LIMITS, readVideoFraming } from '../../electron/video-output-framing.mjs';
 
 const props = defineProps<{ open: boolean }>();
@@ -909,7 +909,15 @@ watch(() => props.open, async (v) => {
 // project document. All mutations return fresh
 // status; the onStatus push keeps this panel live while it is open.
 // ---------------------------------------------------------------------------
-const voStatus = ref<VideoOutputStatus | null>(null);
+const {
+  status: voStatus, config: voTestCardConfig,
+  receive: receiveVideoOutputStatus,
+  setEnabledFromEvent: onVideoOutputTestCardChange,
+  updateConfig: onVideoOutputTestCardConfigChange,
+} = useBuiltInCardOutput({
+  error: settingsError, autoStart: false, describeError: describeSettingsError,
+  onStatus: syncExternalVideoOutputStatus,
+});
 const voFraming = ref({ ...DEFAULT_VIDEO_FRAMING });
 const voFramePreset = ref('1080p');
 const voFramingPending = ref(false);
@@ -923,7 +931,6 @@ const voDiagnosticsCopied = ref(false);
 // Picture sync: milliseconds the picture runs ahead of the sound (0-500).
 const voPictureOffset = ref(0);
 const voPictureOffsetPending = ref(false);
-const voTestCardConfig = ref<TestCardConfig>(createTestCardConfig());
 
 const voEnabled  = computed(() => voStatus.value?.enabled === true);
 const voDisplays = computed(() => voStatus.value?.displays ?? []);
@@ -977,11 +984,7 @@ async function applySignalFormat(format: string) {
   catch (error) { settingsError.value = describeSettingsError(error); }
 }
 
-let voTestCardConfigWriting = false;
-let voHasLocalTestCardConfigIntent = false;
-let voPendingTestCardConfig: TestCardConfig | null = null;
-
-function receiveVideoOutputStatus(status: VideoOutputStatus, forceConfig = false): void {
+function syncExternalVideoOutputStatus(status: VideoOutputStatus, forceConfig = false): void {
   const saved = voStatus.value?.framing ?? DEFAULT_VIDEO_FRAMING;
   const incoming = status.framing ?? DEFAULT_VIDEO_FRAMING;
   if (forceConfig || (!voFramingDirty.value && JSON.stringify(saved) !== JSON.stringify(incoming))) {
@@ -991,12 +994,6 @@ function receiveVideoOutputStatus(status: VideoOutputStatus, forceConfig = false
   }
   if (!voPictureOffsetPending.value && (forceConfig || voPictureOffset.value === (voStatus.value?.pictureOffsetMs ?? 0)))
     voPictureOffset.value = status.pictureOffsetMs ?? 0;
-  voStatus.value = status;
-  if (voTestCardConfigWriting) return;
-  if (forceConfig || !voHasLocalTestCardConfigIntent) {
-    voTestCardConfig.value = createTestCardConfig(status.testCardConfig);
-    if (forceConfig) voHasLocalTestCardConfigIntent = false;
-  }
 }
 
 async function toggleOutputFullscreen(): Promise<void> {
@@ -1105,50 +1102,6 @@ async function onVideoOutputIdentifyDisplays() {
   }
 }
 
-async function onVideoOutputTestCardChange(event: Event) {
-  await setVideoCardPicture((event.target as HTMLInputElement).checked);
-}
-async function setVideoCardPicture(show: boolean) {
-  const api = window.electronAPI?.videoOutput;
-  if (!api) return;
-  settingsError.value = '';
-  try {
-    await api.setTestCard(show);
-  } catch (error) {
-    settingsError.value = describeSettingsError(error);
-  }
-}
-
-function onVideoOutputTestCardConfigChange(config: TestCardConfig): void {
-  const normalized = createTestCardConfig(config);
-  voTestCardConfig.value = normalized;
-  voHasLocalTestCardConfigIntent = true;
-  voPendingTestCardConfig = normalized;
-  void drainVideoOutputTestCardConfig();
-}
-
-async function drainVideoOutputTestCardConfig(): Promise<void> {
-  if (voTestCardConfigWriting) return;
-  const api = window.electronAPI?.videoOutput;
-  if (!api) return;
-
-  voTestCardConfigWriting = true;
-  while (voPendingTestCardConfig) {
-    const config = voPendingTestCardConfig;
-    voPendingTestCardConfig = null;
-    settingsError.value = '';
-    try {
-      const status = await api.setTestCardConfig(config);
-      voStatus.value = status;
-      if (!voPendingTestCardConfig) {
-        voTestCardConfig.value = createTestCardConfig(status.testCardConfig);
-      }
-    } catch (error) {
-      settingsError.value = describeSettingsError(error);
-    }
-  }
-  voTestCardConfigWriting = false;
-}
 
 // Standby image — the one video-output setting that IS project-level (it
 // belongs to the show, not the machine). The picked file is copied into the

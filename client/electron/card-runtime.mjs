@@ -11,6 +11,7 @@ let timerRunSequence = 0n;
 export class CardRuntime {
   #document = null;
   #timers = new Map();
+  #origin = 'designer';
   #clock;
   constructor(clock = () => ({ monotonicMs: performance.now(), epochMs: Date.now() })) {
     this.#clock = clock;
@@ -18,7 +19,8 @@ export class CardRuntime {
   getDocument() {
     return this.#document ? structuredClone(this.#document) : null;
   }
-  apply(document) {
+  apply(document, origin = 'designer') {
+    if (!['playlist', 'quickplay', 'designer'].includes(origin)) throw new TypeError('Unknown card playback origin');
     const next = validateCardDocument(document);
     if (this.#document?.id === next.id) {
       const retainedIds = new Set(next.timers.map(timer => timer.id));
@@ -42,11 +44,13 @@ export class CardRuntime {
         ? previous : Object.freeze({ ...createCardTimer(definition, now), runId: String(++timerRunSequence) }));
     }
     this.#document = next;
+    this.#origin = origin;
     this.#timers = timers;
     return this.snapshot();
   }
   clear() {
     this.#document = null;
+    this.#origin = 'designer';
     this.#timers.clear();
   }
   operate(timerId, action, seconds) {
@@ -75,7 +79,7 @@ export class CardRuntime {
   }
   snapshot() {
     const now = this.#clock();
-    return { cardId: this.#document?.id ?? null, sampledEpochMs: now.epochMs,
+    return { cardId: this.#document?.id ?? null, sampledEpochMs: now.epochMs, origin: this.#origin,
       timers: [...this.#timers].map(([id, timer]) => ({ id, runId: timer.runId, mode: timer.mode, running: timer.running,
         valueMs: cardTimerValue(timer, now), durationMs: timer.durationMs,
         targetEpochMs: timer.targetEpochMs, endBehavior: timer.endBehavior })) };

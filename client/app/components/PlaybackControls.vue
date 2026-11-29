@@ -272,9 +272,9 @@
 import { formatKeyLabel } from '~/composables/useQuickPlayHotkeys';
 import { useLiveplayServer } from '~/composables/useLiveplayServer';
 import { useCueMeters } from '~/composables/useLiveMeters';
-import { useStandaloneCard } from '~/composables/useStandaloneCard';
+import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 
-const { activeCues, panicStop, nextItemOverrideUuid, effectiveNextUuid, setNextItemPending, setNextItem, playNext } = useAudioEngine();
+const { activeCues, panicStop, nextItemOverrideUuid, effectiveNextUuid, setNextItemPending, setNextItem } = useAudioEngine();
 const {
   findItemByIndex,
   findItemByUuid,
@@ -600,19 +600,11 @@ const handlePanic = () => {
 };
 
 const handlePlayNext = async () => {
-  if (!effectiveNextUuid.value) return false;
-  const item = effectiveNextItem.value;
-  if (item?.type === 'card') {
-    try {
-      const shown = await useStandaloneCard().showCard(item);
-      if (shown) await setNextItem('');
-      return shown;
-    } catch (cause) {
-      useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
-      return false;
-    }
+  try { return await useManualPlaylistPlayback().playNext(); }
+  catch (cause) {
+    useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
+    return false;
   }
-  return playNext();
 };
 </script>
 

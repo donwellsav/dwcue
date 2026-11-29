@@ -603,6 +603,7 @@ async function addStandaloneCard(source: CardDocument) {
   card.id = crypto.randomUUID();
   const insertBefore = selectedItem.value?.index ? [...selectedItem.value.index] : null;
   const uuid = crypto.randomUUID();
+  useState<string>('playlist-card-accordion', () => '').value = uuid;
   addItem({
     uuid,
     index: [currentProject.value.items.length],

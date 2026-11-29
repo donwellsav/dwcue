@@ -33,7 +33,8 @@ export interface CardTimerSnapshot {
   id: string; runId: string; mode: CardTimerDefinition['mode']; running: boolean; valueMs: number;
   durationMs: number; targetEpochMs: number; endBehavior: CardTimerDefinition['endBehavior'];
 }
-export interface CardSnapshot { cardId: string | null; sampledEpochMs: number; timers: CardTimerSnapshot[] }
+export type CardPlaybackOrigin = 'playlist' | 'quickplay' | 'designer';
+export interface CardSnapshot { cardId: string | null; sampledEpochMs: number; origin?: CardPlaybackOrigin; timers: CardTimerSnapshot[] }
 export interface CardStatus { document: CardDocument | null; snapshot: CardSnapshot; outputSelected: boolean }
 export interface CardPresetEntry { key: string; name: string; error: string | null }
 export interface AssignedCardTimerTarget { session: string; key: string; cardId: string; runId: string }
@@ -45,7 +46,7 @@ export interface CardStudioBridge {
   syncAssigned(session: string | null, scopes: { key: string; card: CardDocument | null | undefined; playing: boolean }[], enabled: boolean): Promise<void>;
   onAssignedTimers(callback: (state: AssignedCardTimers) => void): () => void;
   selectOutput(selected: boolean): Promise<CardStatus>;
-  apply(document: CardDocument): Promise<CardStatus>;
+  apply(document: CardDocument, origin?: CardPlaybackOrigin): Promise<CardStatus>;
   timer(id: string, action: 'start' | 'pause' | 'reset' | 'adjust' | 'set', seconds: number | undefined, expectedCardId: string, expectedTimerRunId: string): Promise<CardSnapshot>;
   importCard(purpose?: 'draft' | 'playlist'): Promise<CardDocument | null>;
   exportCard(document: CardDocument): Promise<boolean>;

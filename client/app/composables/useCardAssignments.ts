@@ -1,9 +1,6 @@
 import type { AudioItem } from '~/types/project';
 import type { CardDocument } from '~/types/card';
-import { validateCardDocument } from '../../electron/card-document.mjs';
-import { cardRenderingProblems, resolveCardProjectColors } from '~/utils/cardRendering';
-import { prepareCardFonts } from '~/utils/cardFonts';
-import { prepareCardImages } from '~/utils/cardImages';
+import { prepareCardForOutput } from '~/utils/cardOutput';
 import { cardPictureKey } from '~/utils/cardPicture';
 
 export type CardDestination = 'playlist' | 'playlist-all' | `group:${string}` | `cue:${string}` | `card-item:${string}`;
@@ -60,17 +57,8 @@ export function useCardAssignments() {
     try { const current = picture(context.destination); return !checkPicture || cardPictureKey(current) === context.baseline; } catch { return false; }
   }
   async function prepare(design: CardDocument | null, targetDocument?: Document) {
-    const snapshot = design ? resolveCardProjectColors(validateCardDocument(JSON.parse(JSON.stringify(design))) as CardDocument,
-      currentProject.value?.settings.countdownColorBands) : null;
-    if (snapshot) {
-      const problems = cardRenderingProblems(snapshot);
-      if (problems.length) throw new Error(problems.join(' '));
-      const fonts = await prepareCardFonts(snapshot, targetDocument);
-      if (fonts.errors.length) throw new Error(fonts.errors.join(' '));
-      const imageErrors = await prepareCardImages(snapshot, targetDocument);
-      if (imageErrors.length) throw new Error(imageErrors.join(' '));
-    }
-    return snapshot;
+    if (!design) return null;
+    return prepareCardForOutput(design, currentProject.value?.settings.countdownColorBands, targetDocument);
   }
   async function assign(context: CardAssignmentContext, design: CardDocument | null, targetDocument?: Document, clearImage = false) {
     if (!isCurrent(context)) throw new Error('The show or assigned picture changed. Reopen this destination before replacing it.');

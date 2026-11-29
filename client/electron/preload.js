@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('cardStudio', {
     return () => ipcRenderer.removeListener('cards:assigned-timers', listener);
   },
   selectOutput: selected => ipcRenderer.invoke('cards:select-output', selected),
-  apply: document => ipcRenderer.invoke('cards:apply', document),
+  apply: (document, origin) => ipcRenderer.invoke('cards:apply', document, origin),
   timer: (id, action, seconds, expectedCardId, expectedTimerRunId) => ipcRenderer.invoke('cards:timer', id, action, seconds, expectedCardId, expectedTimerRunId),
   importCard: purpose => ipcRenderer.invoke('cards:import', purpose),
   exportCard: document => ipcRenderer.invoke('cards:export', document),

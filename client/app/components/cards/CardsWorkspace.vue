@@ -30,13 +30,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef } from 'vue';
 import CardEditor from './CardEditor.vue';
 import TestCardControls from '../TestCardControls.vue';
 import Btn from '../Btn.vue';
 import { operatorDocumentKey } from '~/utils/operatorDocument';
+import { useBuiltInCardOutput } from '~/composables/useBuiltInCardOutput';
 import { normalizeCountdownColorBands } from '~/types/project';
-import { createTestCardConfig, type TestCardConfig } from '../../../electron/test-card-config.mjs';
 
 const { active = true, blocked = false } = defineProps<{ active?: boolean; blocked?: boolean }>();
 const emit = defineEmits<{ detached: [value: boolean]; hide: [] }>();
@@ -109,87 +109,14 @@ const countdownColorBands = computed(() => normalizeCountdownColorBands(currentP
 const showProjectSettings = useState('showProjectSettings', () => false);
 const settingsTab = useState('projectSettingsTab', () => 'audio');
 function openOutputSettings() { settingsTab.value = 'video'; showProjectSettings.value = true; }
-const voStatus = ref<VideoOutputStatus | null>(null);
-const voTestCardConfig = ref<TestCardConfig>(createTestCardConfig());
 const settingsError = ref('');
-const canRetryTestCardConfig = ref(false);
-let voTestCardConfigWriting = false;
-let voHasLocalTestCardConfigIntent = false;
-let voPendingTestCardConfig: TestCardConfig | null = null;
-let disposed = false;
-let statusRevision = 0;
-let offStatus: (() => void) | undefined;
-function receiveVideoOutputStatus(status: VideoOutputStatus) {
-  statusRevision++;
-  voStatus.value = status;
-  if (!voTestCardConfigWriting && !voHasLocalTestCardConfigIntent)
-    voTestCardConfig.value = createTestCardConfig(status.testCardConfig);
-}
-async function refreshStatus() {
-  const api = window.electronAPI?.videoOutput;
-  if (!api) return;
-  const revision = statusRevision;
-  try {
-    const status = await api.status();
-    if (!disposed && revision === statusRevision) receiveVideoOutputStatus(status);
-  } catch (error) { if (!disposed) settingsError.value = String(error); }
-}
-async function onVideoOutputTestCardChange(event: Event) {
-  const api = window.electronAPI?.videoOutput;
-  if (!api) return;
-  settingsError.value = '';
-  try { await api.setTestCard((event.target as HTMLInputElement).checked); }
-  catch (error) { settingsError.value = String(error); }
-  finally { (event.target as HTMLInputElement).checked = voStatus.value?.testCard === true; }
-}
-// Keep the existing coalesced single-writer contract when moving out of Settings.
-function onVideoOutputTestCardConfigChange(config: TestCardConfig): void {
-  const normalized = createTestCardConfig(config);
-  canRetryTestCardConfig.value = false;
-  voTestCardConfig.value = normalized;
-  voHasLocalTestCardConfigIntent = true;
-  voPendingTestCardConfig = normalized;
-  void drainVideoOutputTestCardConfig();
-}
-function retryVideoOutputTestCardConfig() {
-  if (canRetryTestCardConfig.value && !voTestCardConfigWriting && !disposed)
-    onVideoOutputTestCardConfigChange(voTestCardConfig.value);
-}
-async function drainVideoOutputTestCardConfig(): Promise<void> {
-  const api = window.electronAPI?.videoOutput;
-  if (!api || voTestCardConfigWriting || disposed) return;
-  voTestCardConfigWriting = true;
-  try {
-    while (voPendingTestCardConfig && !disposed) {
-      const config = voPendingTestCardConfig;
-      voPendingTestCardConfig = null;
-      canRetryTestCardConfig.value = false;
-      settingsError.value = '';
-      try {
-        const status = await api.setTestCardConfig(config);
-        if (!disposed) {
-          receiveVideoOutputStatus(status);
-          if (!voPendingTestCardConfig) {
-            voTestCardConfig.value = createTestCardConfig(status.testCardConfig);
-            voHasLocalTestCardConfigIntent = false;
-          }
-        }
-      } catch (error) {
-        if (!disposed) {
-          settingsError.value = String(error);
-          canRetryTestCardConfig.value = voPendingTestCardConfig === null;
-        }
-      }
-    }
-  } finally { voTestCardConfigWriting = false; }
-}
-onMounted(() => {
-  const api = window.electronAPI?.videoOutput;
-  if (api) offStatus = api.onStatus(receiveVideoOutputStatus);
-  if (active) void refreshStatus();
-});
-watch(() => active, value => { if (value) void refreshStatus(); });
-onBeforeUnmount(() => { disposed = true; offStatus?.(); voPendingTestCardConfig = null; clearInterval(closeWatch); themeObserver?.disconnect(); if (detachedWindow) { detachedWindow.removeEventListener('beforeunload', returnedToDock); detachedWindow.removeEventListener('pagehide', returnedToDock); detachedWindow.close(); } });
+const {
+  status: voStatus, config: voTestCardConfig, canRetry: canRetryTestCardConfig,
+  setEnabledFromEvent: onVideoOutputTestCardChange,
+  updateConfig: onVideoOutputTestCardConfigChange,
+  retry: retryVideoOutputTestCardConfig,
+} = useBuiltInCardOutput({ active: computed(() => active), error: settingsError });
+onBeforeUnmount(() => { clearInterval(closeWatch); themeObserver?.disconnect(); if (detachedWindow) { detachedWindow.removeEventListener('beforeunload', returnedToDock); detachedWindow.removeEventListener('pagehide', returnedToDock); detachedWindow.close(); } });
 </script>
 
 <style scoped>

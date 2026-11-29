@@ -7,10 +7,10 @@
       <button v-if="!showMode" type="button" class="quickplay-control quickplay-remove-button" aria-label="Remove card from QuickPlay"
         title="Remove card from QuickPlay" @click.stop="emit('remove')"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
     </div>
-    <button type="button" class="quickplay-card-tile__show" :disabled="busy" title="Show this card on video output" @click="show">
+    <button type="button" class="quickplay-card-tile__show" :disabled="busy" title="Switch this card on and start its timers" @click="show">
       <CardThumbnail :card="item.card" />
       <strong>{{ item.displayName }}</strong>
-      <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
+      <span class="quickplay-card-tile__on">ON</span>
     </button>
     <p v-if="error" role="alert">{{ error }}</p>
   </article>
@@ -52,7 +52,7 @@ async function show() {
 .quickplay-card-tile__show { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; padding: 4px; color: inherit; background: transparent; border: 0; text-align: start; }
 .quickplay-card-tile__show :deep(.card-thumbnail) { width: 100%; min-height: 40px; flex: 1; background: #000; border-radius: var(--radius-sm); }
 .quickplay-card-tile__show strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.quickplay-card-tile__show > .material-symbols-rounded { position: absolute; right: 8px; bottom: 8px; padding: 3px; color: white; background: rgb(0 0 0 / .65); border-radius: 50%; }
+.quickplay-card-tile__show > .quickplay-card-tile__on { position: absolute; right: 8px; bottom: 8px; padding: 3px 7px; color: white; background: rgb(0 0 0 / .72); border-radius: var(--control-radius); font-size: 11px; font-weight: 700; }
 .quickplay-card-tile p { margin: 3px 0 0; color: var(--color-danger); font-size: 10px; }
 .quickplay-card-tile.is-dragging { opacity: .45; }
 </style>
