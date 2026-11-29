@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Cards as active playlist cues
+
+- Treat playlist cards as real cues when played. The native ProjectState records the active card and its trigger order, exposes it in playback state and reconnect snapshots, and resolves the following item through the same trigger/play path as audio. Playing another media item stops the active card and restores ordinary cue/assigned-card routing; **Return to cue picture**, Stop All, project reset, and deleting the card or its group clear it too.
+- Mirror native `card_play` and `card_stop` events into active cues and guarded card output. Failed card preflight stops the false active cue, and stopping one card cannot hide a different QuickPlay card. Playlist ON now calls the same `playItem()` command instead of maintaining a separate renderer-only card position. QuickPlay remains independent of playlist-cue ownership.
+
 ### Current source follow-up — Recovered streamlined improvements
 
 - Integrate the abandoned streamlined localization work without losing 2.8.2's immediate English fallback. Load the catalog and only the needed language trees through trusted IPC, share successful/in-flight requests, retry failures, and fence saved/system/server locale races.

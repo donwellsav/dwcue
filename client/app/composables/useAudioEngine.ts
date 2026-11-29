@@ -29,9 +29,10 @@
 // composable so existing components don't need changes.
 // =====================================================================
 import { computeActiveGroups } from '../utils/groupProgress';
-import type { AudioItem, GroupItem, PlaylistItem } from '~/types/project';
+import type { AudioItem, GroupItem, PlaylistItem, CardItem } from '~/types/project';
 import { runExclusivePendingAction, runPendingAction } from '~/utils/acknowledgedAction';
 import { quickPlayFollowsUpNext, type CueFollowOverride } from '~/utils/quickPlays';
+import { useStandaloneCard } from './useStandaloneCard';
 import { followingPlaylistMedia } from '~/utils/playlistMedia';
 
 // ---------------------------------------------------------------------
@@ -148,9 +149,10 @@ export const useAudioEngine = () => {
   };
 
   // Insert / update an activeCue from a server signal. Idempotent.
-  const upsertActiveCue = (item: AudioItem, transport: number,
+  const upsertActiveCue = (item: AudioItem | CardItem, transport: number,
                            playheadSeconds: number, cueId: string | null, triggerSeq?: number) => {
-    const inPoint  = item.inPoint  || 0;
+    const inPoint = item.type === 'audio' ? item.inPoint || 0 : 0;
+    const duration = item.type === 'card' ? (item.card.timers[0]?.durationSeconds ?? 0) : trimmedDuration(item);
     const existing = activeCues.value.get(item.uuid);
     // A restarted cue is the newest start: move it to the end of the order
     // the header and playlist follow ("the cue that started last").
@@ -159,19 +161,19 @@ export const useAudioEngine = () => {
     const view: ActiveCueView = existing ? { ...existing } : {
       uuid: item.uuid,
       displayName: item.displayName,
-      duration: trimmedDuration(item),
+      duration,
       currentTime: 0,
       isPaused: false,
       color: item.color,
-      inPoint: item.inPoint,
-      outPoint: item.outPoint,
+      inPoint,
+      outPoint: item.type === 'audio' ? item.outPoint : duration,
       serverCueId: cueId,
     };
     view.displayName = item.displayName;
-    view.duration    = trimmedDuration(item);
+    view.duration    = duration;
     view.color       = item.color;
-    view.inPoint     = item.inPoint;
-    view.outPoint    = item.outPoint;
+    view.inPoint     = inPoint;
+    view.outPoint    = item.type === 'audio' ? item.outPoint : duration;
     if (restarted || (cueId && existing?.serverCueId !== cueId)) view.sampleOver = false;
     if (cueId) view.serverCueId = cueId;
     view.currentTime = Math.max(0, Math.min(view.duration, playheadSeconds - inPoint));
@@ -256,20 +258,13 @@ export const useAudioEngine = () => {
   // ---- autoNextItemUuid (derived) -----------------------------------
   const autoNextItemUuid = computed((): string | null => {
     if (!currentProject.value) return null;
-    // A card is a real manual playlist position even though it has no audio
-    // engine cue. Continue from the card most recently switched ON.
-    const currentCardUuid = useState<string>('playlist-current-card-uuid', () => '').value;
-    const currentCard = currentCardUuid ? findItemByUuid(currentCardUuid) : null;
-    if (currentCard?.type === 'card') {
-      return followingPlaylistMedia(currentCard, findItemByIndex)?.uuid ?? null;
-    }
     // The engine's GO continues from the cue fired last (highest triggerSeq);
     // document order breaks ties, as it does there.
     const firedLast = getAllItemsFlat(currentProject.value.items)
-      .filter((item) => activeCues.value.has(item.uuid) && item.type === 'audio')
+      .filter((item) => activeCues.value.has(item.uuid) && (item.type === 'audio' || item.type === 'card'))
       .map((item, order) => ({ item, order, seq: activeCues.value.get(item.uuid)?.triggerSeq ?? 0 }))
       .sort((a, b) => b.seq - a.seq || a.order - b.order);
-    const nextInOrder = (audioItem: AudioItem): string | null =>
+    const nextInOrder = (audioItem: AudioItem | CardItem): string | null =>
       followingPlaylistMedia(audioItem, findItemByIndex)?.uuid ?? null;
     for (const { item } of firedLast) {
       const audioItem = item as AudioItem;
@@ -399,6 +394,15 @@ export const useAudioEngine = () => {
       if (typeof cue?.cue_id === 'string') listedCues.add(cue.cue_id);
       if (typeof cue?.item_uuid === 'string') listedItems.add(cue.item_uuid);
     }
+    const activeCardUuid = typeof snap?.active_card === 'string' ? snap.active_card : '';
+    if (activeCardUuid) {
+      const item = findItemByUuid(activeCardUuid);
+      if (item?.type === 'card') {
+        upsertActiveCue(item, 2, 0, null);
+        listedItems.add(item.uuid);
+        void useStandaloneCard().showCard(item, true, 'playlist').catch(() => {});
+      }
+    }
     let removed = false;
     for (const [uuid, cue] of [...activeCues.value]) {
       if (listedItems.has(uuid) || (cue.serverCueId && listedCues.has(cue.serverCueId))) continue;
@@ -412,6 +416,28 @@ export const useAudioEngine = () => {
   server.onDocPatch((patch: any) => {
     if (!patch || typeof patch !== 'object') return;
     switch (patch.op) {
+      case 'card_play': {
+        const item = findItemByUuid(patch.itemUuid);
+        if (item?.type !== 'card') break;
+        upsertActiveCue(item, 2, 0, null, Number.isSafeInteger(patch.triggerSeq) ? patch.triggerSeq : undefined);
+        recomputeActiveGroups();
+        void useStandaloneCard().showCard(item, true, 'playlist').catch(cause => {
+          void useLiveplayServer().stopItem(item.uuid);
+          useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
+        });
+        break;
+      }
+      case 'card_stop': {
+        removeActiveCue(patch.itemUuid);
+        recomputeActiveGroups();
+        const item = findItemByUuid(patch.itemUuid);
+        if (item?.type === 'card' && window.cardStudio) {
+          void window.cardStudio.status().then(status => {
+            if (status.document?.id === item.card.id) return window.cardStudio!.selectOutput(false);
+          }).catch(() => {});
+        }
+        break;
+      }
       case 'next_item_set':
         nextItemOverrideUuid.value = patch.itemUuid || null;
         break;
@@ -535,11 +561,6 @@ export const useAudioEngine = () => {
       'transport:play:' + uuid,
       () => server.playItem(uuid),
     );
-    const item = played ? findItemByUuid(uuid) : null;
-    if (item && (item.type === 'audio' || item.type === 'group') &&
-        item.index.length && item.index.every(index => index >= 0)) {
-      useState<string>('playlist-current-card-uuid', () => '').value = '';
-    }
     return played;
   };
   const playCue = (item: AudioItem): Promise<boolean> => {

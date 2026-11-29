@@ -196,6 +196,7 @@ import CardAssignment from './CardAssignment.vue';
 import CardThumbnail from './CardThumbnail.vue';
 import CardTimerControls from './CardTimerControls.vue';
 import type { CardAssignmentContext } from '~/composables/useCardAssignments';
+import { useStandaloneCard } from '~/composables/useStandaloneCard';
 const assignments = useCardAssignments();
 const { request: editRequest, editing: editDestination } = useCardEditRequest();
 const pendingDestination = shallowRef<CardAssignmentContext | null>(null);
@@ -486,7 +487,7 @@ function apply() { void native(async () => {
 function selectOutput() { void native(async () => { await window.cardStudio!.selectOutput(true); }); }
 async function clearOutput() {
   // Keep Return usable even while an earlier selection is awaiting shutdown.
-  try { emit('returnToCue'); await window.cardStudio!.selectOutput(false); } catch (cause) { error.value = String(cause); }
+  try { emit('returnToCue'); await useStandaloneCard().returnToCuePicture(); } catch (cause) { error.value = String(cause); }
 }
 function replaceSelectedMedia() { void native(async () => {
   const destination = draft; const id = selectedId.value; const previousAssetId = selected.value?.assetId;

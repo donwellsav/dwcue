@@ -1409,6 +1409,7 @@ void ProjectState::reset() {
         group_runs_.clear();
     }
     next_item_override_.clear(); next_item_override_manual_ = false; next_item_for_go_only_ = false;
+    (void)stop_card_item(active_card_uuid_);
     clear_diagnostic_cues();
 
     // Project reset is the lifetime boundary for override routing. Preview and
@@ -3246,6 +3247,14 @@ bool ProjectState::remove_item(const std::string& uuid) {
         }
     }
     if (removed) {
+        (void)stop_card_item(uuid);
+        if (!active_card_uuid_.empty()) {
+            bool active_card_exists = false;
+            for_each_item(document_, [&](const json& item, const std::string&) {
+                if (item.value("uuid", std::string{}) == active_card_uuid_) active_card_exists = true;
+            });
+            if (!active_card_exists) (void)stop_card_item(active_card_uuid_);
+        }
         std::vector<SequencedItem> removed_items;
         {
             std::lock_guard slock{sequencer_mutex_};
@@ -3761,6 +3770,50 @@ bool ProjectState::resume_item(const std::string& uuid, double position_sec,
     return play_item_impl(lifecycle_lock, uuid, -1.0, audio::CueId{}, position_sec, ItemPlayPhase::Recovery);
 }
 
+std::string ProjectState::active_card_uuid() const {
+    std::lock_guard lock{mutex_};
+    return active_card_uuid_;
+}
+
+bool ProjectState::play_card_item(const std::string& uuid) {
+    json card;
+    long long trigger_seq = 0;
+    std::string following;
+    std::function<void(const json&)> cb;
+    {
+        std::lock_guard lock{mutex_};
+        bool found = false;
+        for_each_item(document_, [&](const json& item, const std::string&) {
+            if (item.value("uuid", std::string{}) != uuid) return;
+            if (item.value("type", std::string{}) != "card") return;
+            found = true;
+            card = item;
+        });
+        if (!found) return false;
+        active_card_uuid_ = uuid;
+        trigger_seq = ++trigger_seq_counter_;
+        item_trigger_seq_[uuid] = trigger_seq;
+        following = resolve_next_item_locked(uuid, /*manual_go=*/true);
+        cb = ui_state_broadcaster_;
+    }
+    (void)set_next_item_override(following, /*manual=*/false);
+    if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_play"},
+                    {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"card", std::move(card)}});
+    return true;
+}
+
+bool ProjectState::stop_card_item(const std::string& uuid) {
+    std::function<void(const json&)> cb;
+    {
+        std::lock_guard lock{mutex_};
+        if (active_card_uuid_.empty() || active_card_uuid_ != uuid) return false;
+        active_card_uuid_.clear();
+        cb = ui_state_broadcaster_;
+    }
+    if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_stop"}, {"itemUuid", uuid}});
+    return true;
+}
+
 bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const std::string& uuid,
                                 double fade_in_override_sec,
                                 const audio::CueId& exclude_from_ducking,
@@ -3769,6 +3822,15 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
   // Guard the whole body: a malformed item field must never throw uncaught
   // into the network layer. (#5)
   try {
+    bool is_card = false;
+    {
+        std::lock_guard lock{mutex_};
+        for_each_item(document_, [&](const json& item, const std::string&) {
+            if (item.value("uuid", std::string{}) == uuid && item.value("type", std::string{}) == "card")
+                is_card = true;
+        });
+    }
+    if (is_card) return play_card_item(uuid);
     // Pending loader work is refused; cold decoder work releases lifecycle ownership below.
     if (!item_ready_to_play(uuid)) return false;
     const auto intent = playback_intent_revision_;
@@ -4310,6 +4372,7 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
                         {"message", "Start action target was unavailable or cyclic"},
                         {"item_uuid", uuid}, {"target_uuid", secondary}});
     }
+    (void)stop_card_item(active_card_uuid_);
     return intent == playback_intent_revision_ && generation == document_generation_;
   } catch (const std::exception& e) {
     Logger::error("ProjectState::play_item('{}') failed: {}", uuid, e.what());
@@ -4323,6 +4386,7 @@ bool ProjectState::stop_item(const std::string& uuid, const std::string& replace
     cancel_prepared_follows(uuid);
     if (replacement_uuid.empty()) cancel_group_runs_for_item(uuid);
     else (void)prepare_group_sequence_transition(uuid, replacement_uuid);
+    if (stop_card_item(uuid)) return true;
     audio::CueId cue;
     {
         std::lock_guard lock{mutex_};
@@ -4609,6 +4673,7 @@ void ProjectState::stop_all_cues(std::optional<long long> fade_ms) {
     for (const auto& item : stopped_items) release_duck_owners(item);
     // Global fade always wins over any per-track fade-out (force_fade = true).
     engine_.stop_all(std::chrono::milliseconds{resolved_ms}, /*force_fade=*/true);
+    (void)stop_card_item(active_card_uuid_);
 }
 
 bool ProjectState::set_next_item_override(const std::string& uuid, bool manual) {
@@ -4802,6 +4867,7 @@ json ProjectState::state_summary() const {
     // uuid → (cue, duration from decode metadata)
     std::vector<std::tuple<std::string, audio::CueId, double>> cue_pairs;
     std::string override_uuid;
+    std::string active_card;
     std::string selected_uuid;
     bool        show_mode_now = false;
     std::string locale_now;
@@ -4841,6 +4907,13 @@ json ProjectState::state_summary() const {
                     f.in_point  = it.value("inPoint",  0.0);
                     f.out_point = it.value("outPoint", 0.0);
                     f.index     = path;
+                    if (f.type == "card" && it.contains("card") && it["card"].is_object()) {
+                        const auto& card = it["card"];
+                        if (card.contains("timers") && card["timers"].is_array() && !card["timers"].empty()) {
+                            const auto& timer = card["timers"].front();
+                            f.duration = timer.value("durationSeconds", 0.0);
+                        }
+                    }
                     facts.emplace(uuid, std::move(f));
                 }
                 if (it.value("type", std::string{}) == "group" &&
@@ -4880,6 +4953,7 @@ json ProjectState::state_summary() const {
         }
 
         override_uuid = next_item_override_;
+        active_card   = active_card_uuid_;
         selected_uuid = selected_item_uuid_;
         show_mode_now = show_mode_;
         locale_now    = ui_locale_;
@@ -4907,6 +4981,10 @@ json ProjectState::state_summary() const {
         const auto s = pi->stats();
         if (s.transport == audio::TransportState::Stopped) continue;
         on_air.push_back(OnAir{uuid, cue.value, s.transport, s.playhead_seconds, duration});
+    }
+    // A played card is an active cue too, despite having no audio engine item.
+    if (!active_card.empty() && facts.count(active_card)) {
+        on_air.push_back(OnAir{active_card, "", audio::TransportState::Playing, 0.0, facts[active_card].duration});
     }
     // Document order (index path, lexicographic); QuickPlay items last.
     std::sort(on_air.begin(), on_air.end(), [&](const OnAir& a, const OnAir& b) {
@@ -5212,7 +5290,7 @@ bool ProjectState::trigger_item_impl(std::unique_lock<std::recursive_mutex>& lif
         }
     }
 
-    if (type == "audio") {
+    if (type == "audio" || type == "card") {
         const bool triggered = play_item_impl(lifecycle_lock, uuid, fade_in_override_sec,
             exclude_from_ducking, -1.0, already_started
                 ? ItemPlayPhase::AlreadyStarted : buffered ? ItemPlayPhase::Buffered : ItemPlayPhase::Immediate);

@@ -21,5 +21,15 @@ export function useStandaloneCard() {
     }
     return true;
   }
-  return { showCard };
+  async function returnToCuePicture() {
+    if (!window.cardStudio) return;
+    const { activeCues } = useAudioEngine();
+    const activeUuid = [...activeCues.value.keys()].find(uuid => useProject().findItemByUuid(uuid)?.type === 'card');
+    if (activeUuid) {
+      if (!await useLiveplayServer().stopItem(activeUuid)) throw new Error('Could not stop the active card cue.');
+    } else {
+      await window.cardStudio.selectOutput(false);
+    }
+  }
+  return { showCard, returnToCuePicture };
 }
