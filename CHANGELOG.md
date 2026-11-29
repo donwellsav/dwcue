@@ -10,7 +10,7 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 ### Current source follow-up — Cards as active playlist cues
 
-- Treat playlist cards as real cues when played. The native ProjectState records the active card and its trigger order, exposes it in playback state and reconnect snapshots, and resolves the following item through the same trigger/play path as audio. Playing another media item stops the active card and restores ordinary cue/assigned-card routing; **Return to cue picture**, Stop All, project reset, and deleting the card or its group clear it too.
+- Make playback exclusive: starting a playlist or QuickPlay card stops other media before taking output instead of playing over audio. Starting other media stops the active card. QuickPlay keeps its independent runtime origin and does not alter the playlist Up Next target. The native ProjectState records the active card and its trigger order, exposes it in playback state and reconnect snapshots, and resolves the following item through the same trigger/play path as audio. Playing another media item stops the active card and restores ordinary cue/assigned-card routing; **Return to cue picture**, Stop All, project reset, and deleting the card or its group clear it too.
 - Mirror native `card_play` and `card_stop` events into active cues and guarded card output. Failed card preflight stops the false active cue, and stopping one card cannot hide a different QuickPlay card. Playlist ON now calls the same `playItem()` command instead of maintaining a separate renderer-only card position. QuickPlay remains independent of playlist-cue ownership.
 
 ### Current source follow-up — Recovered streamlined improvements

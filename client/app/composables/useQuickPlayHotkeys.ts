@@ -2,7 +2,6 @@ import { isTextEntry } from '../utils/textEntry';
 import type { QuickPlaySlotKeyBinding, PlaybackKeyAction, AudioItem, CardItem, Project } from '~/types/project';
 import { DEFAULT_PLAYBACK_KEYS } from '../types/project';
 import { buildMediaQuickPlayCells } from '../utils/quickPlays';
-import { useStandaloneCard } from './useStandaloneCard';
 import { useManualPlaylistPlayback } from './useManualPlaylistPlayback';
 
 const RESERVED_COMBOS: QuickPlaySlotKeyBinding[] = [
@@ -214,7 +213,7 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
   const triggerSlot = async (slotIndex: number) => {
     const item = quickPlayCells.value[slotIndex];
     if (item?.type === 'card') {
-      try { return await useStandaloneCard().showCard(item); }
+      try { return await useLiveplayServer().playItem(item.uuid); }
       catch (cause) { showHeaderWarning(cause instanceof Error ? cause.message : String(cause)); return false; }
     }
     if (item) return playQuickPlay(item);

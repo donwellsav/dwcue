@@ -18,7 +18,7 @@ The playlist **Add Card** button, beside **Add Group**, opens a searchable visua
 
 Manual cards yield to real video, held frames and cue pictures. Mixed playlists support cards through Play Next, Enter/Space, F1 and MIDI with no default timed advance or time-to-next field. ON arms the following sibling for another manual action. The optional **Play next playlist item when the timer expires** checkbox enables one-shot countdown/target expiry advance; it is off by default and count-up timers never advance.
 
-Playing a standalone card registers it as an active cue with native trigger order. The next media start, Return to cue picture, Stop All, project reset, or deleting the card/group stops that cue and restores ordinary cue/assigned-card routing. ON uses the same native `playItem()` command as other media, so mixed Play Next does not depend on a separate renderer-only position.
+Playing a standalone or QuickPlay card stops other media instead of overlaying audio, then registers it as an active cue with native trigger order. Starting other media stops the active card. The next media start, Return to cue picture, Stop All, project reset, or deleting the card/group stops that cue and restores ordinary cue/assigned-card routing. ON uses the same native `playItem()` command as other media, so mixed Play Next does not depend on a separate renderer-only position.
 
 Standalone card rows display their first timer's live value (or a clock) and an **ON** button with running/paused state. ON validates and selects the card, then starts all of its timers through the guarded native runtime; QuickPlay and GO use the same operation. Clock-only cards switch on without audio or timer commands.
 

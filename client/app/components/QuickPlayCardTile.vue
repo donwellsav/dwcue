@@ -19,7 +19,6 @@
 <script setup lang="ts">
 import type { CardItem } from '~/types/project';
 import CardThumbnail from './cards/CardThumbnail.vue';
-import { useStandaloneCard } from '~/composables/useStandaloneCard';
 const props = defineProps<{ item: CardItem; position: number; hotkey?: unknown }>();
 const emit = defineEmits<{ remove: [] }>();
 const { uiMode } = useUiMode();
@@ -37,7 +36,7 @@ function dragStart(event: DragEvent) {
 async function show() {
   if (busy.value) return;
   busy.value = true; error.value = '';
-  try { await useStandaloneCard().showCard(props.item); }
+  try { await useLiveplayServer().playItem(props.item.uuid); }
   catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause); }
   finally { busy.value = false; }
 }

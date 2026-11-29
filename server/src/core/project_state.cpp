@@ -3775,7 +3775,19 @@ std::string ProjectState::active_card_uuid() const {
     return active_card_uuid_;
 }
 
-bool ProjectState::play_card_item(const std::string& uuid) {
+std::string ProjectState::active_card_origin() const {
+    std::lock_guard lock{mutex_};
+    return active_card_origin_;
+}
+
+bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
+    std::vector<std::string> other_media;
+    for (const auto& playing : state_summary()["playing"]) {
+        auto other_uuid = playing.value("itemUuid", std::string{});
+        if (!other_uuid.empty() && other_uuid != uuid) other_media.push_back(std::move(other_uuid));
+    }
+    // Cards are exclusive media like other cues, not an overlay on audio.
+    for (const auto& other_uuid : other_media) (void)stop_item(other_uuid, uuid);
     json card;
     long long trigger_seq = 0;
     std::string following;
@@ -3791,14 +3803,15 @@ bool ProjectState::play_card_item(const std::string& uuid) {
         });
         if (!found) return false;
         active_card_uuid_ = uuid;
+        active_card_origin_ = quick_play ? "quickplay" : "playlist";
         trigger_seq = ++trigger_seq_counter_;
         item_trigger_seq_[uuid] = trigger_seq;
         following = resolve_next_item_locked(uuid, /*manual_go=*/true);
         cb = ui_state_broadcaster_;
     }
-    (void)set_next_item_override(following, /*manual=*/false);
+    if (!quick_play) (void)set_next_item_override(following, /*manual=*/false);
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_play"},
-                    {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"card", std::move(card)}});
+                    {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"origin", active_card_origin_}, {"card", std::move(card)}});
     return true;
 }
 
@@ -3808,6 +3821,7 @@ bool ProjectState::stop_card_item(const std::string& uuid) {
         std::lock_guard lock{mutex_};
         if (active_card_uuid_.empty() || active_card_uuid_ != uuid) return false;
         active_card_uuid_.clear();
+        active_card_origin_ = "playlist";
         cb = ui_state_broadcaster_;
     }
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_stop"}, {"itemUuid", uuid}});
@@ -3823,14 +3837,17 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
   // into the network layer. (#5)
   try {
     bool is_card = false;
+    bool card_is_quick_play = false;
     {
         std::lock_guard lock{mutex_};
         for_each_item(document_, [&](const json& item, const std::string&) {
-            if (item.value("uuid", std::string{}) == uuid && item.value("type", std::string{}) == "card")
+            if (item.value("uuid", std::string{}) == uuid && item.value("type", std::string{}) == "card") {
                 is_card = true;
+                card_is_quick_play = is_quick_play_cue(item);
+            }
         });
     }
-    if (is_card) return play_card_item(uuid);
+    if (is_card) return play_card_item(uuid, card_is_quick_play);
     // Pending loader work is refused; cold decoder work releases lifecycle ownership below.
     if (!item_ready_to_play(uuid)) return false;
     const auto intent = playback_intent_revision_;

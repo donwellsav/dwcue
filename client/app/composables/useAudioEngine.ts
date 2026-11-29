@@ -400,7 +400,7 @@ export const useAudioEngine = () => {
       if (item?.type === 'card') {
         upsertActiveCue(item, 2, 0, null);
         listedItems.add(item.uuid);
-        void useStandaloneCard().showCard(item, true, 'playlist').catch(() => {});
+        void useStandaloneCard().showCard(item, true, snap.active_card_origin === 'quickplay' ? 'quickplay' : 'playlist').catch(() => {});
       }
     }
     let removed = false;
@@ -421,7 +421,7 @@ export const useAudioEngine = () => {
         if (item?.type !== 'card') break;
         upsertActiveCue(item, 2, 0, null, Number.isSafeInteger(patch.triggerSeq) ? patch.triggerSeq : undefined);
         recomputeActiveGroups();
-        void useStandaloneCard().showCard(item, true, 'playlist').catch(cause => {
+        void useStandaloneCard().showCard(item, true, patch.origin === 'quickplay' ? 'quickplay' : 'playlist').catch(cause => {
           void useLiveplayServer().stopItem(item.uuid);
           useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
         });

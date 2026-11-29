@@ -504,6 +504,7 @@ public:
     // Active playlist card, when a card has been played as a cue. Empty while
     // ordinary cue/assigned-card output owns the picture.
     std::string active_card_uuid() const;
+    std::string active_card_origin() const;
 
     // GO: trigger whatever is armed as "Up Next". Uses the user-set override
     // when present (consumed on success), otherwise derives the target from
@@ -917,9 +918,10 @@ private:
     void execute_custom_action(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const json& action);
     void cancel_prepared_follows(const std::string& changed_uuid = {});
     enum class ItemPlayPhase { Immediate, Validate, Prepare, AlreadyStarted, Recovery, Buffered, PrepareBuffered };
-    bool play_card_item(const std::string& uuid);
+    bool play_card_item(const std::string& uuid, bool quick_play = false);
     bool stop_card_item(const std::string& uuid);
     std::string active_card_uuid_;
+    std::string active_card_origin_ = "playlist";
     bool play_item_impl(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const std::string& uuid,
                         double fade_in_override_sec,
                         const audio::CueId& exclude_from_ducking,
