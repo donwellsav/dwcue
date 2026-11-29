@@ -44,6 +44,7 @@ export const useShowControl = () => {
   const selectedItems    = useState<Set<string>>('selectedItems', () => new Set());
   const uiMode           = useState<UiMode>('useUiMode.uiMode', () => 'edit');
   const currentLocale    = useState<string>('locale', () => 'en');
+  const { noteServerLocale } = useLocalization();
 
   const showMode = computed(() => uiMode.value === 'playback');
 
@@ -97,7 +98,9 @@ export const useShowControl = () => {
   };
 
   const applyLocale = (code: string) => {
-    if (!code || currentLocale.value === code) return;
+    if (!code) return;
+    noteServerLocale();
+    if (currentLocale.value === code) return;
     applyFromServer(() => { currentLocale.value = code; });
     try { localStorage.setItem('liveplay-locale', code); } catch { /* private browsing */ }
   };

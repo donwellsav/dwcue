@@ -6,6 +6,13 @@ This file records changes relative to the previous release. Keep unreleased work
 
 Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
+- Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
+
+### Current source follow-up — Recovered streamlined improvements
+
+- Integrate the abandoned streamlined localization work without losing 2.8.2's immediate English fallback. Load the catalog and only the needed language trees through trusted IPC, share successful/in-flight requests, retry failures, and fence saved/system/server locale races.
+- Combine the read-only Pre-show readiness report with explicit Level Check and Video Check controls/findings in one non-modal workspace. Settings keeps one entry into that workspace instead of duplicate execution controls. Opening or focusing the panel does not start playback or a video check. Existing on-demand Deno/yt-dlp initialization is retained.
+
 ### Current source follow-up — Fader range and readability
 
 - Cap cue gain controls at **+12 dB** instead of +10 dB in Properties and playlist level fields; group gain behavior is unchanged. Use sharper system-font numeric labels with tabular alignment and no synthetic font styling for fader values and scale markers.

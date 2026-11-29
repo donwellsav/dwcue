@@ -1,6 +1,6 @@
 # Cards usability — researched workplan and todo list
 
-Status: **implementation in progress following the user's instruction to work through this plan**. No phase is yet accepted as complete; source changes and observed native acceptance are tracked separately.
+Status: **implementation and native review in progress**. Dev43 is built for combined review; the latest gallery exclusions and quick background swatches are source-only. No phase is accepted as complete; source changes, packaged observations and remaining acceptance are tracked separately.
 Prepared 2026-11-25 for the existing `dwcue-2.8.2` working copy.
 
 ## 1. Goal and scope
@@ -253,3 +253,15 @@ The subsequent C4 source change consolidates existing new/saved/file insertion c
 The C7 source follow-up copies the owner's root inline styling, direction and language into the detached document and observes changes on both `<html>` and `#app`. The show's accent is set on `<html>`; copying only `#app` caused the observed detached blue-to-purple fallback. Dock/close retains the existing observer cleanup and editor lifecycle.
 
 These changes are not bundled in Dev18. Before accepting them, observe common text/image/clock/timer work at the existing C4 size targets; verify repeated **+ Part** choices, saved/file insertion, selected-part save/export, long/empty collections, precise geometry and small-window reachability without hidden tools. Verify initial and changed accents, direction, theme and zoom across detach/dock/close while preserving draft/history and explicit output safety. Non-test source checks do not establish these outcomes; native font failure resolution and portable save/reload/export remain open.
+
+### Current integration status — Dev43 and gallery follow-up
+
+**Recovery point:** `f6af3c0 Complete Cards playlist workflows and shared card services` commits the current Cards batch before streamlined integration. This includes destination/gallery assignment, independent playlist cards and QuickPlay operation, compact one-at-a-time playlist accordions, ON buttons with timer/clock readouts, manual Play Next and keyboard/MIDI support, video-priority behavior, optional timer-expiry advance, guarded output preflight, native playback-origin tracking and shared built-in card state. These are source implementations, not blanket native acceptance.
+
+**Dev43:** a full local macOS review application was produced and opened with normal settings. The initial workspace and Settings rendered with readable English, and the card gallery was visually observed. No physical output was activated. The complete Pre-show workflow, mixed playlist operation, detached QuickPlay, assignment picker, output precedence, font behavior and save/reload still require native review; packaging does not close those items.
+
+**Recovered streamlined work:** Dev43 also contains lazy locale loading with request sharing/retry/revision fencing and immediate English fallback, plus the combined readiness/Level Check/Video Check workspace with one Settings entry. Deferred import-tool setup was already present in 2.8.2 and was not changed. The experimental packaging and test scaffolding from the old streamlined clone were not imported.
+
+**Current source-only gallery follow-up:** the supplied Name, LED Wall, Bars · SDI, Chroma green and Chroma blue entries are excluded from the shared premade catalog without deleting user cards or removing underlying starter/pattern support. Both chroma colors remain background options rather than standalone cards. Playlist quick edit now offers Midnight, Black, White, Slate, Chroma green and Chroma blue one-click background swatches alongside the custom color picker. These changes pass the non-test client typecheck and are not in Dev43 or a newer package.
+
+**Next acceptance priorities:** review the combined Pre-show panel visually; exercise standalone ON/replay and mixed audio/card Play Next with no automatic advance by default; verify video precedence, detached QuickPlay origin behavior and timer-expiry opt-in; check standby/audio/group picker layout, save/reload, font diagnostics and dock/detach behavior. Batch any observed fixes before another meaningful numbered review build. Publishing, version changes, CI and website work remain separate.

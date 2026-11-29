@@ -1,6 +1,6 @@
 <template>
-  <!-- Read-only by design: nothing here starts, stops or reloads a cue, and
-       nothing is modal, so the transport and its keys stay live throughout. -->
+  <!-- The readiness report is read-only. Tests below require explicit action;
+       opening this non-modal panel never starts playback. Transport stays live. -->
   <section class="show-check" :aria-label="t('showCheck.title')" :aria-busy="busy">
     <header class="show-check__head">
       <span class="material-symbols-rounded show-check__mark" :class="`show-check__mark--${head.status}`"
@@ -20,7 +20,7 @@
           {{ t(`showCheck.status.${line.status}`) }}
         </span>
         <p class="show-check__detail">{{ text(line.detail) }}</p>
-        <Btn v-if="line.action === 'open-video-check'" type="button" class="show-check__action"
+        <Btn v-if="line.action === 'open-video-check' && canCheckVideo" type="button" class="show-check__action"
           :text="t('showCheck.video.open')" @click="openVideoCheck" />
 
         <ul v-if="line.entries.length" class="show-check__entries">
@@ -46,6 +46,32 @@
         </ul>
       </li>
     </ul>
+
+    <div class="show-check__tools">
+      <section class="show-check__tool" :aria-label="t('levelCheck.title')">
+        <h3>{{ t('levelCheck.title') }}</h3>
+        <p>{{ t(levelCheckCount === 0 ? 'levelCheck.unavailable' : 'levelCheck.hint') }}</p>
+        <button type="button" class="show-check__button" :class="{ 'show-check__button--on': levelCheckActive }"
+          :aria-pressed="levelCheckActive" :disabled="!levelCheckActive && levelCheckCount === 0"
+          @click="toggleLevelCheck">{{ t(levelCheckActive ? 'levelCheck.exit' : 'levelCheck.title') }}</button>
+      </section>
+      <section v-if="canCheckVideo" id="show-check-video" class="show-check__tool" tabindex="-1"
+        :aria-label="t('videoCheck.title')">
+        <h3>{{ t('videoCheck.title') }}</h3>
+        <p role="status">{{ videoCheckMessage }}</p>
+        <button type="button" class="show-check__button"
+          :disabled="videoCheckPhase !== 'running' && (!videoCheckReady || videoCheckTransportActive || videoCheckBusy)"
+          @click="videoCheckPhase === 'running' ? cancelVideoCheck() : startVideoCheck()">
+          {{ t(videoCheckPhase === 'running' ? 'videoCheck.cancel' : 'videoCheck.start') }}
+        </button>
+        <ul v-if="videoCheckFindings.length" class="show-check__findings" :aria-label="t('videoCheck.findings')">
+          <li v-for="finding in videoCheckFindings" :key="finding.uuid">
+            <strong>{{ finding.label }}{{ finding.label ? ' · ' : '' }}{{ finding.name }}</strong>
+            <span>{{ finding.detail }}</span>
+          </li>
+        </ul>
+      </section>
+    </div>
   </section>
 </template>
 
@@ -56,6 +82,20 @@ import type { CheckStatus, CheckText } from '~/utils/preShowCheck';
 
 const { t } = useLocalization();
 const { result, busy, outdated, checkedAt, run, reveal, openVideoCheck } = usePreShowCheck();
+const {
+  active: levelCheckActive, items: levelCheckItems, start: startLevelCheck, exit: exitLevelCheck,
+} = useLevelCheck();
+const levelCheckCount = computed(() => levelCheckItems.value.length);
+const toggleLevelCheck = () => {
+  if (levelCheckActive.value) void exitLevelCheck();
+  else startLevelCheck(); // Entering Level Check does not play; the bar controls playback.
+};
+const canCheckVideo = import.meta.client && !!window.electronAPI?.videoOutput?.checkFrame;
+const {
+  busy: videoCheckBusy, phase: videoCheckPhase, ready: videoCheckReady,
+  transportActive: videoCheckTransportActive, findings: videoCheckFindings, message: videoCheckMessage,
+  start: startVideoCheck, cancel: cancelVideoCheck,
+} = useVideoPreflight();
 
 // A plain circle for "not checked": a question mark would read as a help
 // affordance, and the status word beside it says what the circle means.
@@ -92,8 +132,7 @@ const headNote = computed(() => {
   return notes.join(' · ');
 });
 
-// Opening the panel is the request to check, including when it returns from
-// behind Settings after the video check was run there. Started here rather
+// Opening requests only the read-only readiness check. Started here rather
 // than after mounting so the first paint already says a check is running.
 void run();
 </script>
@@ -249,6 +288,55 @@ void run();
   margin-inline-start: var(--spacing-xs);
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+.show-check__tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--spacing-sm);
+}
+
+.show-check__tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px var(--spacing-sm);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius);
+  background: var(--color-surface);
+
+  h3 { font-size: var(--type-track-size); font-weight: 650; }
+  p { grid-column: 1; color: var(--color-text-secondary); }
+  &:focus { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
+
+.show-check__button {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: var(--panel-control-height);
+  padding: 4px var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--control-radius);
+  background: var(--color-surface-raised);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--color-surface-hover); }
+  &:disabled { color: var(--color-text-disabled); cursor: default; }
+  &--on { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-text-on-accent); }
+}
+
+.show-check__findings {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+  span { color: var(--color-danger); }
 }
 
 /* A narrow panel stacks each line: mark and title, then the sentence. */

@@ -24,36 +24,13 @@
           </button>
         </header>
 
-    <!-- Direct actions stay with Settings, but are not hidden under a particular
-         tab. Opening this strip never starts playback or a check. -->
+    <!-- One shared check workspace; output configuration stays in Settings. -->
     <div v-if="currentProject && !filePicker" class="show-checks">
       <section class="show-checks__row">
         <button type="button" class="modal-btn" aria-controls="workspace-import-host"
           :title="t('showCheck.hint')" @click="openShowCheck">{{ t('showCheck.title') }}</button>
         <p class="settings-help">{{ t('showCheck.hint') }}</p>
       </section>
-      <section class="show-checks__row">
-        <button type="button" class="modal-btn" :class="{ 'modal-btn--on': levelCheckActive }"
-          :aria-pressed="levelCheckActive" :disabled="!levelCheckActive && levelCheckCount === 0"
-          :title="t(levelCheckCount === 0 ? 'levelCheck.unavailable' : 'levelCheck.hint')"
-          @click="toggleLevelCheck">{{ t('levelCheck.title') }}</button>
-        <p class="settings-help">{{ t(levelCheckCount === 0 ? 'levelCheck.unavailable' : 'levelCheck.hint') }}</p>
-      </section>
-      <section v-if="canCheckVideo" class="show-checks__row">
-        <button type="button" class="modal-btn" :class="{ 'modal-btn--on': videoCheckPhase === 'running' }"
-          :disabled="videoCheckPhase !== 'running' && (!videoCheckReady || videoCheckTransportActive || videoCheckBusy)"
-          :title="t(videoCheckTransportActive ? 'videoCheck.waitForIdle' : 'videoCheck.help')"
-          @click="videoCheckPhase === 'running' ? cancelVideoCheck() : startVideoCheck()">
-          {{ t(videoCheckPhase === 'running' ? 'videoCheck.cancel' : 'videoCheck.start') }}
-        </button>
-        <p class="settings-help" role="status">{{ videoCheckMessage }}</p>
-      </section>
-      <ul v-if="canCheckVideo && videoCheckFindings.length" class="video-check-findings" :aria-label="t('videoCheck.findings')">
-        <li v-for="finding in videoCheckFindings" :key="finding.uuid">
-          <strong>{{ finding.label }}{{ finding.label ? ' · ' : '' }}{{ finding.name }}</strong>
-          <span>{{ finding.detail }}</span>
-        </li>
-      </ul>
     </div>
 
     <TabsContent v-for="tab in tabs" :key="tab.id" :value="tab.id" class="settings-tabpanel">
@@ -805,25 +782,8 @@ watch([activeTab, () => props.open], ([tab, open], previous) => {
   }
 }, { immediate: true });
 
-// Pre-show check opens its report in the lower panel, in place of Settings,
-// and runs itself there. Level Check walks each cue's loudest window on the
-// PROGRAM output (the external mixer must see it; preview routes elsewhere);
-// its bar lives in MainWorkspace and this only switches the mode.
+// Settings configures outputs; checks execute in the shared non-modal panel.
 const { open: openShowCheck } = usePreShowCheck();
-const {
-  active: levelCheckActive, items: levelCheckItems, start: startLevelCheck, exit: exitLevelCheck,
-} = useLevelCheck();
-const levelCheckCount = computed(() => levelCheckItems.value.length);
-const toggleLevelCheck = () => {
-  if (levelCheckActive.value) void exitLevelCheck();
-  else startLevelCheck();
-};
-const canCheckVideo = import.meta.client && !!window.electronAPI?.videoOutput?.checkFrame;
-const {
-  busy: videoCheckBusy, phase: videoCheckPhase, ready: videoCheckReady,
-  transportActive: videoCheckTransportActive, findings: videoCheckFindings, message: videoCheckMessage,
-  start: startVideoCheck, cancel: cancelVideoCheck,
-} = useVideoPreflight();
 const tabs = computed<SettingsTab[]>(() => [
   { id: 'audio', icon: 'graphic_eq', label: t('settings.tabAudioRouting') },
   { id: 'playback', icon: 'play_circle', label: t('settings.tabPlaybackBehaviour') },
@@ -1607,31 +1567,8 @@ function close() {
   border-inline-start: 1px solid var(--color-border);
 }
 .show-checks__row > .settings-help { margin: 0; min-width: 0; }
-.show-checks > .video-check-findings { grid-column: 1 / -1; }
 .show-checks__row > .modal-btn { flex: none; font-weight: 600; }
 .show-checks__row > .modal-btn:disabled { color: var(--color-text-disabled); cursor: default; }
-/* A check that is running: the button is filled, not just tinted. */
-.modal-btn.modal-btn--on,
-.modal-btn.modal-btn--on:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
-}
-.video-check-findings {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--type-metadata-size);
-}
-.video-check-findings li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--spacing-sm);
-  padding: 4px var(--spacing-sm);
-  overflow-wrap: anywhere;
-}
-.video-check-findings li + li { border-top: 1px solid var(--color-border); }
-.video-check-findings li > span { color: var(--color-danger); }
 
 .settings-content--help {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));

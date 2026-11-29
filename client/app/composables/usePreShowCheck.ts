@@ -75,7 +75,6 @@ export function usePreShowCheck() {
   const videoIssues = useVideoPreflightIssues();
   const videoSummary = useVideoPreflightSummary();
   const showProjectSettings = useState('showProjectSettings', () => false);
-  const settingsTab = useState('projectSettingsTab', () => 'audio');
   const snapshot = useState<CheckSnapshot | null>('preShowCheck.snapshot', () => null);
   const busy = useState<boolean>('preShowCheck.busy', () => false);
   const appVersion = useState<string | null>('preShowCheck.appVersion', () => null);
@@ -250,11 +249,15 @@ export function usePreShowCheck() {
     }
   }
 
-  // The video check lives in Settings › Video Output. This panel stays set
-  // underneath and checks again when Settings closes.
+  // Both the readiness summary and advanced Settings reveal the same panel.
+  // Focusing its video section never starts a check or playback.
   function openVideoCheck() {
-    settingsTab.value = 'video';
-    showProjectSettings.value = true;
+    open();
+    void nextTick(() => {
+      const section = document.getElementById('show-check-video');
+      section?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      section?.focus({ preventScroll: true });
+    });
   }
 
   return { result, busy, outdated, checkedAt, isOpen, run, open, close, toggle, reveal, openVideoCheck };
