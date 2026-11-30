@@ -5998,6 +5998,120 @@ bool ProjectState::start_preview(const std::string& item_uuid, json* result) {
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// Card music — a song played through the normal outputs, outside the cue system
+// ---------------------------------------------------------------------------
+void ProjectState::reap_card_music() {
+    std::vector<audio::CueId> done;
+    {
+        std::lock_guard lock{mutex_};
+        auto& retired = card_music_retired_;
+        for (auto it = retired.begin(); it != retired.end();) {
+            const auto cue = engine_.find_cue(*it);
+            if (!cue || cue->stats().transport == audio::TransportState::Stopped) { done.push_back(*it); it = retired.erase(it); }
+            else ++it;
+        }
+    }
+    for (const auto& id : done) engine_.unload_cue(id);
+}
+
+bool ProjectState::start_card_music(const std::string& item_uuid, const std::string& owner_uuid, std::string* error) {
+    const auto fail = [&](std::string message) { if (error) *error = std::move(message); return false; };
+    reap_card_music();
+    json item;
+    detail::MediaPaths paths;
+    std::string device_override;
+    {
+        std::lock_guard lock{mutex_};
+        for_each_item(document_, [&](json& it, const std::string&) {
+            if (it.value("uuid", std::string{}) == item_uuid && it.value("type", std::string{}) == "audio") item = it;
+        });
+        if (item.empty()) return fail("song not found in this show");
+        paths = media_paths(item, document_.value("folderPath", std::string{}));
+        if (item.contains("deviceOverride") && item["deviceOverride"].is_string()) device_override = item["deviceOverride"].get<std::string>();
+    }
+    const auto file = resolve_media_path(paths);
+    if (file.empty()) return fail("song file not found");
+    const auto cue_id = engine_.load_cue_no_route(file);
+    if (cue_id.empty()) return fail("song could not be decoded");
+    const auto cue = engine_.find_cue(cue_id);
+    const double in_point = item.value("inPoint", 0.0);
+    if (!cue) { engine_.unload_cue(cue_id); return fail("song could not be decoded"); }
+    apply_audio_item_levels(item, cue);
+    cue->set_out_point_seconds(item.value("outPoint", 0.0) > in_point ? item.value("outPoint", 0.0) : 0.0);
+    cue->set_loop(false, in_point);
+    if (!cue->prime(2.0, in_point)) { engine_.unload_cue(cue_id); return fail("song could not be read"); }
+    // Same output as the playlist song: its own output, else Main.
+    audio::MixerChannelId mixer;
+    {
+        std::unique_lock lifecycle_lock{playback_lifecycle_mutex_};
+        mixer = device_override.empty() ? ensure_program_main(lifecycle_lock, [] { return true; })
+                                        : ensure_device_routing(device_override, &lifecycle_lock);
+    }
+    if (mixer.empty()) { engine_.unload_cue(cue_id); return fail("output could not be opened"); }
+    route_cue_to_mixer(cue_id, mixer);
+    audio::CueId previous;
+    {
+        std::lock_guard lock{mutex_};
+        cue->set_group_gain_linear(group_gain_locked(item_uuid));
+        previous = card_music_cue_;
+        card_music_cue_ = cue_id;
+        card_music_item_uuid_ = item_uuid;
+        card_music_owner_uuid_ = owner_uuid;
+        if (!previous.empty()) card_music_retired_.push_back(previous);
+    }
+    if (!previous.empty()) engine_.stop(previous);
+    engine_.play(cue_id);
+    Logger::playback("CARD MUSIC: '{}' for card '{}'", item.value("displayName", item_uuid), owner_uuid);
+    return true;
+}
+
+void ProjectState::stop_card_music(bool fade) {
+    audio::CueId cue;
+    {
+        std::lock_guard lock{mutex_};
+        cue = card_music_cue_;
+        card_music_cue_ = audio::CueId{};
+        card_music_item_uuid_.clear();
+        card_music_owner_uuid_.clear();
+        if (!cue.empty() && fade) card_music_retired_.push_back(cue);
+    }
+    if (cue.empty()) return;
+    engine_.stop(cue);
+    if (!fade) engine_.unload_cue(cue);
+}
+
+bool ProjectState::pause_card_music(bool paused) {
+    const auto cue = engine_.find_cue([&] { std::lock_guard lock{mutex_}; return card_music_cue_; }());
+    if (!cue) return false;
+    if (paused) cue->pause(); else cue->resume();
+    return true;
+}
+
+bool ProjectState::seek_card_music(double seconds) {
+    const auto cue = engine_.find_cue([&] { std::lock_guard lock{mutex_}; return card_music_cue_; }());
+    if (!cue || !std::isfinite(seconds) || seconds < 0.0) return false;
+    cue->seek_seconds(seconds);
+    return true;
+}
+
+json ProjectState::card_music_state() {
+    reap_card_music();
+    audio::CueId id; std::string item, owner;
+    {
+        std::lock_guard lock{mutex_};
+        id = card_music_cue_; item = card_music_item_uuid_; owner = card_music_owner_uuid_;
+    }
+    const auto cue = id.empty() ? nullptr : engine_.find_cue(id);
+    if (!cue) return json{{"active", false}};
+    const auto stats = cue->stats();
+    const bool ended = cue->take_natural_end();
+    const char* transport = ended ? "ended"
+        : stats.transport == audio::TransportState::Stopped ? "stopped"
+        : stats.transport == audio::TransportState::Paused ? "paused" : "playing";
+    return json{{"active", true}, {"itemUuid", item}, {"ownerUuid", owner}, {"transport", transport}, {"playheadSec", stats.playhead_seconds}};
+}
+
 bool ProjectState::stop_preview(json* result) {
     std::unique_lock lifecycle_lock{playback_lifecycle_mutex_};
     ++preview_intent_revision_;

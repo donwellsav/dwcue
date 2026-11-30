@@ -786,6 +786,12 @@ function createClient() {
     return rest<any>('/api/state/summary');
   }
 
+  /** Card music: a song through the normal outputs, outside the cue system. */
+  async function cardMusic(body?: Record<string, unknown>) {
+    return rest<{ active: boolean; itemUuid?: string; ownerUuid?: string; transport?: 'playing' | 'paused' | 'stopped' | 'ended'; playheadSec?: number }>(
+      '/api/card-music', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  }
+
   async function fetchProjectHeader(signal?: AbortSignal) {
     return convertLegacyQuickPlayNames(await rest<{
       name: string;
@@ -1711,6 +1717,7 @@ function createClient() {
     fetchProject,
     fetchProjectHeader,
     getStateSummary,
+    cardMusic,
     fetchProjectItemsPage,
     fetchProjectProgress,
     loadProjectFromPath,

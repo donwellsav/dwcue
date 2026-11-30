@@ -8,7 +8,13 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev72
+### Current review copy — Dev73
+
+- **Card music now plays through the audio engine**, like any other song: the song's own output (Main unless it has its own), Main faders, meters and limiter, with its level, fades and in/out points. New engine commands `/api/card-music` (play, stop, pause/resume, seek, status) load a separate engine copy of the song that is never registered as a cue.
+- It still stays out of the cue system: it is never listed as playing, never changes Play Next or the playlist order, never runs end behaviours, and never triggers groups or ducking. Stop All stops it too.
+- Verified in Dev73 on the copied show: card on → the engine played the first ticked song while `playing` listed only the card, and the Main meters showed signal; Next song switched the engine to the second song with Play Next unchanged; Play Next off the card (and the card's timer ending) stopped the engine music.
+
+### Review copy — Dev72
 
 - **Card controls moved from the playlist dropdown to the bottom Properties panel.** The playlist card row is one neat line, and its gear opens the card's properties, just like songs and groups. Show Mode can still open a card's Simple controls.
 - **Simple / Advanced** tabs in the panel header, remembered on this computer. Simple: clock strip, preview, Playback (Auto-start, Timer ends) and the music player. Advanced adds Timer setup, Look (with Open in designer) and the full music song checklist.

@@ -1,8 +1,9 @@
 import type { AudioItem, CardItem, PlaylistItem } from '~/types/project';
 
 /**
- * A card's own music player. It plays the songs ticked on one playlist card,
- * with each song's playlist settings (in/out, level, fades). It is not a cue:
+ * A card's own music player. It plays the songs ticked on one playlist card
+ * through the engine's normal outputs (Main faders, meters, limiter), with
+ * each song's playlist settings (in/out, level, fades). It is not a cue:
  * it never appears as playing, never changes Play Next and never starts cues.
  * Auto-play starts it when its card goes on; it always stops when its card
  * goes off.
@@ -13,10 +14,7 @@ const index = ref(0);
 const playing = ref(false);
 const position = ref(0);
 const error = ref('');
-let audio: HTMLAudioElement | null = null;
-let context: AudioContext | null = null;
-let gain: GainNode | null = null;
-let fadingOut = false;
+let poller: ReturnType<typeof setInterval> | undefined;
 let installed = false;
 
 export function cardMusicSelection(item: CardItem): string[] {
@@ -53,64 +51,36 @@ export function useCardMusic() {
   });
   const inPoint = (track: AudioItem) => track.inPoint || 0;
   const outPoint = (track: AudioItem) => track.outPoint || track.duration || 0;
-  function url(track: AudioItem) {
-    const params = new URLSearchParams({ item_uuid: track.uuid, source_revision: '1' });
-    if (server.projectSessionId) params.set('project_session_id', String(server.projectSessionId));
-    if (server.effectiveAccessToken) params.set('access_token', String(server.effectiveAccessToken));
-    return `${String(server.serverUrl || '').replace(/\/+$/, '')}/api/media?${params}`;
+  async function engine(body?: Record<string, unknown>) { return server.cardMusic(body); }
+  function stopPolling() { if (poller) { clearInterval(poller); poller = undefined; } }
+  /** Follow the engine copy: playhead, and the next song after a natural end. */
+  function startPolling() {
+    stopPolling();
+    poller = setInterval(async () => {
+      try {
+        const state = await engine();
+        if (!state.active) { finish(); return; }
+        position.value = state.playheadSec ?? position.value;
+        playing.value = state.transport === 'playing';
+        if (state.transport === 'ended') await advance();
+        else if (state.transport === 'stopped') finish();
+      } catch { /* transient: the next poll retries */ }
+    }, 250);
   }
-  function ensureAudio() {
-    if (audio) return audio;
-    audio = new Audio();
-    audio.preload = 'auto';
-    audio.crossOrigin = 'anonymous';
-    context = new AudioContext();
-    gain = context.createGain();
-    context.createMediaElementSource(audio).connect(gain).connect(context.destination);
-    audio.addEventListener('timeupdate', onTime);
-    audio.addEventListener('ended', () => void advance());
-    audio.addEventListener('error', () => { if (audio?.src) { error.value = `${current.value?.displayName ?? 'Song'} could not be played.`; void advance(); } });
-    audio.addEventListener('play', () => { playing.value = true; });
-    audio.addEventListener('pause', () => { playing.value = false; });
-    return audio;
-  }
-  function level(track: AudioItem) { return Math.max(0, Math.min(2, Number.isFinite(track.volume) ? track.volume : 1)); }
-  function ramp(to: number, seconds: number) {
-    if (!gain || !context) return;
-    const now = context.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(to, now + Math.max(0.01, seconds));
-  }
-  function onTime() {
-    const track = current.value;
-    if (!audio || !track) return;
-    position.value = audio.currentTime;
-    const end = outPoint(track);
-    // The song's own end fade before its out point, then on to the next song.
-    if (!fadingOut && track.stopFade > 0 && end - audio.currentTime <= track.stopFade) { fadingOut = true; ramp(0, end - audio.currentTime); }
-    if (end > 0 && audio.currentTime >= end) void advance();
-  }
-  async function load(track: AudioItem, autoplay: boolean) {
-    const element = ensureAudio();
-    fadingOut = false;
+  async function load(track: AudioItem) {
     error.value = '';
-    element.src = url(track);
-    element.currentTime = inPoint(track);
     position.value = inPoint(track);
-    if (!autoplay) return;
-    await context?.resume();
-    if (gain) gain.gain.value = track.playFade > 0 ? 0 : level(track);
-    await element.play();
-    if (track.playFade > 0) ramp(level(track), track.playFade);
+    await engine({ action: 'play', itemUuid: track.uuid, ownerUuid: ownerUuid.value });
+    playing.value = true;
+    startPolling();
   }
   async function advance() {
-    if (index.value + 1 >= queue.value.length) { finish(); return; }
+    if (index.value + 1 >= queue.value.length) { await engine({ action: 'stop', fade: false }).catch(() => {}); finish(); return; }
     index.value++;
-    if (current.value) await load(current.value, true).catch(cause => { error.value = String(cause); });
+    if (current.value) await load(current.value).catch(cause => { error.value = cause instanceof Error ? cause.message : String(cause); finish(); });
   }
   function finish() {
-    audio?.pause();
+    stopPolling();
     playing.value = false;
     index.value = 0;
     if (current.value) position.value = inPoint(current.value);
@@ -118,38 +88,30 @@ export function useCardMusic() {
   /** Start this card's music from the first ticked song (or resume it). */
   async function play(card: CardItem) {
     try {
-      if (ownerUuid.value === card.uuid && audio?.src && current.value && !playing.value) {
-        await context?.resume();
-        if (gain) gain.gain.value = level(current.value);
-        await audio.play();
-        return;
+      if (ownerUuid.value === card.uuid && poller && !playing.value) {
+        await engine({ action: 'resume' }); playing.value = true; return;
       }
       const tracks = tracksFor(card);
       if (!tracks.length) { error.value = 'Tick at least one song.'; return; }
       ownerUuid.value = card.uuid;
       queue.value = tracks.map(track => track.uuid);
       index.value = 0;
-      await load(tracks[0]!, true);
-    } catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause); }
+      await load(tracks[0]!);
+    } catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause); finish(); }
   }
-  function pause() { audio?.pause(); }
-  /** Stop with the playing song's own stop fade. */
+  function pause() { void engine({ action: 'pause' }).then(() => { playing.value = false; }).catch(() => {}); }
+  /** Stop with the playing song's own stop fade (the engine applies it). */
   function stop(fade = true) {
-    const track = current.value;
-    const seconds = fade && playing.value && track ? Math.max(0, track.fadeOutDuration || 0) : 0;
-    const element = audio;
-    const owner = ownerUuid.value;
-    if (seconds > 0 && element) {
-      ramp(0, seconds);
-      setTimeout(() => { if (ownerUuid.value === owner && element === audio) finish(); }, seconds * 1000);
-    } else finish();
+    finish();
+    void engine({ action: 'stop', fade }).catch(() => {});
   }
   function skip(card: CardItem) {
     if (ownerUuid.value !== card.uuid || !queue.value.length) return play(card);
     return advance();
   }
   function seek(seconds: number) {
-    if (audio && current.value) { audio.currentTime = seconds; position.value = seconds; }
+    position.value = seconds;
+    void engine({ action: 'seek', seconds }).catch(() => {});
   }
   /** Follow the card cues: auto-play on, always stop when the owner goes off. */
   function install() {

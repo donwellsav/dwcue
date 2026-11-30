@@ -4607,6 +4607,29 @@ void ControlServer::install_routes() {
             return json_ok(json({{"ok", true}, {"slot", slot}}));
         });
 
+    // ---- Card music (outside the cue system) ----
+    CROW_ROUTE(app, "/api/card-music").methods(crow::HTTPMethod::Get)
+        ([this] { return json_ok(state_.card_music_state()); });
+    CROW_ROUTE(app, "/api/card-music").methods(crow::HTTPMethod::Post)
+        ([this](const crow::request& req) {
+            try {
+                const auto j = json::parse(req.body);
+                const auto action = j.value("action", std::string{"play"});
+                if (action == "play") {
+                    std::string error;
+                    if (!state_.start_card_music(j.value("itemUuid", std::string{}), j.value("ownerUuid", std::string{}), &error))
+                        return json_err(400, error.empty() ? "card music could not start" : error);
+                } else if (action == "stop") {
+                    state_.stop_card_music(j.value("fade", true));
+                } else if (action == "pause" || action == "resume") {
+                    if (!state_.pause_card_music(action == "pause")) return json_err(409, "no card music playing");
+                } else if (action == "seek") {
+                    if (!state_.seek_card_music(j.value("seconds", -1.0))) return json_err(409, "card music could not seek");
+                } else return json_err(400, "unknown card music action");
+                return json_ok(state_.card_music_state());
+            } catch (const std::exception& e) { return json_err(400, e.what()); }
+        });
+
     // ---- Preview (DJ-style pre-listening on settings.previewDevice) ----
     CROW_ROUTE(app, "/api/preview").methods(crow::HTTPMethod::Get)
         ([this] {

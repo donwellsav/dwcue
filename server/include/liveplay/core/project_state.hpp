@@ -544,6 +544,16 @@ public:
     // on success.
     // Capture the committed identity before an unlocked completion can be superseded.
     bool start_preview(const std::string& item_uuid, json* result = nullptr);
+
+    // Card music: plays one song through its normal output (Main faders,
+    // meters, limiter) with its level, fades and in/out points, but outside
+    // the cue system. It is never a playing cue, never moves Up Next and never
+    // runs end behaviours. At most one card-music song plays at a time.
+    bool start_card_music(const std::string& item_uuid, const std::string& owner_uuid, std::string* error = nullptr);
+    void stop_card_music(bool fade = true);
+    bool pause_card_music(bool paused);
+    bool seek_card_music(double seconds);
+    json card_music_state();
     bool stop_preview(json* result = nullptr);
     json preview_state() const;
     // uuid of the currently-previewing item, or empty if no preview active.
@@ -759,6 +769,11 @@ private:
     // Preview state. The preview infrastructure is opened lazily on first
     // preview request, then re-used (cheaper than reopening the audio
     // device every time the user pre-listens to a new cue).
+    audio::CueId           card_music_cue_;           // guarded by mutex_
+    std::string            card_music_item_uuid_;
+    std::string            card_music_owner_uuid_;
+    std::vector<audio::CueId> card_music_retired_;    // fading out; unloaded once stopped
+    void reap_card_music();
     audio::CueId           preview_cue_;
     std::uint64_t          preview_intent_revision_ = 0; // guarded by playback_lifecycle_mutex_
     std::uint64_t          preview_state_revision_ = 0; // guarded by mutex_

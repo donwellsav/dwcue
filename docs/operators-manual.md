@@ -767,7 +767,7 @@ Native owns activation, trigger order and the next target. Late preparation, sta
 
 **Card music and QuickPlay**
 
-**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. The player has Play/Pause, Stop, Next song and a seek bar. It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
+**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. It plays through the normal outputs, faders and meters like any song. The player has Play/Pause, Stop, Next song and a seek bar. It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
 
 Drag a card to reorder it or drop it into QuickPlay. A QuickPlay tile or hotkey shows the card without audio, and removing the tile leaves the playlist card intact. **Edit** opens the full designer; **Replace assigned card** updates that playlist item. Open, Save, Copy and Export remain explicit Cards-page actions. Opening Cards never opens a file dialog. Cards can contain text, timers, clocks, images, shapes and groups, and parts can be renamed.
 
