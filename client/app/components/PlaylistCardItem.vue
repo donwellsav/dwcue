@@ -10,7 +10,7 @@
     <span class="playlist-card-item__index">{{ formatItemIndex(item.index) }}</span>
     <span class="playlist-card-item__identity">
       <strong>{{ item.displayName }}</strong>
-      <small>{{ item.linkedMediaUuid ? 'Card · linked media' : 'Card · independent' }}</small>
+      <small>{{ item.linkedMediaUuid ? 'Card · assigned audio' : 'Card · independent' }}</small>
     </span>
     <span class="playlist-card-item__timing" :class="{ 'is-on': isOn }">
       <strong>{{ timingDisplay }}</strong><small>{{ timingLabel }}</small>
@@ -25,6 +25,7 @@
       <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
       <div class="playlist-card-item__edit-stack">
         <CardQuickEdit v-if="!showMode" :item="item" />
+        <CardLinkedMediaPlayer :item="item" />
         <CardPlaylistTimerControls v-if="item.card.timers.length" :card="item.card" />
       </div>
     </div>
@@ -36,6 +37,7 @@ import type { CardItem, PlaylistItem } from '~/types/project';
 import type { CardModule } from '~/types/card';
 import CardThumbnail from './cards/CardThumbnail.vue';
 import CardQuickEdit from './CardQuickEdit.vue';
+import CardLinkedMediaPlayer from './CardLinkedMediaPlayer.vue';
 import CardPlaylistTimerControls from './cards/CardPlaylistTimerControls.vue';
 import Btn from './Btn.vue';
 import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';

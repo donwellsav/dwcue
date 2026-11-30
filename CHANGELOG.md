@@ -8,6 +8,12 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current review copy — Dev58
+
+- Start a manually armed Play Next card when the preceding video reaches its natural end, even when that video has no automatic end behavior. Include active-card identity in `/api/state/summary` so output preparation and timer startup accept the playlist card instead of rejecting it.
+- Keep playlist-card origin separate from QuickPlay using playlist indices, and add an **Assigned audio** subplayer to the card accordion with Play/Pause, Stop and Seek. Assigned audio uses an independent media element: it never starts another cue, changes Play Next, joins `playing`, or requires preview-device configuration. Card playback does not start assigned audio.
+- Verified in the copied real show with the full, unmodified video: natural video end started Break timer as a playlist card and displayed its running countdown on Video Output; the next media cue stopped the card. Assigned audio Play/Pause/Stop/Seek worked independently with native `playing` unchanged and Play Next unchanged.
+
 ### Current review copy — Dev52
 
 - Package the current card lifecycle corrections in **DonWells Cue 2.8.2 Dev52**, built from commit `7462edb` and opened for review. Dev49–Dev51 predate these corrections and remain retained but outdated.

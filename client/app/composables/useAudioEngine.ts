@@ -143,10 +143,6 @@ export const useAudioEngine = () => {
     return null;
   };
 
-  function containsPlaylistUuid(item: PlaylistItem, uuid: string): boolean {
-    return item.uuid === uuid || (item.type === 'group' && item.children.some(child => containsPlaylistUuid(child, uuid)));
-  }
-
   // Build the trimmed (in→out) duration for an audio item.
   const trimmedDuration = (item: AudioItem): number => {
     const inP  = item.inPoint  || 0;
@@ -376,9 +372,7 @@ export const useAudioEngine = () => {
       const videoTriggerSeq = Number.isSafeInteger(trigger_seq) ? Number(trigger_seq) : null;
       for (const uuid of activeCues.value.keys()) {
         const active = findItemByUuid(uuid);
-        const linked = active?.type === 'card' && active.linkedMediaUuid ? findItemByUuid(active.linkedMediaUuid) : null;
-        const linkedContains = linked?.type === 'group' && containsPlaylistUuid(linked, item.uuid);
-        if (active?.type !== 'card' || active.linkedMediaUuid === item.uuid || linkedContains || cardStopRequests.has(uuid)) continue;
+        if (active?.type !== 'card' || cardStopRequests.has(uuid)) continue;
         // A stale status event from the outgoing video must not stop the card
         // that just replaced it. Only a newer video start owns this handoff.
         const cardTriggerSeq = activeCues.value.get(uuid)?.triggerSeq;

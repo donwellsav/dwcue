@@ -757,6 +757,7 @@ Gallery choices insert before the selected playlist item, or append when nothing
 **Operate a playlist card**
 
 - **Play Next**, Enter/Space, F1 and MIDI activate the card and start its timers. There is no separate ON button.
+- When a video reaches its natural end with a card selected as Play Next, the card starts even if the video has no automatic end behavior.
 - A previous video's held final frame yields to the card. Actively playing video suppresses it, and starting the next valid media item stops the card and its timers. If the next item is not ready, the current card remains active.
 - The next item follows normal playlist order, including out of nested groups. Play Next also advances away from a card when automatic cueing without end behavior is disabled.
 - Return to cue picture, Stop All, project reset, or deleting the card/group stops the card and restores ordinary cue/assigned-card routing.
@@ -764,11 +765,9 @@ Gallery choices insert before the selected playlist item, or append when nothing
 
 Native owns activation, trigger order and the next target. Late preparation, stale stop events and old snapshots cannot restart or remove a newer cue. Duplicated cards have independent runtime identities, and reconnecting does not restart ended countdowns.
 
-**Linked media and QuickPlay**
+**Assigned audio and QuickPlay**
 
-**Linked media** optionally starts an audio file or safe group with the card as one combined cue. Groups containing the card itself are excluded. Next media, Return and Stop All stop both. If linked media is missing or cannot start, the card still plays independently and shows a warning. Linked-group children retain card ownership, and ordinary group/audio card assignments are unchanged.
-
-Enable **Play next playlist item when linked media ends** to advance when that linked file or group completes. This is off by default; otherwise the card stays on output and the following item is armed. QuickPlay copies remain ordinary exclusive cards.
+**Assigned audio** gives the card an optional independent audio player in its accordion. Choose an audio file, then use **Play/Pause**, **Stop** and the seek bar. Assigned audio is not a playlist cue: it does not start another cue, change Play Next, appear in native `playing`, or start automatically with the card. It uses the independent media player, so no preview-device setup is required.
 
 Drag a card to reorder it or drop it into QuickPlay. A QuickPlay tile or hotkey shows the card without audio, and removing the tile leaves the playlist card intact. **Edit** opens the full designer; **Replace assigned card** updates that playlist item. Open, Save, Copy and Export remain explicit Cards-page actions. Opening Cards never opens a file dialog. Cards can contain text, timers, clocks, images, shapes and groups, and parts can be renamed.
 

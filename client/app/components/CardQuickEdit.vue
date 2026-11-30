@@ -40,16 +40,13 @@
     <label v-if="timer && timer.mode !== 'countup'" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnTimerEnd === true" :disabled="busy"
       @change="change(item => { item.advanceOnTimerEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when the timer expires</label>
     <fieldset class="card-quick-edit__linked" :disabled="busy">
-      <legend>Linked media</legend>
-      <label>Play with card<select :value="item.linkedMediaUuid || ''" @change="setLinkedMedia(($event.target as HTMLSelectElement).value)">
+      <legend>Assigned audio</legend>
+      <label>Audio file<select :value="item.linkedMediaUuid || ''" @change="setLinkedMedia(($event.target as HTMLSelectElement).value)">
         <option value="">None — card only</option>
-        <option v-if="item.linkedMediaUuid && !linkedItem" :value="item.linkedMediaUuid" disabled>Missing linked media</option>
-        <optgroup label="Groups"><option v-for="group in groupOptions" :key="group.uuid" :value="group.uuid">{{ group.displayName }}</option></optgroup>
-        <optgroup label="Audio files"><option v-for="audio in audioOptions" :key="audio.uuid" :value="audio.uuid">{{ audio.displayName }}</option></optgroup>
+        <option v-if="item.linkedMediaUuid && !linkedItem" :value="item.linkedMediaUuid" disabled>Missing assigned audio</option>
+        <option v-for="audio in audioOptions" :key="audio.uuid" :value="audio.uuid">{{ audio.displayName }}</option>
       </select></label>
-      <label v-if="item.linkedMediaUuid" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnLinkedMediaEnd === true" :disabled="busy"
-        @change="change(item => { item.advanceOnLinkedMediaEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when linked media ends</label>
-      <small v-if="item.linkedMediaUuid">Starts with Play Next/GO. Next media or Stop All stops both.</small>
+      <small v-if="item.linkedMediaUuid">Use the independent player below. Assigned audio does not start cues or change Play Next.</small>
     </fieldset>
     <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
       <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />
@@ -60,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import type { CardItem, GroupItem, PlaylistItem } from '~/types/project';
+import type { CardItem } from '~/types/project';
 import type { CardModule, CardTimerDefinition } from '~/types/card';
 const props = defineProps<{ item: CardItem }>();
 const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
@@ -89,10 +86,6 @@ const clock = computed(() => {
 const clockTimeZones = ['UTC', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Asia/Dubai', 'Asia/Tokyo', 'Australia/Sydney'];
 const linkedItem = computed(() => props.item.linkedMediaUuid ? findItemByUuid(props.item.linkedMediaUuid) : null);
 const audioOptions = computed(() => getAllItemsFlat(currentProject.value?.items ?? []).filter(item => item.type === 'audio'));
-const groupOptions = computed(() => getAllItemsFlat(currentProject.value?.items ?? []).filter(item => item.type === 'group' && !containsUuid(item as GroupItem, props.item.uuid)) as GroupItem[]);
-function containsUuid(item: PlaylistItem, uuid: string): boolean {
-  return item.uuid === uuid || (item.type === 'group' && item.children.some(child => containsUuid(child, uuid)));
-}
 function setLinkedMedia(uuid: string) {
   void change(item => {
     item.linkedMediaUuid = uuid || undefined;
