@@ -1,11 +1,11 @@
 <template>
   <section class="card-quick-edit" :class="`card-quick-edit--${section}`" @click.stop>
     <template v-if="section === 'playback'">
-      <label class="card-quick-edit__switch">
-        <input type="checkbox" role="switch" :checked="item.autoStart !== false" :disabled="busy"
-          @change="change(item => { item.autoStart = ($event.target as HTMLInputElement).checked; })">
+      <button type="button" class="card-quick-edit__switch" role="switch" :aria-checked="item.autoStart !== false" :disabled="busy"
+        @click="change(item => { item.autoStart = item.autoStart === false; })">
         <span><strong>Auto-start</strong><small>Takes Video Output when the cue before it ends</small></span>
-      </label>
+        <span class="card-quick-edit__track" :class="{ on: item.autoStart !== false }"><span /></span>
+      </button>
       <div v-if="timer && timer.mode !== 'countup'" class="card-quick-edit__after" role="radiogroup" aria-label="When the timer ends">
         <span>Timer ends</span>
         <div class="card-quick-edit__segmented">
@@ -20,18 +20,14 @@
     </template>
 
     <template v-else-if="section === 'timer' && timer">
-      <label class="card-quick-edit__mode">Mode<select :value="timer.mode" :disabled="busy" @change="setTimerMode">
-        <option value="countdown">Countdown timer</option><option value="countup">Stopwatch</option><option value="target">Countdown to time</option>
-      </select></label>
+      <div class="card-quick-edit__mode"><span>Mode</span>
+        <InlineChoicePicker label="Timer mode" :value="timer.mode" :disabled="busy" :options="modeOptions" @change="setTimerMode" />
+      </div>
       <template v-if="timer.mode !== 'target'">
-        <div class="card-quick-edit__duration">
-          <span>Duration</span>
-          <span class="card-quick-edit__hms">
-            <input type="number" min="0" max="9999" aria-label="Hours" title="Hours" :disabled="busy" :value="Math.floor(timer.durationSeconds / 3600)" @change="setDuration('hours', $event)"><i>h</i>
-            <input type="number" min="0" max="59" aria-label="Minutes" title="Minutes" :disabled="busy" :value="Math.floor(timer.durationSeconds / 60) % 60" @change="setDuration('minutes', $event)"><i>m</i>
-            <input type="number" min="0" max="59" aria-label="Seconds" title="Seconds" :disabled="busy" :value="Math.floor(timer.durationSeconds) % 60" @change="setDuration('seconds', $event)"><i>s</i>
-          </span>
-        </div>
+        <label class="card-quick-edit__duration">Duration
+          <input :key="timer.durationSeconds" type="text" inputmode="numeric" :value="formatDuration(timer.durationSeconds)" :disabled="busy"
+            title="Seconds, minutes:seconds, or hours:minutes:seconds" @change="setDurationText" @keydown.enter="($event.target as HTMLInputElement).blur()">
+        </label>
         <div class="card-quick-edit__presets" role="group" aria-label="Quick timer durations">
           <button v-for="minutes in [5, 10, 15, 30, 60]" :key="minutes" type="button" :class="{ chosen: timer.durationSeconds === minutes * 60 }"
             :disabled="busy" :aria-label="`Set timer to ${minutes} minutes`" @click="setMinutes(minutes)">{{ minutes }}m</button>
@@ -49,29 +45,28 @@
           :class="{ chosen: background.fill.toUpperCase() === preset.color }" :style="{ backgroundColor: preset.color }"
           :title="preset.name" :aria-label="`Use ${preset.name} background`" :aria-pressed="background.fill.toUpperCase() === preset.color"
           :disabled="busy" @click="change(() => { background!.fill = preset.color; })" />
-        <input type="color" :value="background.fill" :disabled="busy" title="Custom background color" aria-label="Custom background color" @change="change(() => { background!.fill = value($event); })">
+        <InlineColorPicker label="Custom" hide-label opaque :value="background.fill" @change="color => change(() => { background!.fill = color; })" />
       </div>
       <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
         <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />
       </label>
       <template v-if="clock">
-        <label>Clock format<select :value="clock.clockFormat" :disabled="busy" @change="change(() => { clock!.clockFormat = value($event) as CardModule['clockFormat']; })">
-          <option value="24h">24 hour</option><option value="12h">12 hour</option><option value="analog">Analog</option>
-        </select></label>
-        <label>Time zone<select :value="clock.timeZone" :disabled="busy" @change="change(() => { clock!.timeZone = value($event); })">
-          <option value="">Local (this computer)</option>
-          <option v-if="clock.timeZone && !clockTimeZones.includes(clock.timeZone)" :value="clock.timeZone">{{ clock.timeZone }}</option>
-          <option v-for="zone in clockTimeZones" :key="zone" :value="zone">{{ zone }}</option>
-        </select></label>
+        <div><span>Clock</span>
+          <span class="card-quick-edit__segmented" role="radiogroup" aria-label="Clock format">
+            <button v-for="format in clockFormats" :key="format.value" type="button" role="radio" :aria-checked="clock.clockFormat === format.value"
+              :class="{ chosen: clock.clockFormat === format.value }" :disabled="busy" @click="change(() => { clock!.clockFormat = format.value; })">{{ format.label }}</button>
+          </span>
+        </div>
+        <div><span>Time zone</span>
+          <InlineChoicePicker label="Time zone" :value="clock.timeZone || ''" :disabled="busy" :options="zoneOptions" @change="zone => change(() => { clock!.timeZone = zone; })" />
+        </div>
       </template>
     </template>
 
     <template v-else-if="section === 'audio'">
-      <label class="card-quick-edit__name">Audio file<select :value="item.linkedMediaUuid || ''" :disabled="busy" @change="setLinkedMedia(($event.target as HTMLSelectElement).value)">
-        <option value="">None — card only</option>
-        <option v-if="item.linkedMediaUuid && !linkedItem" :value="item.linkedMediaUuid" disabled>Missing assigned audio</option>
-        <option v-for="audio in audioOptions" :key="audio.uuid" :value="audio.uuid">{{ audio.displayName }}</option>
-      </select></label>
+      <div class="card-quick-edit__name"><span>Audio file</span>
+        <InlineChoicePicker label="Assigned audio" :value="item.linkedMediaUuid || ''" :disabled="busy" :options="audioChoices" @change="setLinkedMedia" />
+      </div>
     </template>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>
@@ -80,6 +75,8 @@
 <script setup lang="ts">
 import type { CardItem } from '~/types/project';
 import type { CardModule, CardTimerDefinition } from '~/types/card';
+import InlineChoicePicker from './InlineChoicePicker.vue';
+import InlineColorPicker from './InlineColorPicker.vue';
 const props = defineProps<{ item: CardItem; section: 'playback' | 'timer' | 'look' | 'audio' }>();
 const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
 const busy = ref(false);
@@ -131,27 +128,40 @@ async function change(update: (item: CardItem) => void) {
 function setMinutes(minutes: number) {
   void change(() => { if (timer.value) timer.value.durationSeconds = minutes * 60; });
 }
-function setTimerMode(event: Event) {
+function setTimerMode(mode: CardTimerDefinition['mode']) {
   void change(() => {
     if (!timer.value) return;
-    timer.value.mode = value(event) as CardTimerDefinition['mode'];
+    timer.value.mode = mode;
     if (timer.value.mode === 'target' && timer.value.targetEpochMs <= Date.now()) {
       timer.value.targetEpochMs = Date.now() + timer.value.durationSeconds * 1000;
     }
   });
 }
-function setDuration(part: 'hours' | 'minutes' | 'seconds', event: Event) {
-  const source = timer.value;
-  if (!source) return;
-  const amount = Math.max(0, Math.floor(Number(value(event)) || 0));
-  void change(() => {
-    const hours = Math.floor(source.durationSeconds / 3600);
-    const minutes = Math.floor(source.durationSeconds / 60) % 60;
-    const seconds = Math.floor(source.durationSeconds) % 60;
-    source.durationSeconds = part === 'hours' ? amount * 3600 + minutes * 60 + seconds
-      : part === 'minutes' ? hours * 3600 + Math.min(59, amount) * 60 + seconds
-        : hours * 3600 + minutes * 60 + Math.min(59, amount);
-  });
+const modeOptions = [
+  { value: 'countdown', label: 'Countdown timer' }, { value: 'countup', label: 'Stopwatch' }, { value: 'target', label: 'Countdown to time' },
+] as const;
+const clockFormats = [{ value: '24h', label: '24h' }, { value: '12h', label: '12h' }, { value: 'analog', label: 'Analog' }] as const;
+const zoneOptions = computed(() => [
+  { value: '', label: 'Local (this computer)' },
+  ...(clock.value?.timeZone && !clockTimeZones.includes(clock.value.timeZone) ? [{ value: clock.value.timeZone, label: clock.value.timeZone }] : []),
+  ...clockTimeZones.map(zone => ({ value: zone, label: zone })),
+]);
+const audioChoices = computed(() => [
+  { value: '', label: 'None — card only' },
+  ...(props.item.linkedMediaUuid && !linkedItem.value ? [{ value: props.item.linkedMediaUuid, label: 'Missing assigned audio', disabled: true }] : []),
+  ...audioOptions.value.map(audio => ({ value: audio.uuid, label: audio.displayName })),
+]);
+function formatDuration(total: number) {
+  const seconds = Math.max(0, Math.round(total)); const pad = (n: number) => String(n).padStart(2, '0');
+  return seconds >= 3600 ? `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}` : `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
+}
+function setDurationText(event: Event) {
+  const parts = value(event).trim().split(':');
+  if (!parts.length || parts.length > 3 || parts.some(part => !/^\d+$/.test(part))) { error.value = 'Enter seconds, m:ss or h:mm:ss.'; return; }
+  const numbers = parts.map(Number);
+  if (numbers.slice(1).some(part => part > 59)) { error.value = 'Minutes and seconds must be 0–59.'; return; }
+  const total = numbers.reduce((sum, part) => sum * 60 + part, 0);
+  void change(() => { if (timer.value) timer.value.durationSeconds = total; });
 }
 function setTarget(event: Event) {
   const targetEpochMs = new Date(value(event)).getTime();
@@ -175,8 +185,11 @@ function targetValue(epochMs: number) {
 .card-quick-edit > :first-child { border-top: 0; }
 .card-quick-edit input, .card-quick-edit textarea, .card-quick-edit select { width: 100%; min-width: 0; min-height: var(--settings-control-height, 28px); padding: 3px 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font: inherit; font-weight: 400; }
 .card-quick-edit textarea { resize: vertical; }
-.card-quick-edit__switch { cursor: pointer; }
-.card-quick-edit__switch input { order: 2; justify-self: end; width: 18px !important; min-height: 0 !important; height: 18px; accent-color: var(--color-accent); }
+.card-quick-edit__switch { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; width: 100%; padding: 5px var(--spacing-sm, 8px) !important; text-align: left; color: var(--color-text-primary); background: none; border: 0; cursor: pointer; font: inherit; }
+.card-quick-edit__track { position: relative; width: 30px; height: 16px; border-radius: 8px; background: var(--color-control); box-shadow: inset 0 0 0 1px var(--color-border-strong); transition: background-color var(--transition-base); }
+.card-quick-edit__track > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform var(--transition-base); }
+.card-quick-edit__track.on { background: var(--color-accent); }
+.card-quick-edit__track.on > span { transform: translateX(14px); }
 .card-quick-edit__switch span { display: grid; gap: 1px; }
 .card-quick-edit__switch strong { font-weight: 600; }
 .card-quick-edit__switch small, .card-quick-edit__hint { color: var(--color-text-secondary); font-weight: 400; }
@@ -195,7 +208,7 @@ function targetValue(epochMs: number) {
 .card-quick-edit__presets button.chosen { color: var(--color-accent-contrast, #fff); background: var(--color-accent); border-color: var(--color-accent); }
 .card-quick-edit__swatch { width: 24px; height: 24px; padding: 0; border: 1px solid var(--color-border-strong); border-radius: var(--control-radius); }
 .card-quick-edit__swatch.chosen { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
-.card-quick-edit__colors input[type="color"] { width: 30px; min-height: 24px; height: 24px; padding: 1px; }
+.card-quick-edit__duration input { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; }
 .card-quick-edit__text, .card-quick-edit__after { grid-template-columns: 1fr !important; gap: 3px !important; padding-block: 5px !important; }
 .card-quick-edit > p { display: block; color: var(--color-danger); font-weight: 400; }
 </style>

@@ -15,15 +15,18 @@
       <Btn type="button" text="Set" :disabled="!canOperate" @click="setTime" />
     </div>
     <div class="playlist-timer-controls__transport" role="group" aria-label="Timer operation">
-      <Btn type="button" text="Start" :disabled="!canOperate" @click="operate('start')" />
-      <Btn type="button" text="Pause" :disabled="!canOperate || definition?.mode === 'target'"
-        :title="definition?.mode === 'target' ? 'Fixed-deadline timers cannot pause' : undefined" @click="operate('pause')" />
-      <Btn type="button" text="Reset" :disabled="!canOperate" @click="operate('reset')" />
+      <Btn type="button" :icon="state?.running ? 'pause' : 'play_arrow'" :text="state?.running ? 'Pause' : 'Start'"
+        :disabled="!canOperate || (state?.running && definition?.mode === 'target')"
+        :title="state?.running && definition?.mode === 'target' ? 'Fixed-deadline timers cannot pause' : undefined"
+        @click="operate(state?.running ? 'pause' : 'start')" />
+      <Btn type="button" icon="restart_alt" text="" title="Reset timer" aria-label="Reset timer" :disabled="!canOperate" @click="operate('reset')" />
     </div>
     <div class="playlist-timer-controls__adjustments" role="group" aria-label="Adjust timer">
-      <Btn v-for="seconds in [-30, -60, -300, -600, 30, 60, 300, 600]" :key="seconds" type="button"
-        :text="`${seconds > 0 ? '+' : '−'}${Math.abs(seconds) < 60 ? '30s' : `${Math.abs(seconds) / 60}m`}`"
-        :disabled="!canOperate" @click="operate('adjust', seconds)" />
+      <Btn type="button" icon="remove" text="" :title="`Remove ${stepLabel(step)}`" :aria-label="`Remove ${stepLabel(step)}`" :disabled="!canOperate" @click="operate('adjust', -step)" />
+      <span class="playlist-timer-controls__steps" role="radiogroup" aria-label="Adjustment step">
+        <button v-for="value in [30, 60, 300, 600]" :key="value" type="button" role="radio" :aria-checked="step === value" :class="{ chosen: step === value }" @click="step = value">{{ stepLabel(value) }}</button>
+      </span>
+      <Btn type="button" icon="add" text="" :title="`Add ${stepLabel(step)}`" :aria-label="`Add ${stepLabel(step)}`" :disabled="!canOperate" @click="operate('adjust', step)" />
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>
@@ -37,6 +40,8 @@ const props = defineProps<{ card: CardDocument }>();
 const { snapshot } = useCardStudio();
 const timerId = ref(props.card.timers[0]?.id ?? '');
 const timeEntry = ref('');
+const step = ref(60);
+const stepLabel = (seconds: number) => seconds < 60 ? `${seconds}s` : `${seconds / 60}m`;
 const error = ref('');
 const definition = computed(() => props.card.timers.find(timer => timer.id === timerId.value) ?? props.card.timers[0]);
 const state = computed(() => definition.value && snapshot.value?.cardId === props.card.id
@@ -114,5 +119,10 @@ function formatDuration(value: number) {
 .playlist-timer-controls__set input { width: 72px; height: var(--panel-control-height, 30px); padding: 3px 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; }
 .playlist-timer-controls__adjustments { flex-wrap: wrap; margin-left: auto; }
 :deep(.btn) { min-height: var(--panel-control-height, 30px); padding: 3px 8px; white-space: nowrap; }
+.playlist-timer-controls__adjustments { align-items: center; }
+.playlist-timer-controls__steps { display: inline-flex; border: 1px solid var(--color-border); border-radius: var(--control-radius); overflow: hidden; }
+.playlist-timer-controls__steps button { min-width: 34px; min-height: var(--panel-control-height, 30px); padding: 0 6px; color: var(--color-text-secondary); background: var(--color-background); border: 0; font-size: var(--type-metadata-size, 11px); font-weight: 600; }
+.playlist-timer-controls__steps button + button { border-left: 1px solid var(--color-border); }
+.playlist-timer-controls__steps button.chosen { color: var(--color-accent-contrast, #fff); background: var(--color-accent); }
 p { flex-basis: 100%; margin: 0; color: var(--color-danger); font-size: 12px; }
 </style>
