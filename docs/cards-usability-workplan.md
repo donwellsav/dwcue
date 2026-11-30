@@ -264,7 +264,7 @@ These changes are not bundled in Dev18. Before accepting them, observe common te
 
 **Current source-only gallery follow-up:** the supplied Name, LED Wall, Bars · SDI, Chroma green and Chroma blue entries are excluded from the shared premade catalog without deleting user cards or removing underlying starter/pattern support. Both chroma colors remain background options rather than standalone cards. Playlist quick edit now offers Midnight, Black, White, Slate, Chroma green and Chroma blue one-click background swatches alongside the custom color picker. These changes pass the non-test client typecheck and are not in Dev43 or a newer package.
 
-**Group-boundary correction:** Play Next now climbs out of groups when a card is the last child, advancing to the next media item after the group instead of getting stuck. Native C++ compilation passes.
+**Group-boundary correction:** Play Next now climbs out of groups when a card is the last child, advancing to the next media item after the group instead of getting stuck. The renderer fallback uses the same traversal; nested-group successor verification and native C++ compilation pass.
 
 **Video-end visibility correction:** manual cards now appear when their cue starts even while the previous video's final frame is held. Only actively playing video suppresses the manual card; completed-video hold no longer hides the card or stops its timer.
 

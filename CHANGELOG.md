@@ -10,7 +10,7 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 ### Current source follow-up — Play Next across group boundaries
 
-- Advance from a card at the end of a group to the next media item after that group, including nested group boundaries. Play Next no longer gets stuck because the card was the last child in its group.
+- Advance from a card at the end of a group to the next media item after that group, including nested group boundaries. Apply the same traversal to the renderer's fallback next-item calculation so reconnects and unarmed cards do not get stuck.
 
 ### Current source follow-up — Video-end card visibility
 

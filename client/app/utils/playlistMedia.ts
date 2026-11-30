@@ -16,8 +16,14 @@ export function firstPlaylistMedia(item: PlaylistItem | null | undefined): Playl
 }
 
 export function followingPlaylistMedia(item: { index: number[] }, findItemByIndex: (index: number[]) => PlaylistItem | null) {
-  const index = [...item.index];
+  let index = [...item.index];
   if (!index.length || index.some(part => part < 0)) return null;
-  index[index.length - 1]++;
-  return firstPlaylistMedia(findItemByIndex(index));
+  while (index.length) {
+    index[index.length - 1]++;
+    const next = firstPlaylistMedia(findItemByIndex(index));
+    if (next) return next;
+    // The last child in a group advances after that group (and its parents).
+    index = index.slice(0, -1);
+  }
+  return null;
 }
