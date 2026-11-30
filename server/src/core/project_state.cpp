@@ -3519,7 +3519,6 @@ std::string ProjectState::resolve_next_item_locked(const std::string& current_uu
     std::string end_action;
     std::string end_target_uuid;
     std::vector<int> end_target_index;
-    std::string parent_uuid;
     bool found = false;
     bool current_is_card = false;
     for_each_item(doc,
@@ -3527,7 +3526,6 @@ std::string ProjectState::resolve_next_item_locked(const std::string& current_uu
             if (found) return;
             if (it.value("uuid", std::string{}) != current_uuid) return;
             found = true;
-            parent_uuid = parent;
             current_is_card = it.value("type", std::string{}) == "card";
             if (it.contains("endBehavior") && it["endBehavior"].is_object()) {
                 const auto& eb = it["endBehavior"];
@@ -3571,40 +3569,27 @@ std::string ProjectState::resolve_next_item_locked(const std::string& current_uu
     }
     if (end_action != "next") return {};
 
-    // 2) "next" — return the sibling immediately following `current_uuid` in
-    // the same level (top or inside a group). Look at the parent's children
-    // array; if `current_uuid` is the last, fall back to nothing.
-    auto find_next_in_array = [&](json& arr) -> std::string {
-        if (!arr.is_array()) return {};
-        for (std::size_t i = 0; i + 1 < arr.size(); ++i) {
-            if (arr[i].is_object() &&
-                arr[i].value("uuid", std::string{}) == current_uuid) {
-                const auto& next = arr[i + 1];
-                if (next.is_object()) return next.value("uuid", std::string{});
-            }
-        }
-        return {};
-    };
-
-    if (parent_uuid.empty()) {
-        // Top-level.
-        if (doc.contains("items")) {
-            const auto next = find_next_in_array(doc["items"]);
-            if (!next.empty()) return next;
-        }
-        return {};
-    }
-
-    // Inside a group — find the group, then look in its children.
+    // 2) "next" — find the next media sibling, climbing out of groups
+    // when the current item is the last child in one or more groups.
     std::string result;
-    for_each_item(doc,
-        [&](json& it, const std::string& /*p*/) {
-            if (!result.empty()) return;
-            if (it.value("uuid", std::string{}) != parent_uuid) return;
-            if (it.value("type", std::string{}) != "group") return;
-            if (!it.contains("children")) return;
-            result = find_next_in_array(it["children"]);
-        });
+    std::function<bool(const json&, std::string&)> find_after = [&](const json& arr, std::string& next) {
+        if (!arr.is_array()) return false;
+        for (std::size_t i = 0; i < arr.size(); ++i) {
+            if (!arr[i].is_object()) continue;
+            if (arr[i].value("uuid", std::string{}) == current_uuid) {
+                if (i + 1 < arr.size() && arr[i + 1].is_object())
+                    next = arr[i + 1].value("uuid", std::string{});
+                return true;
+            }
+            if (arr[i].value("type", std::string{}) != "group" || !arr[i].contains("children")) continue;
+            if (!find_after(arr[i]["children"], next)) continue;
+            if (next.empty() && i + 1 < arr.size() && arr[i + 1].is_object())
+                next = arr[i + 1].value("uuid", std::string{});
+            return true;
+        }
+        return false;
+    };
+    if (doc.contains("items")) (void)find_after(doc["items"], result);
     return result;
 }
 
