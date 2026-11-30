@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current review copy — Dev52
+
+- Package the current card lifecycle corrections in **DonWells Cue 2.8.2 Dev52**, built from commit `7462edb` and opened for review. Dev49–Dev51 predate these corrections and remain retained but outdated.
+- Consolidate the operator documentation around the current workflow: Play Next/Enter/Space/F1 activates a card and its timers; held video frames yield to it, active video and the next valid media cue stop it; and group boundaries, linked media, duplicates, reconnects and stale renderer events follow the guarded lifecycle below.
+
 ### Current source follow-up — Identity and reconnect regressions
 
 - Regenerate `card.id` for duplicated playlist cards so a late stop for the outgoing duplicate cannot stop the replacement's runtime. Guard failed identity aborts instead of treating them as successful playback.

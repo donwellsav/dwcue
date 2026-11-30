@@ -1,6 +1,6 @@
 # Cards usability — researched workplan and todo list
 
-Status: **implementation and native review in progress**. Dev43 is built for combined review; the latest gallery exclusions and quick background swatches are source-only. No phase is accepted as complete; source changes, packaged observations and remaining acceptance are tracked separately.
+Status: **implementation and native review in progress**. Dev52 is built from `7462edb` for combined review and includes the current Play Next, timer lifecycle, linked-media, group-boundary and duplicate-identity corrections. Dev49–Dev51 predate those corrections. No phase is accepted as complete; source changes, packaged observations and remaining acceptance are tracked separately.
 Prepared 2026-11-25 for the existing `dwcue-2.8.2` working copy.
 
 ## 1. Goal and scope
