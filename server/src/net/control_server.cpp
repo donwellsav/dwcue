@@ -1457,6 +1457,7 @@ static json build_playback_snapshot(audio::AudioEngine& engine,
         {"next_item_uuid",      state.next_item_override()},
         {"active_card",         state.active_card_uuid()},
         {"active_card_origin",  state.active_card_origin()},
+        {"active_card_trigger_seq", state.item_trigger_seq(state.active_card_uuid()).value_or(0)},
         {"master_gain_db",      engine.master_gain_db()},
         {"output_channel_gains", std::move(out_gains)},
         // Shared operator UI state, so a client (or control surface) that joins

@@ -3911,6 +3911,9 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
         });
     }
     if (is_card) return play_card_item(uuid, card_is_quick_play);
+    // A non-card play owns the transition even if its preparation later fails;
+    // the outgoing card must not remain active behind the next media item.
+    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid_);
     // Pending loader work is refused; cold decoder work releases lifecycle ownership below.
     if (!item_ready_to_play(uuid)) return false;
     const auto intent = playback_intent_revision_;
@@ -4452,7 +4455,6 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
                         {"message", "Start action target was unavailable or cyclic"},
                         {"item_uuid", uuid}, {"target_uuid", secondary}});
     }
-    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid_);
     return intent == playback_intent_revision_ && generation == document_generation_;
   } catch (const std::exception& e) {
     Logger::error("ProjectState::play_item('{}') failed: {}", uuid, e.what());

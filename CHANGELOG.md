@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Play Next reliability audit
+
+- Stop the outgoing card on the next non-card play attempt, including when preparation fails, so card-to-next cannot leave a stale active card behind. Preserve linked-media ownership.
+- Do not let a renderer without the native card bridge stop another client's active card after a local output error. Reconnect snapshots now include the active card's trigger sequence so stale outgoing-video events cannot stop a replacement card.
+
 ### Current source follow-up — Play Next across group boundaries
 
 - Advance from a card at the end of a group to the next media item after that group, including nested group boundaries. Apply the same traversal to the renderer's fallback next-item calculation so reconnects and unarmed cards do not get stuck.
