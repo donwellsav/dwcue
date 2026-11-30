@@ -30,16 +30,16 @@
         <!-- One Import button. With online sources available it opens the
              choices in the lower panel, like every other picker; otherwise
              there is only one source and it goes straight to it. -->
-        <Btn icon="add" :text="t('playlist.importMenu')" :title="t('playlist.importMenu')"
+        <Btn icon="add" :text="t('playlist.importMenu')" :title="t('playlist.importMenu') + ' · Shift-click to insert after Up Next'"
           :aria-label="t('playlist.importMenu')" :disabled="!currentProject"
           :aria-expanded="canOnlineImport ? workspaceImportPanel === 'import-choice' : undefined"
           :aria-controls="canOnlineImport ? 'workspace-import-host' : undefined"
           @click="handleImportButton" />
         <Btn v-if="importReviewAvailable" icon="list_alt" :text="t('importAudio.resultsTitle')"
           :title="t('importAudio.resultsTitle')" :aria-label="t('importAudio.resultsTitle')" @click="handleImport" />
-        <Btn icon="add" text="Add Card" title="Choose a premade or saved card" aria-label="Add Card"
+        <Btn icon="add" text="Add Card" title="Choose a premade or saved card · Shift-click to insert after Up Next" aria-label="Add Card"
           :disabled="!currentProject" :aria-expanded="workspaceImportPanel === 'add-card'" aria-controls="workspace-import-host" @click="openCardGallery" />
-        <Btn icon="folder" :text="t('playlist.addGroup')" :title="t('playlist.addGroup')"
+        <Btn icon="folder" :text="t('playlist.addGroup')" :title="t('playlist.addGroup') + ' · Shift-click to insert after Up Next'"
           :aria-label="t('playlist.addGroup')" :disabled="!currentProject" @click="handleAddGroup" />
         <Btn icon="shuffle" :text="t('shuffle.label')" :title="t('shuffle.playlist')"
           :aria-label="t('shuffle.playlist')"
@@ -146,7 +146,6 @@ const {
   currentProject,
   selectedItem,
   addItem,
-  moveItem,
   removeItem,
   saveProject,
   getAllItemsFlat,
@@ -587,21 +586,24 @@ const handleImport = () => {
 };
 
 // The Import button: a second press puts the choices away again.
-const handleImportButton = () => {
+const handleImportButton = (event: MouseEvent) => {
   if (!currentProject.value) return;
+  shiftImportNext.value = workspaceImportPanel.value === 'import-choice' ? false : event.shiftKey;
   showProjectSettings.value = false;
   workspaceImportPanel.value = workspaceImportPanel.value === 'import-choice' ? null : 'import-choice';
 };
-function openCardGallery() {
+const shiftCardNext = ref(false);
+const shiftImportNext = ref(false);
+function openCardGallery(event: MouseEvent) {
   if (!currentProject.value) return;
+  shiftCardNext.value = event.shiftKey;
   showProjectSettings.value = false;
   workspaceImportPanel.value = workspaceImportPanel.value === 'add-card' ? null : 'add-card';
 }
-async function addStandaloneCard(source: CardDocument) {
+async function addStandaloneCard(source: CardDocument, options?: { afterNext?: boolean }) {
   if (!currentProject.value) return;
   const card = JSON.parse(JSON.stringify(source)) as CardDocument;
   card.id = crypto.randomUUID();
-  const insertBefore = selectedItem.value?.index ? [...selectedItem.value.index] : null;
   const uuid = crypto.randomUUID();
   useState<string>('playlist-card-accordion', () => '').value = uuid;
   addItem({
@@ -611,13 +613,13 @@ async function addStandaloneCard(source: CardDocument) {
     color: '#687386',
     type: 'card',
     card,
-  });
-  if (insertBefore) moveItem([currentProject.value.items.length - 1], insertBefore);
+  }, undefined, options?.afterNext || shiftCardNext.value ? effectiveNextUuid.value || undefined : undefined);
+  shiftCardNext.value = false;
   workspaceImportPanel.value = null;
   toggleItemSelection(uuid, false, false);
   if (!await saveProject()) showHeaderWarning('Card added, but the show could not be saved. Save the show to keep it.');
 }
-async function importIndependentCard() {
+async function importIndependentCard(options?: { afterNext?: boolean }) {
   const project = currentProject.value;
   if (!project) return;
   if (!window.cardStudio) {
@@ -631,19 +633,21 @@ async function importIndependentCard() {
       showHeaderWarning('The show changed while choosing a card. Open Add Card again in the current show.');
       return;
     }
-    await addStandaloneCard(card);
+    await addStandaloneCard(card, options);
   } catch (cause) {
     showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
   }
 }
 
-function openImport(panel: keyof typeof importOpen) {
+function openImport(panel: keyof typeof importOpen, event?: MouseEvent) {
+  shiftImportNext.value = shiftImportNext.value || (event?.shiftKey ?? false);
   showProjectSettings.value = false;
   importOpen[panel] = true;
   workspaceImportPanel.value = panel;
 }
 
 function closeImport(panel: keyof typeof importOpen) {
+  shiftImportNext.value = false;
   importOpen[panel] = false;
   if (workspaceImportPanel.value === panel) workspaceImportPanel.value = null;
 }
@@ -664,6 +668,7 @@ const onImportPick = async (
   audioImportBusy.value = true;
   try {
     const result = await importFromServerPaths(paths, controller.signal, {
+      afterNext: shiftImportNext.value,
       ...options,
       onProgress: (current, total, name) => {
         audioImportProgress.value = { current, total, name };
@@ -718,6 +723,7 @@ interface ImportBatchResult {
 }
 
 interface ImportBatchOptions {
+  afterNext?: boolean;
   groupName?: string;
   templateFolderPath?: string;
   displayNames?: string[];
@@ -869,7 +875,7 @@ const buildSpotifyCueSpecs = async (
 const importSpotifyTemplate = async (
   serverPaths: string[],
   signal: AbortSignal | undefined,
-  options: { groupName: string; templateFolderPath: string; existingGroupUuid?: string },
+  options: { groupName: string; templateFolderPath: string; existingGroupUuid?: string; afterNext?: boolean },
 ): Promise<ImportBatchResult> => {
   const project = currentProject.value;
   const epoch = projectEpoch.value;
@@ -1040,7 +1046,7 @@ const importSpotifyTemplate = async (
       } as GroupItem;
       activeGroupUuid = activeGroup.uuid;
       createdGroup = true;
-      addItem(activeGroup);
+      addItem(activeGroup, undefined, options.afterNext ? effectiveNextUuid.value || undefined : undefined);
     }
     if (signal?.aborted) throw new Error(t('spotifyImport.cancelled'));
     if (!await saveProject({ signal })) throw new Error(t('spotifyImport.cueImportFailed'));
@@ -1184,11 +1190,14 @@ const importFromServerPaths = async (
   signal?: AbortSignal,
   options?: ImportBatchOptions,
 ): Promise<ImportBatchResult> => {
+  const afterNext = options?.afterNext === true || shiftImportNext.value;
+  shiftImportNext.value = false;
   if (options?.groupName && options.templateFolderPath) {
     return importSpotifyTemplate(serverPaths, signal, {
       groupName: options.groupName,
       templateFolderPath: options.templateFolderPath,
       existingGroupUuid: options.existingGroupUuid,
+      afterNext,
     });
   }
 
@@ -1265,9 +1274,13 @@ const importFromServerPaths = async (
     type: 'group',
     children: prepared.map(entry => entry.audioItem),
   } : undefined;
-  if (newGroup) addItem(newGroup);
+  if (newGroup) addItem(newGroup, undefined, afterNext ? effectiveNextUuid.value || undefined : undefined);
   else {
-    for (const entry of prepared) addItem(entry.audioItem, existingGroup?.index);
+    let afterUuid = afterNext ? effectiveNextUuid.value || undefined : undefined;
+    for (const entry of prepared) {
+      addItem(entry.audioItem, existingGroup?.index, afterUuid);
+      if (afterUuid) afterUuid = entry.audioItem.uuid;
+    }
   }
   const addedUuids = newGroup ? [newGroup.uuid] : prepared.map(entry => entry.audioItem.uuid);
 
@@ -1313,7 +1326,7 @@ const importFromServerPaths = async (
   };
 };
 
-const handleAddGroup = () => {
+const handleAddGroup = (event: MouseEvent) => {
   if (!currentProject.value) return;
 
   const groupItem: GroupItem = {
@@ -1325,7 +1338,7 @@ const handleAddGroup = () => {
     children: [] // Create a new array for each group to avoid shared references
   } as GroupItem;
 
-  addItem(groupItem);
+  addItem(groupItem, undefined, event.shiftKey ? effectiveNextUuid.value || undefined : undefined);
   void saveProject();
 };
 
@@ -1358,7 +1371,7 @@ const handleDrop = async (e: DragEvent) => {
   if (quickPlayUuid && currentProject.value) {
     const source = findItemByUuid(quickPlayUuid);
     if (!source || source.type !== 'audio') return;
-    addItem(cloneAsPlaylistItem(source as AudioItem, crypto.randomUUID()));
+    addItem(cloneAsPlaylistItem(source as AudioItem, crypto.randomUUID()), undefined, e.shiftKey ? effectiveNextUuid.value || undefined : undefined);
     await saveProject();
     return;
   }
@@ -1420,7 +1433,7 @@ const handleDrop = async (e: DragEvent) => {
       return;
     }
   }
-  await importFromServerPaths(serverPaths);
+  await importFromServerPaths(serverPaths, undefined, { afterNext: e.shiftKey });
 };
 </script>
 

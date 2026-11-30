@@ -1259,8 +1259,25 @@ export const useProject = () => {
   };
 
   // Add an item to the project (local mutation; sync watcher will push).
-  const addItem = (item: PlaylistItem, parentIndex?: number[]) => {
+  const addItem = (item: PlaylistItem, parentIndex?: number[], afterNextUuid?: string) => {
     if (!currentProject.value) return;
+
+    if (afterNextUuid) {
+      const next = findItemByUuid(afterNextUuid);
+      const nextIndex = next?.index;
+      if (nextIndex?.length && nextIndex.every(part => part >= 0)) {
+        const parentPath = nextIndex.slice(0, -1);
+        const parent = parentPath.length ? findItemByIndex(parentPath) : null;
+        const siblings = parentPath.length
+          ? parent?.type === 'group' ? parent.children : null
+          : currentProject.value.items;
+        if (siblings) {
+          siblings.splice(Math.min(siblings.length, nextIndex[nextIndex.length - 1]! + 1), 0, item);
+          updateIndices(siblings, parentPath);
+          return;
+        }
+      }
+    }
 
     if (parentIndex && parentIndex.length > 0) {
       const parent = findItemByIndex(parentIndex);

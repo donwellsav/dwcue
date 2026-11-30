@@ -8,6 +8,10 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Shift-add after Up Next
+
+- Hold **Shift** while adding a card, group, imported media, QuickPlay item or dropped OS file to insert it immediately after the current Up Next item as its sibling, including inside nested groups. Batch imports retain their file order. Without Shift, new cards and other additions append normally; existing drag/reorder behavior is unchanged. Shift-click the Add/Import button or hold Shift while choosing a gallery card.
+
 ### Current source follow-up — Generic time tools and playlist controls
 
 - Add direct generic time-tool choices: **Countdown timer**, **Stopwatch**, **Countdown to time**, **Timer progress bar**, **Timer progress ring**, **12-hour clock**, **24-hour clock**, and **Analog clock**. Tool names describe time behavior only; Break timer and other named presets remain editable card compositions, not special timer types. Existing saved cards retain their names and sources.

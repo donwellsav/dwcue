@@ -3,7 +3,7 @@
     <div class="card-gallery__tools">
       <input v-model="search" type="search" placeholder="Search cards…" aria-label="Search cards">
       <Btn v-if="allowBlank" type="button" icon="add" text="New blank card" :disabled="busy" @click="blankCard" />
-      <Btn v-if="allowImport" type="button" icon="upload" text="Import .dwcard…" :disabled="busy" @click="emit('import')" />
+      <Btn v-if="allowImport" type="button" icon="upload" text="Import .dwcard…" :disabled="busy" @click="emit('import', { afterNext: $event.shiftKey })" />
       <Btn type="button" icon="close" text="" aria-label="Close card gallery" @click="emit('close')" />
     </div>
     <p v-if="error" class="card-gallery__error" role="alert">{{ error }}</p>
@@ -12,7 +12,7 @@
         <h3 v-if="section.entries.length">{{ section.label }}</h3>
         <div v-if="section.entries.length" class="card-gallery__grid">
           <button v-for="entry in section.entries" :key="`${section.label}:${entry.key}`" type="button" class="card-gallery__card"
-            :disabled="busy || !!entry.error" :title="entry.error || `Add ${entry.name} to playlist`" @click="choose(entry)">
+            :disabled="busy || !!entry.error" :title="entry.error || `Add ${entry.name} to playlist · Shift-click to insert after Up Next`" @click="choose(entry, $event)">
             <CardThumbnail :card="entry.card" :preset-key="entry.presetKey" :revision="libraryRevision" />
             <span>{{ entry.name }}</span>
           </button>
@@ -32,7 +32,7 @@ import Btn from '../Btn.vue';
 
 type Entry = { key: string; name: string; card?: CardDocument; presetKey?: string; error?: string };
 withDefaults(defineProps<{ allowBlank?: boolean; allowImport?: boolean }>(), { allowBlank: true, allowImport: true });
-const emit = defineEmits<{ select: [card: CardDocument]; import: []; close: [] }>();
+const emit = defineEmits<{ select: [card: CardDocument, options?: { afterNext?: boolean }]; import: [options?: { afterNext?: boolean }]; close: [] }>();
 const presets = useState<CardPresetEntry[]>('video-card-editor-presets', () => []);
 const libraryRevision = useState('cards-library-preview-revision', () => Date.now());
 const search = ref('');
@@ -66,20 +66,20 @@ function remember(key: string) {
   recentKeys.value = [key, ...recentKeys.value.filter(item => item !== key)].slice(0, 5);
   try { localStorage.setItem('dwcue.cardGallery.recent', JSON.stringify(recentKeys.value)); } catch {}
 }
-async function choose(entry: Entry) {
+async function choose(entry: Entry, event: MouseEvent) {
   if (busy.value) return;
   busy.value = true; error.value = '';
   try {
     const card = entry.presetKey ? await window.cardStudio!.recallPreset(entry.presetKey) : JSON.parse(JSON.stringify(entry.card)) as CardDocument;
     remember(entry.key);
-    emit('select', card);
+    emit('select', card, { afterNext: event.shiftKey });
   } catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause); }
   finally { busy.value = false; }
 }
-function blankCard() {
+function blankCard(event: MouseEvent) {
   const card = createCardDocument();
   remember('blank');
-  emit('select', card);
+  emit('select', card, { afterNext: event.shiftKey });
 }
 onMounted(() => {
   try { const value = JSON.parse(localStorage.getItem('dwcue.cardGallery.recent') || '[]'); if (Array.isArray(value)) recentKeys.value = value.filter(item => typeof item === 'string').slice(0, 5); } catch {}
