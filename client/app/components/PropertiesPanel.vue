@@ -21,13 +21,6 @@
           <span>{{ tab.label }}</span>
         </button>
       </div>
-      <div v-else-if="selectedItem.type === 'card' && uiMode !== 'playback'" class="properties-tabs" aria-label="Card controls">
-        <button v-for="tab in cardModes" :key="tab.id" type="button" :title="tab.label" :class="['tab-btn', { active: cardMode === tab.id }]"
-          :aria-pressed="cardMode === tab.id" @click="cardMode = tab.id">
-          <span class="material-symbols-rounded" aria-hidden="true">{{ tab.icon }}</span>
-          <span>{{ tab.label }}</span>
-        </button>
-      </div>
       <button class="close-btn" :title="t('actions.close')" :aria-label="t('actions.close')" @click="handleClose">
         <span class="material-symbols-rounded">close</span>
       </button>
@@ -47,9 +40,6 @@
         :fallback-start-path="currentProject?.folderPath" location-context="replace-media"
         @pick="handleReplaceMedia" @close="closePropertiesFilePicker" />
     </template>
-    <div v-else-if="selectedItem.type === 'card' && selectedItems.size === 1" class="properties-content properties-content--card">
-      <CardProperties :item="selectedItem as CardItem" :mode="uiMode === 'playback' ? 'simple' : cardMode" />
-    </div>
     <div v-else class="properties-content" :class="{
       'properties-content--audio': selectedItem.type === 'audio',
       'properties-content--quickplay': !!quickPlay && activeTab === 'basic',
@@ -444,8 +434,6 @@
 </template>
 
 <script setup lang="ts">
-import CardProperties from './cards/CardProperties.vue';
-import type { CardItem } from '~/types/project';
 import type { AudioItem, GroupItem } from '~/types/project';
 import PictureChoice from './PictureChoice.vue';
 import { PRESET_COLORS } from '~/types/project';
@@ -794,10 +782,6 @@ const isQuickPlayItem = computed(() => {
 });
 
 // Tab management
-// Card controls: Simple (show operation) or Advanced (every card setting). Remembered on this computer.
-const cardModes = [{ id: 'simple', label: 'Simple', icon: 'tune' }, { id: 'advanced', label: 'Advanced', icon: 'settings' }] as const;
-const cardMode = ref<'simple' | 'advanced'>(import.meta.client && localStorage.getItem('dwcue.cardPropertiesMode') === 'advanced' ? 'advanced' : 'simple');
-watch(cardMode, mode => { if (import.meta.client) localStorage.setItem('dwcue.cardPropertiesMode', mode); });
 const activeTab = ref<'basic' | 'playback' | 'output'>(uiMode.value === 'playback' && selectedItem.value?.type === 'audio'
   ? 'playback'
   : 'basic');
@@ -1570,12 +1554,6 @@ const formatTime = (seconds: number): string => {
   gap: var(--spacing-sm);
   padding: var(--spacing-xs) var(--workspace-gutter);
   overflow: auto;
-}
-
-.properties-content--card {
-  display: block;
-  width: 100%;
-  container-type: inline-size;
 }
 
 .properties-panel--group .properties-content {

@@ -368,8 +368,7 @@ function closeImportPanel() {
 }
 const editableSelectedItem = computed(() => {
   if (!selectedItem.value) return null;
-  // Cards keep their Simple operating controls in Show Mode.
-  if (uiMode.value !== 'playback' || selectedItem.value.uuid === previewItemUuid.value || selectedItem.value.type === 'card') return selectedItem.value;
+  if (uiMode.value !== 'playback' || selectedItem.value.uuid === previewItemUuid.value) return selectedItem.value;
   return null;
 });
 const showCueProperties = computed(() =>
