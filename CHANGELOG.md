@@ -8,7 +8,43 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev73
+### Current review copy — Dev85
+
+- **Card background uses the same compact picker as Text color**: one colour chip that opens the swatches (Midnight, Black, White, Slate, chroma green/blue first), the fine-tune square and hue slider, and the hex box. The separate row of background swatch buttons is gone; the swatches are inside the picker. Built; not yet checked in the app because the user's Dev84 was open.
+
+### Review copy — Dev84
+
+- **Fine-tune colour picker** for card Text color and Background: saturation/brightness square, hue slider, live swatch and hex readout; saves on release; arrow keys adjust (Shift for bigger steps). Opt-in on the shared picker. Verified on the copied show: the square set text colour to #804040 and the preview updated (restored to white).
+
+### Review copy — Dev83
+
+- Shared colour picker: Chroma green and Chroma blue are plain swatches in the grid (names on hover) instead of labelled buttons.
+
+### Review copy — Dev82
+
+- Card font picker shows each font in its own typeface. Fixes the Dev80 bug that saved the display name instead of the font id ("font not available"). Verified with Bebas Neue and Inter. Dev81 was intermediate.
+
+### Review copy — Dev80
+
+- Card font and Text color pickers in Look set one font and colour for every text, timer and clock part, including styled runs ("Mixed" when parts differ).
+
+### Review copy — Dev79
+
+- Card panel grid: Music in a full-height right column; Clock on top; Preview, Playback, Timer setup and Look in equal columns. All controls kept.
+
+### Review copy — Dev78
+
+- Cards page button in the card panel header (navigation only).
+
+### Review copy — Dev77
+
+- Card dropdown moved unchanged into the bottom Properties panel; the gear opens it. Verified: six sections, Play Next in/out works.
+
+### Review copy — Dev76
+
+- Rolled back the Dev72/Dev75 Simple/Advanced panel (reverted 6b4a3a0, c660118); dropdown returned; Dev73 engine card music kept. Dev74/75 superseded.
+
+### Review copy — Dev73
 
 - **Card music now plays through the audio engine**, like any other song: the song's own output (Main unless it has its own), Main faders, meters and limiter, with its level, fades and in/out points. New engine commands `/api/card-music` (play, stop, pause/resume, seek, status) load a separate engine copy of the song that is never registered as a cue.
 - It still stays out of the cue system: it is never listed as playing, never changes Play Next or the playlist order, never runs end behaviours, and never triggers groups or ducking. Stop All stops it too.

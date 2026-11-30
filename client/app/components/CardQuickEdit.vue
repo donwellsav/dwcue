@@ -58,12 +58,9 @@
         <InlineColorPicker label="Text color" hide-label opaque fine-tune :value="cardTextColor" @change="setCardTextColor" />
       </div>
       <label class="card-quick-edit__name">Card name<input maxlength="200" :value="item.displayName" :disabled="busy" @change="change(item => { item.displayName = value($event); item.card.name = item.displayName; })"></label>
-      <div v-if="background" class="card-quick-edit__colors" role="group" aria-label="Background color">
-        <button v-for="preset in backgroundColorPresets" :key="preset.name" type="button" class="card-quick-edit__swatch"
-          :class="{ chosen: background.fill.toUpperCase() === preset.color }" :style="{ backgroundColor: preset.color }"
-          :title="preset.name" :aria-label="`Use ${preset.name} background`" :aria-pressed="background.fill.toUpperCase() === preset.color"
-          :disabled="busy" @click="change(() => { background!.fill = preset.color; })" />
-        <InlineColorPicker label="Custom" hide-label opaque fine-tune :value="background.fill" @change="color => change(() => { background!.fill = color; })" />
+      <div v-if="background" class="card-quick-edit__name"><span>Background</span>
+        <InlineColorPicker label="Background" hide-label opaque fine-tune :extra-presets="backgroundColorPresets.map(preset => preset.color)"
+          :value="background.fill" @change="color => change(() => { background!.fill = color; })" />
       </div>
       <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
         <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />

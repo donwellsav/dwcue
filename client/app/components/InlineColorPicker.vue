@@ -6,7 +6,7 @@
       <span v-if="hideLabel" class="inline-color-value">{{ value }}</span>
     </summary>
     <div class="inline-color-presets" role="group" :aria-label="t('colors.presets')">
-      <button v-for="color in presets" :key="color" type="button" :aria-label="chromaName(color) ?? color"
+      <button v-for="color in swatches" :key="color" type="button" :aria-label="chromaName(color) ?? color"
         :aria-pressed="color === currentColor" :title="chromaName(color) ?? color" :style="{ backgroundColor: color }"
         @click="applyColor(color)" />
     </div>
@@ -44,6 +44,8 @@ const props = defineProps<{
   opaque?: boolean;
   /** Show a saturation/brightness square and hue slider for fine tuning. */
   fineTune?: boolean;
+  /** Extra swatches shown first (e.g. card background presets); duplicates are dropped. */
+  extraPresets?: readonly string[];
 }>();
 const emit = defineEmits<{ change: [color: string] }>();
 const { t } = useLocalization();
@@ -59,6 +61,7 @@ const presets = ['#000000', '#FFFFFF', ...DEFAULT_COUNTDOWN_COLOR_BANDS.map(band
   '#00CCFF', '#315FCF', '#9900FF',
   // Chroma green and blue sit in the grid with the others (named by tooltip).
   ...chromaPresets.map(preset => preset.color)];
+const swatches = computed(() => [...new Set([...(props.extraPresets ?? []), ...presets].map(color => color.toUpperCase()))]);
 const currentColor = computed(() => readHexColor(props.value, !!props.opaque));
 
 function readHexColor(value: string, opaque: boolean): string | null {
