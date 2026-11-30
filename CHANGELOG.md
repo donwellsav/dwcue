@@ -8,7 +8,14 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev61
+### Current review copy — Dev62
+
+- **Auto-start toggle (default on)** in the playlist card accordion. When the cue before a card ends naturally, the card starts by itself and switches Video Output to the card, with its clock running. This applies whether the card is armed as Play Next or is simply next in the playlist. Turn it off to hold the card until Play Next. Saved per card as `autoStart`; existing cards count as on.
+- **When the timer ends: Wait for Play Next / Play next item.** This replaces the old checkbox and stays per card. Play Next always works early. It is hidden for stopwatches and cards without a timer.
+- **Accordion redesign.** A large preview with an ON AIR / UP NEXT / OFF badge and live time sits next to a **Playback** panel. The **Timer** panel puts the live controls and the timer setup together. **Look** holds the name, background swatches plus custom colour, text and clock options, with an *Open in designer* link. **Assigned audio** is collapsible and holds the picker and the independent player together. Show Mode keeps only Playback, the live timer and the audio player.
+- Verified in Dev62 with the copied show and the full, unmodified video, card not armed (next by playlist order), timer shortened to 10 s on the copy: the video ended naturally at 12:34:45, the card auto-started, and its timer expiry started the next song at 12:34:55 (engine log). Not yet observed natively: Auto-start off holding the card.
+
+### Review copy — Dev61
 
 - **Play Next into a playlist card now stops the playing video, like any other cue.** Previously the card started while the video kept playing underneath it ("over play"). The native card start looked for on-air media through the state summary, which returned nothing at that point, so nothing was stopped. It now reads the engine's on-air cues directly and stops them, including a previous card.
 - Card activation is a single main-process step (`cards:play-cue`: apply, select output, start timers). Duplicate activation requests for the same cue (Play Next plus the native `card_play` event) share one run instead of racing each other's output selection and timer identities.

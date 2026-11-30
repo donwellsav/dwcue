@@ -89,6 +89,8 @@ export interface CardItem extends BaseItem {
   type: 'card';
   card: import('./card').CardDocument;
   quickPlay?: QuickPlaySettings;
+  /** Start (and take Video Output) when the cue before it ends. Missing = on. */
+  autoStart?: boolean;
   advanceOnTimerEnd?: boolean;
   linkedMediaUuid?: string;
   advanceOnLinkedMediaEnd?: boolean;

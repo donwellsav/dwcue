@@ -21,13 +21,31 @@
       <Btn v-if="!showMode" type="button" icon="delete" text="" title="Delete this playlist card" aria-label="Delete card" @click="removeCard" />
     </span>
     <span v-if="error" class="playlist-card-item__error" role="alert">{{ error }}</span>
-    <div v-if="expanded" :id="`card-details-${item.uuid}`" class="playlist-card-item__accordion" role="region" :aria-label="`${item.displayName} details`">
-      <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
-      <div class="playlist-card-item__edit-stack">
-        <CardQuickEdit v-if="!showMode" :item="item" />
-        <CardLinkedMediaPlayer :item="item" />
-        <CardPlaylistTimerControls v-if="item.card.timers.length" :card="item.card" />
+    <div v-if="expanded" :id="`card-details-${item.uuid}`" class="playlist-card-item__accordion" role="region" :aria-label="`${item.displayName} details`" @click.stop>
+      <div class="playlist-card-item__top">
+        <div class="playlist-card-item__preview-wrap">
+          <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
+          <span class="playlist-card-item__live" :class="{ 'is-on': isOn }">{{ isOn ? 'ON AIR' : queued ? 'UP NEXT' : 'OFF' }}<b>{{ timingDisplay }}</b></span>
+        </div>
+        <section class="playlist-card-item__panel" aria-label="Playback">
+          <h4>Playback</h4>
+          <CardQuickEdit :item="item" section="playback" />
+        </section>
       </div>
+      <section v-if="item.card.timers.length" class="playlist-card-item__panel" aria-label="Timer">
+        <h4>Timer<small v-if="timerDefinition"> · {{ timerDefinition.name }}</small></h4>
+        <CardPlaylistTimerControls :card="item.card" />
+        <CardQuickEdit v-if="!showMode" :item="item" section="timer" />
+      </section>
+      <section v-if="!showMode" class="playlist-card-item__panel" aria-label="Look">
+        <h4>Look<button type="button" class="playlist-card-item__designer" @click="editCard">Open in designer</button></h4>
+        <CardQuickEdit :item="item" section="look" />
+      </section>
+      <details v-if="!showMode || item.linkedMediaUuid" class="playlist-card-item__panel" :open="!!item.linkedMediaUuid">
+        <summary><h4>Assigned audio<small> · {{ item.linkedMediaUuid ? 'independent player, not a cue' : 'none' }}</small></h4></summary>
+        <CardQuickEdit v-if="!showMode" :item="item" section="audio" />
+        <CardLinkedMediaPlayer :item="item" />
+      </details>
     </div>
   </div>
 </template>
@@ -183,9 +201,23 @@ watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clea
 .playlist-card-item__preview { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-sm); background: #000; }
 .playlist-card-item__expand { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; color: var(--color-text-secondary); background: transparent; border: 0; border-radius: var(--control-radius); }
 .playlist-card-item__expand:hover { color: var(--color-text-primary); background: var(--color-surface-hover); }
-.playlist-card-item__accordion { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(140px, 180px) minmax(0, 1fr); align-items: start; gap: 10px; padding: 8px 10px 10px; background: var(--color-background); border-top: 1px solid var(--color-border); }
-.playlist-card-item__accordion :deep(.card-quick-edit) { grid-column: auto; padding: 0; border-top: 0; }
-.playlist-card-item__edit-stack { display: grid; gap: 8px; min-width: 0; }
+.playlist-card-item__accordion { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; gap: 8px; padding: 10px; background: var(--color-background); border-top: 1px solid var(--color-border); cursor: default; container-type: inline-size; }
+.playlist-card-item__top { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: 8px; }
+.playlist-card-item__preview-wrap { position: relative; }
+.playlist-card-item__live { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 6px; padding: 2px 7px; color: #fff; background: rgba(0, 0, 0, .7); border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+.playlist-card-item__live b { font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.playlist-card-item__live.is-on { background: var(--color-danger, #d33); }
+.playlist-card-item__panel { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 8px 10px 10px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.playlist-card-item__panel h4 { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--color-text-primary); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.playlist-card-item__panel h4 small { color: var(--color-text-secondary); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.playlist-card-item__panel summary { list-style: none; cursor: pointer; }
+.playlist-card-item__panel summary::-webkit-details-marker { display: none; }
+.playlist-card-item__panel summary h4::before { content: '▸'; color: var(--color-text-secondary); }
+.playlist-card-item__panel[open] summary h4::before { content: '▾'; }
+.playlist-card-item__panel :deep(.playlist-timer-controls), .playlist-card-item__panel :deep(.linked-player) { padding: 0; border: 0; background: transparent; }
+.playlist-card-item__panel :deep(.linked-player__kind) { display: none; }
+.playlist-card-item__designer { margin-left: auto; padding: 2px 6px; color: var(--color-accent); background: transparent; border: 0; font-size: 11px; letter-spacing: 0; text-transform: none; cursor: pointer; }
+@container (max-width: 520px) { .playlist-card-item__top { grid-template-columns: 1fr; } }
 .playlist-card-item__identity { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .playlist-card-item__identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playlist-card-item__identity small { color: var(--color-text-secondary); }

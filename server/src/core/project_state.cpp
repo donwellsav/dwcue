@@ -7922,18 +7922,26 @@ void ProjectState::handle_item_ended(std::unique_lock<std::recursive_mutex>& lif
         const auto target = resolve_advance_target(item.uuid, buffered);
         trigger_follow(target, end_action == "next", buffered);
     } else {
-        // A manually armed Play Next card is a real cue target, not merely a
-        // standby picture. A video with no authored auto-follow still hands
-        // playback to that card at its natural end, just like the operator's
-        // selected next media cue.
+        // A playlist card is a real cue. When the cue that comes next (the
+        // armed Play Next, else the next item in order) is a card with
+        // Auto-start on (the default), the natural end of this cue starts it
+        // and hands Video Output to it. Auto-start off leaves it armed for GO.
         std::string armed_card;
         {
             std::lock_guard lock{mutex_};
-            if (next_item_override_manual_ && !next_item_for_go_only_ && !next_item_override_.empty()) {
+            std::string candidate_uuid;
+            if (!next_item_override_.empty()) {
+                if (!next_item_for_go_only_) candidate_uuid = next_item_override_;
+            } else {
+                candidate_uuid = resolve_next_item_locked(item.uuid, /*manual_go=*/true);
+            }
+            if (!candidate_uuid.empty()) {
                 for_each_item(document_, [&](json& candidate, const std::string&) {
-                    if (candidate.value("uuid", std::string{}) == next_item_override_ &&
-                        candidate.value("type", std::string{}) == "card")
-                        armed_card = next_item_override_;
+                    if (candidate.value("uuid", std::string{}) == candidate_uuid &&
+                        candidate.value("type", std::string{}) == "card" &&
+                        !(candidate.contains("autoStart") && candidate["autoStart"].is_boolean() &&
+                          !candidate["autoStart"].get<bool>()))
+                        armed_card = candidate_uuid;
                 });
             }
         }
