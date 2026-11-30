@@ -1,12 +1,8 @@
 <template>
-  <div class="playlist-card-item" :class="{ 'is-selected': selected, 'is-expanded': expanded, 'show-mode': showMode, 'is-dragging': dragging, 'drag-over-top': dragPosition === 'top', 'drag-over-bottom': dragPosition === 'bottom' }"
+  <div class="playlist-card-item" :class="{ 'is-selected': selected, 'show-mode': showMode, 'is-dragging': dragging, 'drag-over-top': dragPosition === 'top', 'drag-over-bottom': dragPosition === 'bottom' }"
     :data-item-uuid="item.uuid" :style="{ '--item-depth': depth }" :draggable="!showMode"
     @click="select" @dragstart="dragStart" @dragend="dragging = false" @dragover="dragOver" @dragleave="dragPosition = null" @drop="drop">
     <span class="playlist-card-item__rail" :style="{ backgroundColor: item.color }" aria-hidden="true"></span>
-    <button type="button" class="playlist-card-item__expand" :aria-expanded="expanded" :aria-controls="`card-details-${item.uuid}`"
-      :aria-label="expanded ? 'Collapse card' : 'Expand card'" :title="expanded ? 'Collapse card' : 'Expand card'" @click.stop="toggleExpanded">
-      <span class="material-symbols-rounded" aria-hidden="true">{{ expanded ? 'expand_more' : 'chevron_right' }}</span>
-    </button>
     <span class="playlist-card-item__index">{{ formatItemIndex(item.index) }}</span>
     <span class="playlist-card-item__identity">
       <strong>{{ item.displayName }}</strong>
@@ -17,36 +13,10 @@
     </span>
     <span class="playlist-card-item__actions" @click.stop>
       <Btn type="button" icon="fast_forward" text="" :class="{ 'is-queued': queued }" title="Set this card as Up Next" aria-label="Set card as Up Next" :disabled="setNextItemPending" @click="setNextItem(item.uuid)" />
-      <Btn v-if="!showMode" type="button" icon="settings" text="" title="Edit this playlist card" aria-label="Edit card" @click="editCard" />
+      <Btn v-if="!showMode" type="button" icon="settings" text="" title="Card properties" aria-label="Card properties" @click="openItemProperties(item.uuid)" />
       <Btn v-if="!showMode" type="button" icon="delete" text="" title="Delete this playlist card" aria-label="Delete card" @click="removeCard" />
     </span>
     <span v-if="error" class="playlist-card-item__error" role="alert">{{ error }}</span>
-    <div v-if="expanded" :id="`card-details-${item.uuid}`" class="playlist-card-item__accordion" role="region" :aria-label="`${item.displayName} details`" @click.stop>
-      <section v-if="item.card.timers.length" class="card-col card-col--clock" aria-label="Clock controls">
-        <h4>Clock<small v-if="timerDefinition">{{ timerDefinition.name }}</small></h4>
-        <CardPlaylistTimerControls :card="item.card" />
-      </section>
-      <section class="card-col card-col--preview" aria-label="Preview">
-        <h4>Preview<span class="card-col__badge" :class="{ 'is-on': isOn, 'is-next': queued && !isOn }">{{ isOn ? 'On air' : queued ? 'Up next' : 'Off' }}</span></h4>
-        <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
-      </section>
-      <section class="card-col" aria-label="Playback">
-        <h4>Playback</h4>
-        <CardQuickEdit :item="item" section="playback" />
-      </section>
-      <section v-if="item.card.timers.length && !showMode" class="card-col" aria-label="Timer setup">
-        <h4>Timer setup</h4>
-        <CardQuickEdit :item="item" section="timer" />
-      </section>
-      <section v-if="!showMode" class="card-col" aria-label="Look">
-        <h4>Look<button type="button" class="card-col__link" @click="editCard">Open in designer</button></h4>
-        <CardQuickEdit :item="item" section="look" />
-      </section>
-      <section class="card-col card-col--music" aria-label="Music">
-        <h4>Music<small v-if="musicCount">{{ musicCount }} ticked</small></h4>
-        <CardLinkedMediaPlayer :item="item" />
-      </section>
-    </div>
   </div>
 </template>
 
@@ -62,7 +32,7 @@ import { cardMusicSelection } from '~/composables/useCardMusic';
 import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 
 const props = defineProps<{ item: CardItem; depth: number }>();
-const { selectedItem, selectedItems, currentProject, findItemByUuid, findItemByIndex, removeItem, updateIndices, saveProject, toggleItemSelection, requestDeleteFromButton, formatItemIndex } = useProject();
+const { selectedItem, selectedItems, currentProject, findItemByUuid, findItemByIndex, removeItem, updateIndices, saveProject, toggleItemSelection, openItemProperties, requestDeleteFromButton, formatItemIndex } = useProject();
 const { effectiveNextUuid, setNextItem, setNextItemPending } = useAudioEngine();
 const { playNext: playNextPlaylistItem } = useManualPlaylistPlayback();
 const { active, snapshot, outputSelected } = useCardStudio();
@@ -165,7 +135,7 @@ function drop(event: DragEvent) {
   void saveProject();
 }
 function select(event: MouseEvent) {
-  if (showMode.value) return;
+  if (showMode.value) { openItemProperties(props.item.uuid); return; }
   toggleItemSelection(props.item.uuid, event.ctrlKey || event.metaKey, event.shiftKey);
 }
 function editCard() {

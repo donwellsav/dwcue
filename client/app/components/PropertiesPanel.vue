@@ -40,6 +40,9 @@
         :fallback-start-path="currentProject?.folderPath" location-context="replace-media"
         @pick="handleReplaceMedia" @close="closePropertiesFilePicker" />
     </template>
+    <div v-else-if="selectedItem.type === 'card' && selectedItems.size === 1" class="properties-content properties-content--card">
+      <CardAccordionPanel :item="selectedItem as CardItem" />
+    </div>
     <div v-else class="properties-content" :class="{
       'properties-content--audio': selectedItem.type === 'audio',
       'properties-content--quickplay': !!quickPlay && activeTab === 'basic',
@@ -434,6 +437,8 @@
 </template>
 
 <script setup lang="ts">
+import CardAccordionPanel from './cards/CardAccordionPanel.vue';
+import type { CardItem } from '~/types/project';
 import type { AudioItem, GroupItem } from '~/types/project';
 import PictureChoice from './PictureChoice.vue';
 import { PRESET_COLORS } from '~/types/project';
@@ -1554,6 +1559,12 @@ const formatTime = (seconds: number): string => {
   gap: var(--spacing-sm);
   padding: var(--spacing-xs) var(--workspace-gutter);
   overflow: auto;
+}
+
+.properties-content--card {
+  display: block;
+  width: 100%;
+  max-width: none;
 }
 
 .properties-panel--group .properties-content {
