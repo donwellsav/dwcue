@@ -264,6 +264,8 @@ These changes are not bundled in Dev18. Before accepting them, observe common te
 
 **Current source-only gallery follow-up:** the supplied Name, LED Wall, Bars · SDI, Chroma green and Chroma blue entries are excluded from the shared premade catalog without deleting user cards or removing underlying starter/pattern support. Both chroma colors remain background options rather than standalone cards. Playlist quick edit now offers Midnight, Black, White, Slate, Chroma green and Chroma blue one-click background swatches alongside the custom color picker. These changes pass the non-test client typecheck and are not in Dev43 or a newer package.
 
+**Regression correction:** duplicated cards receive independent runtime IDs, false identity aborts stop the cue instead of counting as success, reconnect no longer restarts ended timers, and native identity/origin reads are synchronized. Native/type checks pass.
+
 **Playback ordering follow-up:** stale stopped events and snapshots no longer remove restarted cues, snapshot groups recompute consistently, jump-to-card uses normal activation, linked replacement arming is preserved, and late apply/output selection is cleaned up. Native/type checks pass.
 
 **Native identity guard:** output preparation, apply, selection and timer starts now verify the native active-card identity at await boundaries instead of depending on renderer event timing. This prevents both blocked valid activation and stale playback after a transition. Type checks pass.

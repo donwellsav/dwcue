@@ -504,6 +504,7 @@ export const useProject = () => {
     const clone = JSON.parse(JSON.stringify(_deepToRaw(item)));
     const reassign = (it: any) => {
       it.uuid = crypto.randomUUID();
+      if (it.type === 'card' && it.card && typeof it.card.id === 'string') it.card.id = crypto.randomUUID();
       delete it.waveform;
       if (it.type === 'group' && Array.isArray(it.children)) it.children.forEach(reassign);
     };

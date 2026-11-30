@@ -1409,7 +1409,7 @@ void ProjectState::reset() {
         group_runs_.clear();
     }
     next_item_override_.clear(); next_item_override_manual_ = false; next_item_for_go_only_ = false;
-    (void)stop_card_item(active_card_uuid_);
+    (void)stop_card_item(active_card_uuid());
     clear_diagnostic_cues();
 
     // Project reset is the lifetime boundary for override routing. Preview and
@@ -3822,6 +3822,7 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
     for (const auto& other_uuid : other_media) (void)stop_item(other_uuid, uuid);
     long long trigger_seq = 0;
     std::string following;
+    std::string origin;
     std::function<void(const json&)> cb;
     {
         std::lock_guard lock{mutex_};
@@ -3831,11 +3832,12 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
         trigger_seq = ++trigger_seq_counter_;
         item_trigger_seq_[uuid] = trigger_seq;
         following = resolve_next_item_locked(uuid, /*manual_go=*/true);
+        origin = active_card_origin_;
         cb = ui_state_broadcaster_;
     }
     if (!quick_play) (void)set_next_item_override(following, /*manual=*/false);
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_play"},
-                    {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"origin", active_card_origin()}, {"card", std::move(card)}});
+                    {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"origin", origin}, {"card", std::move(card)}});
     if (!linked_warning.empty()) {
         Logger::warn("{}", linked_warning);
         if (cb) cb(json{{"type", "playback_error"}, {"code", "linked_media_unavailable"},
@@ -3940,7 +3942,7 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
     if (!item_ready_to_play(uuid)) return false;
     // Once the next item is ready, its play attempt owns the transition even
     // if a later preparation step fails; the outgoing card must not linger.
-    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid_, uuid);
+    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid(), uuid);
     const auto intent = playback_intent_revision_;
     const auto generation = document_generation_;
     const bool buffered = phase == ItemPlayPhase::Buffered || phase == ItemPlayPhase::PrepareBuffered;

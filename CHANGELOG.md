@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Identity and reconnect regressions
+
+- Regenerate `card.id` for duplicated playlist cards so a late stop for the outgoing duplicate cannot stop the replacement's runtime. Guard failed identity aborts instead of treating them as successful playback.
+- Do not restart ended countdowns on reconnect. Synchronize active-card identity reads and capture `card_play` origin under the state lock so start/stop ownership remains consistent.
+
 ### Current source follow-up — Playback ordering and arming
 
 - Ignore stale stopped events and playback snapshots instead of letting them remove a restarted cue. Recompute active groups on every snapshot and route jump-to-card through the same activation path as Play Next.

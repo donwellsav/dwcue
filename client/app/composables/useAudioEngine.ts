@@ -430,7 +430,7 @@ export const useAudioEngine = () => {
       if (item?.type === 'card') {
         upsertActiveCue(item, 2, 0, null, Number.isSafeInteger(snap.active_card_trigger_seq) ? snap.active_card_trigger_seq : undefined);
         listedItems.add(item.uuid);
-        void useStandaloneCard().showCard(item, true, snap.active_card_origin === 'quickplay' ? 'quickplay' : 'playlist').catch(() => {});
+        void useStandaloneCard().showCard(item, false, snap.active_card_origin === 'quickplay' ? 'quickplay' : 'playlist').catch(() => {});
       }
     }
     for (const [uuid, cue] of [...activeCues.value]) {
