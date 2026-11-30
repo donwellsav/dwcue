@@ -3,7 +3,7 @@
     <svg v-if="visible && design && ready" :viewBox="`0 0 ${design.width} ${design.height}`" preserveAspectRatio="xMidYMid meet">
       <foreignObject x="0" y="0" :width="design.width" :height="design.height">
         <div xmlns="http://www.w3.org/1999/xhtml" class="card-thumbnail__art" :style="{ width: `${design.width}px`, height: `${design.height}px` }">
-          <CardModuleView v-for="module in design.modules" :key="module.id" :module="module" :document="design" :epoch-ms="previewTime" :thumbnail="true" :font-document="fontDocument" :project-bands="projectBands" />
+          <CardModuleView v-for="module in cardSlideshowModules(design, 0)" :key="module.id" :module="module" :document="design" :epoch-ms="previewTime" :thumbnail="true" :font-document="fontDocument" :project-bands="projectBands" />
         </div>
       </foreignObject>
     </svg>
@@ -54,6 +54,7 @@ function readPreview(key: string, revision: number, needed: () => boolean) {
 </script>
 
 <script setup lang="ts">
+import { cardSlideshowModules } from '~/utils/cardRendering';
 import CardModuleView from './CardModuleView.vue';
 import { prepareCardFonts } from '~/utils/cardFonts';
 const props = defineProps<{ card?: CardDocument; presetKey?: string; revision?: number; fontDocument?: Document; projectBands?: { startSeconds: number; color: string }[] }>();

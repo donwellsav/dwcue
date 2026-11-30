@@ -30,6 +30,10 @@ export interface CardAsset { id: string; name: string; mime: string; data: strin
 export interface CardDocument {
   version: number; id: string; name: string; width: number; height: number; outputFit: 'height' | 'contain';
   modules: CardModule[]; timers: CardTimerDefinition[]; assets: CardAsset[];
+  /** Seconds each "Background image" part shows before the next (slideshow); missing/0 = off. */
+  slideshowSeconds?: number;
+  /** Fade the card in and out on output (seconds); missing/0 = cut. */
+  fadeSeconds?: number;
 }
 export interface CardTimerSnapshot {
   id: string; runId: string; mode: CardTimerDefinition['mode']; running: boolean; valueMs: number;

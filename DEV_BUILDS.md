@@ -2,7 +2,8 @@
 
 ## Current delivery state
 
-- Current packaged copy: **DonWells Cue 2.8.2 Dev86.app** at `client/dist-electron/Dev86/mac-arm64/DonWells Cue 2.8.2 Dev86.app`. More timer presets and ± steps; includes Dev85.
+- Current packaged copy: **DonWells Cue 2.8.2 Dev92.app** at `client/dist-electron/Dev92/mac-arm64/DonWells Cue 2.8.2 Dev92.app`. All 12 card panel ideas (batches 1–3). Dev87–Dev91 were intermediate checks.
+- Previous packaged copy: **DonWells Cue 2.8.2 Dev86.app** at `client/dist-electron/Dev86/mac-arm64/DonWells Cue 2.8.2 Dev86.app`. More timer presets and ± steps; includes Dev85.
 - Previous packaged copy: **DonWells Cue 2.8.2 Dev85.app** at `client/dist-electron/Dev85/mac-arm64/DonWells Cue 2.8.2 Dev85.app`. Card properties in the bottom panel with music on the right, Cards page button, card font (live previews), text and background colour (same compact fine-tune picker), engine card music. Dev74–Dev84 are superseded review builds.
 - Previous packaged copy: **DonWells Cue 2.8.2 Dev73.app**. Card music through the engine outputs.
 - Previous packaged copy: **DonWells Cue 2.8.2 Dev72.app** at `client/dist-electron/Dev72/mac-arm64/DonWells Cue 2.8.2 Dev72.app`. Card properties in the bottom panel with Simple/Advanced.

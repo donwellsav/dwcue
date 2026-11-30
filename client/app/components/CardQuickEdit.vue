@@ -17,6 +17,14 @@
       </div>
       <small v-else-if="timer" class="card-quick-edit__hint">Stopwatch never ends · use Play Next to move on</small>
       <small v-else class="card-quick-edit__hint">No timer · use Play Next to move on</small>
+      <div class="card-quick-edit__after" role="radiogroup" aria-label="Fade in and out on Video Output">
+        <span>Fade in / out</span>
+        <div class="card-quick-edit__segmented card-quick-edit__segmented--fill card-quick-edit__segmented--four">
+          <button v-for="seconds in [0, 0.5, 1, 2]" :key="seconds" type="button" role="radio" :aria-checked="(item.card.fadeSeconds ?? 0) === seconds"
+            :class="{ chosen: (item.card.fadeSeconds ?? 0) === seconds }" :disabled="busy"
+            @click="change(item => { if (seconds) item.card.fadeSeconds = seconds; else delete item.card.fadeSeconds; })">{{ seconds ? `${seconds}s` : 'Cut' }}</button>
+        </div>
+      </div>
     </template>
 
     <template v-else-if="section === 'timer' && timer">
@@ -78,6 +86,19 @@
         <input maxlength="300" :value="messagePart?.text ?? ''" :disabled="busy" placeholder="e.g. Back at 8:45 · Merch at the back" @change="setMessage(value($event))">
       </label>
       <label class="card-quick-edit__name">Card name<input maxlength="200" :value="item.displayName" :disabled="busy" @change="change(item => { item.displayName = value($event); item.card.name = item.displayName; })"></label>
+      <div class="card-quick-edit__name"><span>Background image</span>
+        <span class="card-quick-edit__images">
+          <Btn type="button" icon="insert_photo" :text="backgroundImages.length ? 'Add' : 'Choose…'" :disabled="busy" :title="backgroundImages.length ? 'Add another image (slideshow)' : 'Choose a background image'" @click="addBackgroundImage" />
+          <Btn v-if="backgroundImages.length" type="button" icon="close" text="" :aria-label="'Remove background images'" title="Remove background images" :disabled="busy" @click="clearBackgroundImages" />
+          <small v-if="backgroundImages.length">{{ backgroundImages.length }} image{{ backgroundImages.length === 1 ? '' : 's' }}</small>
+        </span>
+      </div>
+      <div v-if="backgroundImages.length > 1" class="card-quick-edit__stacked"><span>Slideshow</span>
+        <span class="card-quick-edit__segmented card-quick-edit__segmented--fill card-quick-edit__segmented--four" role="radiogroup" aria-label="Slideshow interval">
+          <button v-for="seconds in [5, 10, 20, 30]" :key="seconds" type="button" role="radio" :aria-checked="slideshowSeconds === seconds"
+            :class="{ chosen: slideshowSeconds === seconds }" :disabled="busy" @click="change(item => { item.card.slideshowSeconds = seconds; })">{{ seconds }}s</button>
+        </span>
+      </div>
       <div v-if="background" class="card-quick-edit__name"><span>Background</span>
         <InlineColorPicker label="Background" hide-label opaque fine-tune :extra-presets="backgroundColorPresets.map(preset => preset.color)"
           :value="background.fill" @change="color => change(() => { background!.fill = color; })" />
@@ -113,6 +134,7 @@ import type { CardModule, CardTimerDefinition, CardTypography } from '~/types/ca
 import InlineChoicePicker from './InlineChoicePicker.vue';
 import { cardFontFamilies, cardFontFamily, loadCardFontPreview } from '~/utils/cardFonts';
 import { createCardModule } from '../../electron/card-document.mjs';
+import { CARD_BACKGROUND_IMAGE } from '~/utils/cardRendering';
 import InlineColorPicker from './InlineColorPicker.vue';
 const props = defineProps<{ item: CardItem; section: 'playback' | 'timer' | 'look' | 'audio' }>();
 const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
@@ -242,8 +264,8 @@ function setMessage(textValue: string) {
 // At zero: stop at 0:00, keep counting into overtime (−0:12), or flash at 0:00.
 type AtZero = 'stop' | 'overtime' | 'flash';
 const zeroChoices: { value: AtZero; label: string; title: string }[] = [
-  { value: 'stop', label: 'Stop at 0:00', title: 'Hold at 0:00' },
-  { value: 'overtime', label: 'Count over', title: 'Keep counting past zero (−0:12), in your warning colour' },
+  { value: 'stop', label: 'Stop', title: 'Stop and hold at 0:00' },
+  { value: 'overtime', label: 'Overtime', title: 'Keep counting past zero (−0:12), in your warning colour' },
   { value: 'flash', label: 'Flash', title: 'Hold at 0:00 and flash' },
 ];
 const atZero = computed<AtZero>(() => !timer.value ? 'stop' : timer.value.endBehavior === 'overtime' ? 'overtime' : timer.value.endFlash ? 'flash' : 'stop');
@@ -252,6 +274,35 @@ function setAtZero(choice: AtZero) {
     const t = timer.value; if (!t) return;
     t.endBehavior = choice === 'overtime' ? 'overtime' : 'hold';
     if (choice === 'flash') t.endFlash = true; else delete t.endFlash;
+  });
+}
+// Background image / slideshow: full-card "Background image" parts drawn above the background colour.
+const backgroundImages = computed(() => props.item.card.modules.filter(module => module.kind === 'image' && module.name === CARD_BACKGROUND_IMAGE));
+const slideshowSeconds = computed(() => props.item.card.slideshowSeconds ?? 10);
+async function addBackgroundImage() {
+  const asset = await window.cardStudio?.importMedia().catch(cause => { error.value = cause instanceof Error ? cause.message : String(cause); return null; });
+  if (!asset) return;
+  if (!asset.mime.startsWith('image/')) { error.value = 'Choose an image file for the background.'; return; }
+  void change(item => {
+    const card = item.card;
+    card.assets.push(asset);
+    const part = createCardModule('image') as CardModule;
+    Object.assign(part, { name: CARD_BACKGROUND_IMAGE, assetId: asset.id, x: 0, y: 0, width: card.width, height: card.height, fit: 'cover' });
+    const fill = card.modules.findIndex(module => module.kind === 'shape' && module.x <= 0 && module.y <= 0 && module.width >= card.width && module.height >= card.height);
+    const lastImage = card.modules.map(module => module.kind === 'image' && module.name === CARD_BACKGROUND_IMAGE).lastIndexOf(true);
+    card.modules.splice(Math.max(fill, lastImage) + 1, 0, part);
+    if (card.modules.filter(module => module.kind === 'image' && module.name === CARD_BACKGROUND_IMAGE).length > 1 && !card.slideshowSeconds) card.slideshowSeconds = 10;
+  });
+}
+function clearBackgroundImages() {
+  void change(item => {
+    const card = item.card;
+    const removed = new Set(card.modules.filter(module => module.kind === 'image' && module.name === CARD_BACKGROUND_IMAGE).map(module => module.assetId));
+    card.modules = card.modules.filter(module => !(module.kind === 'image' && module.name === CARD_BACKGROUND_IMAGE));
+    const stillUsed = new Set<string>();
+    walk(card.modules, module => { if (module.assetId) stillUsed.add(module.assetId); });
+    card.assets = card.assets.filter(asset => !removed.has(asset.id) || stillUsed.has(asset.id));
+    delete card.slideshowSeconds;
   });
 }
 const backgroundColorPresets = [
@@ -375,4 +426,7 @@ function targetValue(epochMs: number) {
 .card-quick-edit__stacked { display: grid !important; grid-template-columns: 1fr !important; gap: 4px; }
 .card-quick-edit__segmented--fill { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
 .card-quick-edit__segmented--fill button { min-width: 0; padding-inline: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-quick-edit__segmented--four { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.card-quick-edit__images { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.card-quick-edit__images small { color: var(--color-text-secondary); white-space: nowrap; }
 </style>

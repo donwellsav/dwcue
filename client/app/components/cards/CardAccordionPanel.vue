@@ -8,7 +8,9 @@
       <section class="card-col card-col--preview" aria-label="Preview">
         <h4>Preview
           <span class="card-col__badge" :class="{ 'is-on': isOn, 'is-next': queued && !isOn }">{{ isOn ? 'On air' : queued ? 'Up next' : 'Off' }}</span></h4>
-        <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
+        <div class="playlist-card-item__preview card-col__live">
+          <CardScene :document="item.card" :snapshot="isOn ? snapshot : null" :live="isOn" :project-bands="projectBands" />
+        </div>
         <div v-if="!showMode" class="card-col__actions">
           <Btn type="button" icon="content_copy" text="Duplicate" title="Duplicate this card in the playlist" @click="duplicateItems([item.uuid])" />
           <Btn type="button" icon="save" :text="savedNote || 'Save look'" title="Save this card's look to your card library" :disabled="saving" @click="saveLook" />
@@ -37,14 +39,18 @@
 <script setup lang="ts">
 // The playlist card's former dropdown, moved unchanged into the bottom panel.
 import type { CardItem } from '~/types/project';
-import CardThumbnail from './CardThumbnail.vue';
+import CardScene from './CardScene.vue';
+import { normalizeCountdownColorBands } from '~/types/project';
 import CardPlaylistTimerControls from './CardPlaylistTimerControls.vue';
 import CardQuickEdit from '../CardQuickEdit.vue';
 import CardLinkedMediaPlayer from '../CardLinkedMediaPlayer.vue';
 import { cardMusicSelection } from '~/composables/useCardMusic';
 
 const props = defineProps<{ item: CardItem }>();
-const { active, outputSelected } = useCardStudio();
+const { active, outputSelected, snapshot } = useCardStudio();
+// Same warning colours the output uses.
+const { currentProject } = useProject();
+const projectBands = computed(() => normalizeCountdownColorBands(currentProject.value?.settings?.countdownColorBands));
 const { effectiveNextUuid } = useAudioEngine();
 const { uiMode } = useUiMode();
 const showMode = computed(() => uiMode.value === 'playback');
@@ -88,4 +94,6 @@ function editCard() { useCardEditRequest().open(`card-item:${props.item.uuid}`, 
 @container (max-width: 720px) { .card-panel { grid-template-columns: 1fr; height: auto; } .playlist-card-item__accordion { grid-template-columns: 1fr; } }
 .card-col__actions { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--color-border); }
 .card-col__actions :deep(.btn) { justify-content: center; min-height: var(--panel-control-height, 30px); }
+.card-col__live { position: relative; }
+.card-col__live :deep(.card-scene) { position: absolute; inset: 0; }
 </style>

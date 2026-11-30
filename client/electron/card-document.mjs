@@ -142,6 +142,10 @@ export function validateCardDocument(input) {
     width: numeric(v.width, 'card width', 1, 16384), height: numeric(v.height, 'card height', 1, 16384),
     outputFit: choice(own(v, 'outputFit', 'height'), ['height', 'contain'], 'card output sizing'),
     modules: [], timers: [], assets: [] };
+  const slideshow = numeric(own(v, 'slideshowSeconds', 0), 'slideshow interval', 0, 3600);
+  if (slideshow > 0) d.slideshowSeconds = slideshow;
+  const fade = numeric(own(v, 'fadeSeconds', 0), 'fade time', 0, 10);
+  if (fade > 0) d.fadeSeconds = fade;
   const timerIds = new Set();
   d.timers = list(v.timers, 'timers', 64).map(t => {
     object(t, 'timer');

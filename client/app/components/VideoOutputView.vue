@@ -48,9 +48,11 @@
       </Teleport>
       <canvas v-show="showHeldFrame && !testCard" ref="heldFrameEl" class="layer layer-media layer-opaque" />
       <!-- Overlay only: the native-clocked cue slots remain mounted and muted. -->
-      <div v-if="visibleCard" class="layer modular-card-output">
-        <CardScene :key="visibleCard.key" :document="visibleCard.document" :snapshot="visibleCard.snapshot" live @diagnostics="reportCardProblems" />
-      </div>
+      <Transition name="card-fade">
+        <div v-if="visibleCard" :key="visibleCard.key" class="layer modular-card-output" :style="{ '--card-fade': `${visibleCard.document.fadeSeconds ?? 0}s` }">
+          <CardScene :document="visibleCard.document" :snapshot="visibleCard.snapshot" live @diagnostics="reportCardProblems" />
+        </div>
+      </Transition>
     </div>
   </div>
 </template>
@@ -251,4 +253,7 @@ video { object-fit: contain; }
 .layer-opaque { background: #000; }
 /* The spare decodes its first frame but is never seen until it is live. */
 .layer-spare { opacity: 0; pointer-events: none; }
+/* Card fade in/out (per card; 0s = cut). */
+.card-fade-enter-active, .card-fade-leave-active { transition: opacity var(--card-fade, 0s) linear; }
+.card-fade-enter-from, .card-fade-leave-to { opacity: 0; }
 </style>

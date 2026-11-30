@@ -8,6 +8,15 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current review copy — Dev92: all 12 card panel ideas
+
+Batch 3:
+- **Background image / slideshow** in Look: *Choose…* adds a full-card background image (fit: cover) above the background colour; *Add* adds more images; ✕ removes them and their image data. With 2 or more images, **Slideshow** cycles them every 5/10/20/30 s on output and in the preview. They are stored as normal image parts named "Background image" plus an optional `slideshowSeconds`, so the designer can still edit them.
+- **Live preview**: the panel preview now draws the card the same way Video Output does. It shows the slideshow, and the moving clock and warning colours while the card is on air.
+- **Fade in / out** in Playback: *Cut* (default), 0.5 s, 1 s or 2 s. The card fades in and out on Video Output when it goes on or off air or changes. Stored as an optional `fadeSeconds`; older cards cut as before.
+- *At zero* labels shortened to Stop / Overtime / Flash so they fit.
+- Verified in Dev91 on the copied show: with two test images and a 5 s slideshow, the panel preview switched from the red image to the blue one; Fade 1s and Slideshow 5s were selected and saved; no card errors. Not seen: the fade itself on Video Output, which is off in the test copy. The image chooser (a macOS file dialog) wasn't driven; the test images were put into the copied show's card file directly.
+
 ### Batch 2 of the card panel ideas (Dev90)
 
 - **At zero** choice in Timer setup: *Stop at 0:00*, *Count over* (keeps counting past zero, −0:12, in your warning colour) or *Flash* (holds 0:00 and flashes the timer on output). Saved as the timer's end behaviour plus an `endFlash` flag that older cards simply don't have.

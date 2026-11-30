@@ -19,6 +19,15 @@ export function resolveCardProjectColors(document: CardDocument, bands?: { start
 }
 
 /** Check renderability before applying a draft, not after it reaches an output. */
+export const CARD_BACKGROUND_IMAGE = 'Background image';
+/** Slideshow: among top-level "Background image" parts, only the current one is shown. */
+export function cardSlideshowModules(document: CardDocument, epochMs: number) {
+  const images = document.modules.filter(module => module.kind === 'image' && module.name === CARD_BACKGROUND_IMAGE && module.visible);
+  if (images.length < 2) return document.modules;
+  const interval = (document.slideshowSeconds ?? 0) > 0 ? document.slideshowSeconds! * 1000 : 0;
+  const shown = images[interval ? Math.floor(epochMs / interval) % images.length : 0];
+  return document.modules.filter(module => !images.includes(module) || module === shown);
+}
 export function cardRenderingProblems(document: CardDocument): string[] {
   const problems: string[] = [];
   function visit(modules: CardModule[]) {

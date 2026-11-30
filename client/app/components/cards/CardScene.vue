@@ -19,7 +19,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CardAsset, CardDocument, CardModule, CardSnapshot } from '~/types/card';
-import { cardRenderingProblems } from '~/utils/cardRendering';
+import { cardRenderingProblems, cardSlideshowModules } from '~/utils/cardRendering';
 import { cardResizeFrame, cardResizeDirections, resizeCardBoxAtHandle, type CardResizeDirection } from '~/utils/cardResize';
 import { cardFontStyles, prepareCardFonts } from '~/utils/cardFonts';
 import { currentCardMediaFailures, type CardMediaFailure } from '~/utils/cardMediaDiagnostics';
@@ -108,7 +108,7 @@ const previewModules = computed(() => {
       return module.children.length ? { ...module, children: preview(module.children) } : module;
     });
   }
-  return preview(props.document.modules);
+  return preview(props.editable && !props.live ? props.document.modules : cardSlideshowModules(props.document, epochMs.value));
 });
 function capture(event: PointerEvent) { host.value?.focus({ preventScroll: true }); host.value?.setPointerCapture(event.pointerId); }
 function startResize(event: PointerEvent, direction: CardResizeDirection) {
