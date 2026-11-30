@@ -6015,7 +6015,31 @@ void ProjectState::reap_card_music() {
     for (const auto& id : done) engine_.unload_cue(id);
 }
 
-bool ProjectState::start_card_music(const std::string& item_uuid, const std::string& owner_uuid, std::string* error) {
+namespace {
+double card_music_linear(double volume_db) {
+    if (!std::isfinite(volume_db)) volume_db = 0.0;
+    volume_db = std::clamp(volume_db, -60.0, 6.0);
+    return volume_db <= -60.0 ? 0.0 : std::pow(10.0, volume_db / 20.0);
+}
+}
+
+bool ProjectState::set_card_music_volume(double volume_db) {
+    const auto linear = card_music_linear(volume_db);
+    audio::CueId id; std::string item;
+    double group = 1.0;
+    {
+        std::lock_guard lock{mutex_};
+        card_music_volume_linear_ = linear;
+        id = card_music_cue_; item = card_music_item_uuid_;
+        if (!item.empty()) group = group_gain_locked(item);
+    }
+    const auto cue = id.empty() ? nullptr : engine_.find_cue(id);
+    if (!cue) return false;
+    cue->set_group_gain_linear(group * linear);
+    return true;
+}
+
+bool ProjectState::start_card_music(const std::string& item_uuid, const std::string& owner_uuid, std::string* error, double volume_db) {
     const auto fail = [&](std::string message) { if (error) *error = std::move(message); return false; };
     reap_card_music();
     json item;
@@ -6053,7 +6077,8 @@ bool ProjectState::start_card_music(const std::string& item_uuid, const std::str
     audio::CueId previous;
     {
         std::lock_guard lock{mutex_};
-        cue->set_group_gain_linear(group_gain_locked(item_uuid));
+        card_music_volume_linear_ = card_music_linear(volume_db);
+        cue->set_group_gain_linear(group_gain_locked(item_uuid) * card_music_volume_linear_);
         previous = card_music_cue_;
         card_music_cue_ = cue_id;
         card_music_item_uuid_ = item_uuid;

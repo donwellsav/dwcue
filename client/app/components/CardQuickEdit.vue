@@ -40,6 +40,12 @@
       <label v-else class="card-quick-edit__target">Target date & time
         <input type="datetime-local" :value="targetValue(timer.targetEpochMs)" :disabled="busy" @change="setTarget">
       </label>
+      <div v-if="timer.mode !== 'countup'" class="card-quick-edit__stacked"><span>At zero</span>
+        <span class="card-quick-edit__segmented card-quick-edit__segmented--fill" role="radiogroup" aria-label="What the timer does at zero">
+          <button v-for="choice in zeroChoices" :key="choice.value" type="button" role="radio" :aria-checked="atZero === choice.value"
+            :class="{ chosen: atZero === choice.value }" :disabled="busy" :title="choice.title" @click="setAtZero(choice.value)">{{ choice.label }}</button>
+        </span>
+      </div>
     </template>
 
     <template v-else-if="section === 'look'">
@@ -233,6 +239,21 @@ function setMessage(textValue: string) {
     card.modules.push(part);
   });
 }
+// At zero: stop at 0:00, keep counting into overtime (−0:12), or flash at 0:00.
+type AtZero = 'stop' | 'overtime' | 'flash';
+const zeroChoices: { value: AtZero; label: string; title: string }[] = [
+  { value: 'stop', label: 'Stop at 0:00', title: 'Hold at 0:00' },
+  { value: 'overtime', label: 'Count over', title: 'Keep counting past zero (−0:12), in your warning colour' },
+  { value: 'flash', label: 'Flash', title: 'Hold at 0:00 and flash' },
+];
+const atZero = computed<AtZero>(() => !timer.value ? 'stop' : timer.value.endBehavior === 'overtime' ? 'overtime' : timer.value.endFlash ? 'flash' : 'stop');
+function setAtZero(choice: AtZero) {
+  void change(() => {
+    const t = timer.value; if (!t) return;
+    t.endBehavior = choice === 'overtime' ? 'overtime' : 'hold';
+    if (choice === 'flash') t.endFlash = true; else delete t.endFlash;
+  });
+}
 const backgroundColorPresets = [
   { name: 'Midnight', color: '#101827' },
   { name: 'Black', color: '#000000' },
@@ -351,4 +372,7 @@ function targetValue(epochMs: number) {
 .card-quick-edit__stepper { display: inline-flex; align-items: center; gap: 4px; }
 .card-quick-edit__stepper button { min-width: 34px; min-height: var(--settings-control-height, 28px); padding: 0 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font-weight: 600; }
 .card-quick-edit__stepper output { min-width: 52px; text-align: center; font: 11px var(--font-mono); color: var(--color-text-secondary); }
+.card-quick-edit__stacked { display: grid !important; grid-template-columns: 1fr !important; gap: 4px; }
+.card-quick-edit__segmented--fill { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+.card-quick-edit__segmented--fill button { min-width: 0; padding-inline: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

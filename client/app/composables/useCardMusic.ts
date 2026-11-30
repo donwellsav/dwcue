@@ -17,6 +17,12 @@ const error = ref('');
 let poller: ReturnType<typeof setInterval> | undefined;
 let installed = false;
 
+function shuffled<T>(list: T[]) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j]!, out[i]!]; }
+  return out;
+}
+
 export function cardMusicSelection(item: CardItem): string[] {
   if (item.musicUuids) return item.musicUuids;
   return item.linkedMediaUuid ? [item.linkedMediaUuid] : [];
@@ -70,12 +76,23 @@ export function useCardMusic() {
   async function load(track: AudioItem) {
     error.value = '';
     position.value = inPoint(track);
-    await engine({ action: 'play', itemUuid: track.uuid, ownerUuid: ownerUuid.value });
+    const owner = findItemByUuid(ownerUuid.value);
+    await engine({ action: 'play', itemUuid: track.uuid, ownerUuid: ownerUuid.value, volumeDb: owner?.type === 'card' ? (owner as CardItem).musicVolumeDb ?? 0 : 0 });
     playing.value = true;
     startPolling();
   }
   async function advance() {
-    if (index.value + 1 >= queue.value.length) { await engine({ action: 'stop', fade: false }).catch(() => {}); finish(); return; }
+    if (index.value + 1 >= queue.value.length) {
+      const owner = findItemByUuid(ownerUuid.value);
+      if (owner?.type === 'card' && (owner as CardItem).musicLoop && queue.value.length) {
+        // Loop: start over (reshuffled when shuffle is on).
+        if ((owner as CardItem).musicShuffle) queue.value = shuffled(queue.value);
+        index.value = 0;
+        if (current.value) await load(current.value).catch(cause => { error.value = cause instanceof Error ? cause.message : String(cause); finish(); });
+        return;
+      }
+      await engine({ action: 'stop', fade: false }).catch(() => {}); finish(); return;
+    }
     index.value++;
     if (current.value) await load(current.value).catch(cause => { error.value = cause instanceof Error ? cause.message : String(cause); finish(); });
   }
@@ -94,9 +111,9 @@ export function useCardMusic() {
       const tracks = tracksFor(card);
       if (!tracks.length) { error.value = 'Tick at least one song.'; return; }
       ownerUuid.value = card.uuid;
-      queue.value = tracks.map(track => track.uuid);
+      queue.value = card.musicShuffle ? shuffled(tracks.map(track => track.uuid)) : tracks.map(track => track.uuid);
       index.value = 0;
-      await load(tracks[0]!);
+      await load(current.value ?? tracks[0]!);
     } catch (cause) { error.value = cause instanceof Error ? cause.message : String(cause); finish(); }
   }
   function pause() { void engine({ action: 'pause' }).then(() => { playing.value = false; }).catch(() => {}); }
@@ -108,6 +125,10 @@ export function useCardMusic() {
   function skip(card: CardItem) {
     if (ownerUuid.value !== card.uuid || !queue.value.length) return play(card);
     return advance();
+  }
+  /** Change the card music level live (only when this card owns the player). */
+  function setVolume(card: CardItem, volumeDb: number) {
+    if (ownerUuid.value === card.uuid) void engine({ action: 'volume', volumeDb }).catch(() => {});
   }
   function seek(seconds: number) {
     position.value = seconds;
@@ -129,5 +150,5 @@ export function useCardMusic() {
     });
     watch(() => currentProject.value, () => { stop(false); ownerUuid.value = ''; queue.value = []; });
   }
-  return { ownerUuid, queue, index, playing, position, error, current, tracksFor, play, pause, stop, skip, seek, install, inPoint, outPoint };
+  return { ownerUuid, queue, index, playing, position, error, current, tracksFor, play, pause, stop, skip, seek, setVolume, install, inPoint, outPoint };
 }

@@ -23,6 +23,8 @@ export interface CardModule {
 export interface CardTimerDefinition {
   id: string; name: string; mode: 'countdown' | 'countup' | 'target'; durationSeconds: number;
   targetEpochMs: number; endBehavior: 'hold' | 'overtime';
+  /** Flash the timer display once it reaches zero. */
+  endFlash?: boolean;
 }
 export interface CardAsset { id: string; name: string; mime: string; data: string }
 export interface CardDocument {

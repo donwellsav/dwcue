@@ -152,7 +152,8 @@ export function validateCardDocument(input) {
       mode: choice(t.mode, ['countdown', 'countup', 'target'], 'timer mode'),
       durationSeconds: numeric(t.durationSeconds, 'duration', 0, 31536000),
       targetEpochMs: numeric(t.targetEpochMs, 'target time', 0, 8640000000000000),
-      endBehavior: choice(t.endBehavior, ['hold', 'overtime'], 'end behavior') };
+      endBehavior: choice(t.endBehavior, ['hold', 'overtime'], 'end behavior'),
+      ...(own(t, 'endFlash', false) === true ? { endFlash: true } : {}) };
   });
   const assetIds = new Set();
   let assetBytes = 0;

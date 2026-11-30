@@ -58,6 +58,7 @@ const definition = computed(() => props.document.timers.find(timer => timer.id =
 const timer = computed(() => props.snapshot?.cardId === props.document.id ? props.snapshot.timers.find(timer => timer.id === props.module.timerId) : undefined);
 const valueMs = computed(() => timer.value?.valueMs ?? (definition.value?.mode === 'countup' ? 0 : definition.value?.mode === 'target'
   ? definition.value.targetEpochMs - props.epochMs : (definition.value?.durationSeconds ?? 0) * 1000));
+const flashing = computed(() => props.module.kind === 'timer' && !!definition.value?.endFlash && !!timer.value && valueMs.value <= 0);
 const progress = computed(() => Math.max(0, Math.min(1, valueMs.value / (timer.value?.durationMs || (definition.value?.durationSeconds ?? 0) * 1000 || 1))));
 const color = computed(() => props.module.kind === 'timer' && props.module.colorMode !== 'fixed'
   ? countdownColorForSeconds(valueMs.value / 1000, props.module.colorMode === 'custom' ? props.module.bands : props.projectBands) ?? props.module.typography.color
@@ -108,7 +109,8 @@ const mediaSource = computed(() => asset.value ? `data:${asset.value.mime};base6
 const mediaStyle = computed<CSSProperties>(() => ({ width: '100%', height: '100%', objectFit: props.module.fit }));
 const boxStyle = computed<CSSProperties>(() => ({ left: `${props.module.x}px`, top: `${props.module.y}px`, width: `${props.module.width}px`, height: `${props.module.height}px`,
   opacity: props.module.opacity, transform: `rotate(${props.module.rotation}deg) skew(${props.module.skewX}deg, ${props.module.skewY}deg) scale(${props.module.scaleX}, ${props.module.scaleY})`,
-  animation: props.live && props.module.animation.kind !== 'none' ? `card-${props.module.animation.kind} ${props.module.animation.duration}s linear infinite` : undefined }));
+  animation: props.live && flashing.value ? 'card-flash 1s steps(1, end) infinite'
+    : props.live && props.module.animation.kind !== 'none' ? `card-${props.module.animation.kind} ${props.module.animation.duration}s linear infinite` : undefined }));
 function typographyStyle(style: CardTypography): CSSProperties {
   return { fontFamily: cardFontFamily(style.font), fontSize: `${style.size}px`, fontWeight: style.weight, fontStyle: style.italic ? 'italic' : 'normal',
     color: style.color, lineHeight: style.lineHeight, letterSpacing: `${style.letterSpacing}px`, textAlign: style.align,
@@ -150,6 +152,7 @@ watch(() => [text.value, props.module.width, props.module.height, props.module.t
 .text-content { white-space: pre-wrap; overflow-wrap: anywhere; flex-shrink: 0; width: 100%; }
 .progress-track { height: 100%; width: 100%; border: 2px solid; box-sizing: border-box; }
 @keyframes card-pulse { 50% { filter: brightness(.65); } }
+@keyframes card-flash { 50% { opacity: .15; } }
 @keyframes card-pan { 50% { translate: 2% 0; } }
 @keyframes card-gradient { 50% { filter: hue-rotate(180deg); } }
 </style>

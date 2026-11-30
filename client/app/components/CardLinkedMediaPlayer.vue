@@ -20,6 +20,21 @@
     <input v-if="mine && song" class="card-music__seek" type="range" step="0.1" :min="music.inPoint(song)" :max="music.outPoint(song)"
       :value="music.position.value" :aria-label="`Seek ${song.displayName}`" @change="music.seek(Number(($event.target as HTMLInputElement).value))">
 
+    <div class="card-music__row card-music__options">
+      <label class="card-music__volume" :title="`Card music level ${volumeLabel}`">
+        <span class="material-symbols-rounded" aria-hidden="true">volume_down</span>
+        <input type="range" min="-40" max="6" step="1" :value="item.musicVolumeDb ?? 0" aria-label="Card music volume" :disabled="busy"
+          @mousedown="keepPlayNextKeys" @input="previewVolume" @change="commitVolume">
+        <output>{{ volumeLabel }}</output>
+      </label>
+      <button type="button" class="card-music__toggle" role="switch" :aria-checked="!!item.musicShuffle" :class="{ on: item.musicShuffle }" :disabled="busy"
+        @mousedown.prevent title="Play the ticked songs in random order" @click="save(card => { card.musicShuffle = !card.musicShuffle; })">
+        <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>Shuffle</button>
+      <button type="button" class="card-music__toggle" role="switch" :aria-checked="!!item.musicLoop" :class="{ on: item.musicLoop }" :disabled="busy"
+        @mousedown.prevent title="Start the list again after the last song while the card is on" @click="save(card => { card.musicLoop = !card.musicLoop; })">
+        <span class="material-symbols-rounded" aria-hidden="true">repeat</span>Loop</button>
+    </div>
+
     <ul class="card-music__list" aria-label="Songs for this card">
       <li v-for="entry in entries" :key="entry.item.uuid" :style="{ '--depth': entry.depth }">
         <label :class="{ 'is-playing': mine && song?.uuid === entry.item.uuid }">
@@ -74,6 +89,19 @@ function formatTime(seconds: number) {
   const safe = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
+const liveVolume = ref<number | null>(null);
+const volumeLabel = computed(() => { const db = liveVolume.value ?? props.item.musicVolumeDb ?? 0; return db <= -40 ? 'Off' : `${db > 0 ? '+' : ''}${db} dB`; });
+function previewVolume(event: Event) {
+  const db = Number((event.target as HTMLInputElement).value);
+  liveVolume.value = db;
+  music.setVolume(props.item, db <= -40 ? -60 : db);
+}
+function commitVolume(event: Event) {
+  const db = Number((event.target as HTMLInputElement).value);
+  liveVolume.value = null;
+  void save(card => { card.musicVolumeDb = db <= -40 ? -60 : db; });
+  (event.target as HTMLElement).blur();
+}
 async function save(update: (card: CardItem) => void) {
   if (busy.value) return;
   busy.value = true;
@@ -99,6 +127,13 @@ function toggle(uuid: string) {
 <style scoped>
 .card-music { display: grid; min-width: 0; }
 .card-music__row { display: grid; align-items: center; gap: var(--spacing-xs, 6px); min-height: var(--settings-row-height, 32px); padding: 4px var(--spacing-sm, 8px); border-bottom: 1px solid var(--color-border); }
+.card-music__options { grid-template-columns: minmax(0, 1fr) auto auto; }
+.card-music__volume { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.card-music__volume input { flex: 1; min-width: 60px; accent-color: var(--color-accent); }
+.card-music__volume output { min-width: 44px; font: 11px var(--font-mono); color: var(--color-text-secondary); text-align: right; }
+.card-music__volume .material-symbols-rounded, .card-music__toggle .material-symbols-rounded { font-size: 16px; }
+.card-music__toggle { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 0 8px; color: var(--color-text-secondary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font-size: var(--type-metadata-size, 11px); font-weight: 600; cursor: pointer; }
+.card-music__toggle.on { color: var(--color-accent-contrast, #fff); background: var(--color-accent); border-color: var(--color-accent); }
 .card-music__switch { grid-template-columns: minmax(0, 1fr) auto; width: 100%; color: var(--color-text-primary); text-align: left; background: none; border-width: 0 0 1px; font: inherit; font-size: var(--type-metadata-size, 11px); cursor: pointer; }
 .card-music__switch span:first-child { display: grid; gap: 1px; }
 .card-music__switch small { color: var(--color-text-secondary); }

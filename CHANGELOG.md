@@ -8,6 +8,13 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Batch 2 of the card panel ideas (Dev90)
+
+- **At zero** choice in Timer setup: *Stop at 0:00*, *Count over* (keeps counting past zero, −0:12, in your warning colour) or *Flash* (holds 0:00 and flashes the timer on output). Saved as the timer's end behaviour plus an `endFlash` flag that older cards simply don't have.
+- **Card music volume** slider (−40 dB…+6 dB, far left = Off) in the Music column. It changes the level live in the engine while the card's music plays and is saved per card. It sits on top of each song's own level and still goes through the Main faders, meters and limiter.
+- **Shuffle** and **Loop** for card music: shuffle plays the ticked songs in random order; loop starts the list again (reshuffled) after the last song while the card is on.
+- Verified on the copied show (Dev90): with Shuffle on, card music started on a song other than the first; the volume slider moved to −20 dB during playback without errors; Shuffle, Loop and Flash saved. Not seen: the flash itself and the count-over display, because Video Output is off in the test copy so the card clock doesn't run. The engine level change wasn't measured on the meters.
+
 ### Batch 1 of the card panel ideas (in Dev89; next review copy follows batch 2)
 
 - **Warning colours** switch in Timer setup: the countdown follows your show's countdown colour bands, or stays one colour when off.

@@ -4617,12 +4617,14 @@ void ControlServer::install_routes() {
                 const auto action = j.value("action", std::string{"play"});
                 if (action == "play") {
                     std::string error;
-                    if (!state_.start_card_music(j.value("itemUuid", std::string{}), j.value("ownerUuid", std::string{}), &error))
+                    if (!state_.start_card_music(j.value("itemUuid", std::string{}), j.value("ownerUuid", std::string{}), &error, j.value("volumeDb", 0.0)))
                         return json_err(400, error.empty() ? "card music could not start" : error);
                 } else if (action == "stop") {
                     state_.stop_card_music(j.value("fade", true));
                 } else if (action == "pause" || action == "resume") {
                     if (!state_.pause_card_music(action == "pause")) return json_err(409, "no card music playing");
+                } else if (action == "volume") {
+                    state_.set_card_music_volume(j.value("volumeDb", 0.0));
                 } else if (action == "seek") {
                     if (!state_.seek_card_music(j.value("seconds", -1.0))) return json_err(409, "card music could not seek");
                 } else return json_err(400, "unknown card music action");

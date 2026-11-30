@@ -98,6 +98,12 @@ export interface CardItem extends BaseItem {
   musicUuids?: string[];
   /** Play the ticked music when the card goes on. Missing = on. */
   autoPlayMusic?: boolean;
+  /** Card music level in dB (-60..+6), on top of each song's own level. Missing = 0. */
+  musicVolumeDb?: number;
+  /** Play the ticked songs in random order. */
+  musicShuffle?: boolean;
+  /** Start the list again after the last song while the card is on. */
+  musicLoop?: boolean;
   advanceOnLinkedMediaEnd?: boolean;
 }
 
