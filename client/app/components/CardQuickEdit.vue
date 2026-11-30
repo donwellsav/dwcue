@@ -44,8 +44,8 @@
       <label>Play with card<select :value="item.linkedMediaUuid || ''" @change="setLinkedMedia(($event.target as HTMLSelectElement).value)">
         <option value="">None — card only</option>
         <option v-if="item.linkedMediaUuid && !linkedItem" :value="item.linkedMediaUuid" disabled>Missing linked media</option>
-        <optgroup label="Audio files"><option v-for="audio in audioOptions" :key="audio.uuid" :value="audio.uuid">{{ audio.displayName }}</option></optgroup>
         <optgroup label="Groups"><option v-for="group in groupOptions" :key="group.uuid" :value="group.uuid">{{ group.displayName }}</option></optgroup>
+        <optgroup label="Audio files"><option v-for="audio in audioOptions" :key="audio.uuid" :value="audio.uuid">{{ audio.displayName }}</option></optgroup>
       </select></label>
       <label v-if="item.linkedMediaUuid" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnLinkedMediaEnd === true" :disabled="busy"
         @change="change(item => { item.advanceOnLinkedMediaEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when linked media ends</label>

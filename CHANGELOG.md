@@ -10,6 +10,7 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 ### Current source follow-up — Linked card media
 
+- List groups before audio files in the linked-media picker, matching the existing destination picker order.
 - Add **Linked media** to playlist-card accordions. Choose an audio file or safe group to start with ON/Play Next as one combined cue. Next media, Return and Stop All stop both; deleting either participant clears the combined cue. Group cycles are rejected and QuickPlay copies remain ordinary exclusive cards.
 - Choose **Play next playlist item when linked media ends** to advance after the linked file/group completes. Off by default, the card stays on output and Up Next is armed. This explicit link is the only card/audio overlap; ordinary cards retain exclusive playback and group/audio card assignments are unchanged.
 
