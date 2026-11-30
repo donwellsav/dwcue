@@ -6,11 +6,23 @@ export function useStandaloneCard() {
   const { currentProject } = useProject();
   async function showCard(item: CardItem, startTimers = true, origin: 'playlist' | 'quickplay' = 'quickplay') {
     if (!window.cardStudio) throw new Error('Card output requires the desktop app.');
+    const { activeCues } = useAudioEngine();
+    const isCurrent = () => activeCues.value.has(item.uuid);
     const card = await prepareCardForOutput(item.card, currentProject.value?.settings.countdownColorBands);
+    if (!isCurrent()) return false;
     const status = await window.cardStudio.apply(card, origin);
+    if (!isCurrent()) return false;
     await window.cardStudio.selectOutput(true);
+    if (!isCurrent()) {
+      await window.cardStudio.stopPlayback();
+      return false;
+    }
     if (startTimers) {
       for (const timer of status.snapshot.timers) {
+        if (!isCurrent()) {
+          await window.cardStudio.stopPlayback();
+          return false;
+        }
         // ON replays an ended countdown/target without resetting a running or
         // paused timer. This keeps repeat manual playback predictable.
         if (!timer.running && timer.mode !== 'countup' && timer.valueMs <= 0) {

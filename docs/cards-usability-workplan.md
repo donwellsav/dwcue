@@ -264,6 +264,8 @@ These changes are not bundled in Dev18. Before accepting them, observe common te
 
 **Current source-only gallery follow-up:** the supplied Name, LED Wall, Bars · SDI, Chroma green and Chroma blue entries are excluded from the shared premade catalog without deleting user cards or removing underlying starter/pattern support. Both chroma colors remain background options rather than standalone cards. Playlist quick edit now offers Midnight, Black, White, Slate, Chroma green and Chroma blue one-click background swatches alongside the custom color picker. These changes pass the non-test client typecheck and are not in Dev43 or a newer package.
 
+**Ownership/race correction:** readiness failures retain the current card, while valid next plays stop it. Linked-group video children retain ownership, GO waits for Up Next acknowledgement, native card/link state is mutex-protected, and late apply cannot resurrect playback after a transition. Native/type checks pass.
+
 **Stale-link correction:** a saved linked audio/group UUID that is missing or fails to start now falls back to independent card playback with a warning instead of rejecting the cue. The saved show's stale link was identified as a concrete Play Next failure. Native C++ and client checks pass.
 
 **Reliability audit follow-up:** non-card play attempts stop the outgoing card even when preparation fails, preserving linked-media ownership. A renderer without the native bridge cannot stop another client's card after a local output error, and reconnect snapshots retain card trigger order for stale-video protection. Native/type checks pass; full native acceptance remains required.

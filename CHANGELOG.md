@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Play Next ownership and races
+
+- Keep the current card when a next media item is not ready, but stop it once a valid next play attempt begins. Linked-group children now retain card ownership during video playback, and GO waits for an in-flight Up Next write instead of silently dropping the action.
+- Synchronize native card/link state access and prevent late card preparation from applying output or restarting timers after the cue has already advanced.
+
 ### Current source follow-up — Stale linked media fallback
 
 - Play cards independently when a saved linked audio/group UUID is missing or fails to start, with a visible warning instead of rejecting the whole cue. A stale link no longer prevents Play Next activation or timer startup.

@@ -142,6 +142,10 @@ export const useAudioEngine = () => {
     return null;
   };
 
+  function containsPlaylistUuid(item: PlaylistItem, uuid: string): boolean {
+    return item.uuid === uuid || (item.type === 'group' && item.children.some(child => containsPlaylistUuid(child, uuid)));
+  }
+
   // Build the trimmed (in→out) duration for an audio item.
   const trimmedDuration = (item: AudioItem): number => {
     const inP  = item.inPoint  || 0;
@@ -369,7 +373,9 @@ export const useAudioEngine = () => {
       const videoTriggerSeq = Number.isSafeInteger(trigger_seq) ? Number(trigger_seq) : null;
       for (const uuid of activeCues.value.keys()) {
         const active = findItemByUuid(uuid);
-        if (active?.type !== 'card' || active.linkedMediaUuid === item.uuid || cardStopRequests.has(uuid)) continue;
+        const linked = active?.type === 'card' && active.linkedMediaUuid ? findItemByUuid(active.linkedMediaUuid) : null;
+        const linkedContains = linked?.type === 'group' && containsPlaylistUuid(linked, item.uuid);
+        if (active?.type !== 'card' || active.linkedMediaUuid === item.uuid || linkedContains || cardStopRequests.has(uuid)) continue;
         // A stale status event from the outgoing video must not stop the card
         // that just replaced it. Only a newer video start owns this handoff.
         const cardTriggerSeq = activeCues.value.get(uuid)?.triggerSeq;
@@ -597,7 +603,15 @@ export const useAudioEngine = () => {
   // starts, so a rejected GO never loses the operator's armed override.
   const playNext = (): Promise<boolean> => runPendingAction(
     'transport:go',
-    () => setNextItemPending.value ? Promise.resolve(false) : server.go(),
+    async () => {
+      // A Set Up Next write can be in flight when the operator presses GO.
+      // Wait for its acknowledgement instead of silently dropping the action.
+      const deadline = Date.now() + 10000;
+      while (setNextItemPending.value && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      return setNextItemPending.value ? false : server.go();
+    },
   );
 
   const stopCue = (uuid: string): Promise<boolean> => {
