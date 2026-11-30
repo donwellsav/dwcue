@@ -8,7 +8,14 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev69
+### Current review copy — Dev72
+
+- **Card controls moved from the playlist dropdown to the bottom Properties panel.** The playlist card row is one neat line, and its gear opens the card's properties, just like songs and groups. Show Mode can still open a card's Simple controls.
+- **Simple / Advanced** tabs in the panel header, remembered on this computer. Simple: clock strip, preview, Playback (Auto-start, Timer ends) and the music player. Advanced adds Timer setup, Look (with Open in designer) and the full music song checklist.
+- Same layout as the old dropdown: a full-width clock strip on top, then bordered sections.
+- Checked in Dev72 on the copied show (the gear opens the panel; Simple/Advanced switch). Dev70–71 were intermediate builds.
+
+### Review copy — Dev69
 
 - **Card Music replaces "Assigned audio".** Each playlist card has its own music player. A checklist shows this show's songs and groups (with their colours and trimmed lengths); tick what this card should play. Ticked songs play in playlist order with each song's own in/out points, level, fade-in, end fade and stop fade. A ticked group means all of its songs. An existing single assigned song carries over as ticked.
 - **Auto-play music** switch (default on) starts the ticked songs when the card goes on. The music always stops, with the song's stop fade, when that card is no longer on. The player also has Play/Pause, Stop, Next song and seek, and works while the card is off for previewing.

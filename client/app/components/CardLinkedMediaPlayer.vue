@@ -20,7 +20,7 @@
     <input v-if="mine && song" class="card-music__seek" type="range" step="0.1" :min="music.inPoint(song)" :max="music.outPoint(song)"
       :value="music.position.value" :aria-label="`Seek ${song.displayName}`" @change="music.seek(Number(($event.target as HTMLInputElement).value))">
 
-    <ul class="card-music__list" aria-label="Songs for this card">
+    <ul v-if="!compact" class="card-music__list" aria-label="Songs for this card">
       <li v-for="entry in entries" :key="entry.item.uuid" :style="{ '--depth': entry.depth }">
         <label :class="{ 'is-playing': mine && song?.uuid === entry.item.uuid }">
           <input type="checkbox" @mousedown.prevent :checked="selection.includes(entry.item.uuid)" :disabled="busy || entry.inheritedFromGroup"
@@ -42,7 +42,7 @@ import type { AudioItem, CardItem, PlaylistItem } from '~/types/project';
 import Btn from './Btn.vue';
 import { cardMusicSelection, useCardMusic } from '~/composables/useCardMusic';
 
-const props = defineProps<{ item: CardItem }>();
+const props = defineProps<{ item: CardItem; compact?: boolean }>();
 const { currentProject, saveProject } = useProject();
 const music = useCardMusic();
 music.install();
