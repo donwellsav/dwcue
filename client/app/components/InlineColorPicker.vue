@@ -10,6 +10,16 @@
         :aria-pressed="color === currentColor" :title="chromaName(color) ?? color" :style="{ backgroundColor: color }"
         @click="applyColor(color)" />
     </div>
+    <div v-if="fineTune" class="inline-color-tune">
+      <div class="inline-color-tune__pad" :style="{ backgroundColor: `hsl(${hsv.h} 100% 50%)` }" role="slider"
+        :aria-label="`${label} saturation and brightness`" :aria-valuetext="tuneHex" tabindex="0"
+        @pointerdown="startPad" @pointermove="movePad" @pointerup="endTune" @pointercancel="endTune" @keydown="keyPad">
+        <span class="inline-color-tune__knob" :style="{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: tuneHex }" />
+      </div>
+      <input class="inline-color-tune__hue" type="range" min="0" max="360" step="1" :value="hsv.h" :aria-label="`${label} hue`"
+        @input="hsv.h = Number(($event.target as HTMLInputElement).value)" @change="commitTune">
+      <div class="inline-color-tune__readout"><span class="inline-color-chip" :style="{ backgroundColor: tuneHex }" />{{ tuneHex }}</div>
+    </div>
     <form class="inline-color-form" @submit.prevent="applyColor(draft)">
       <input v-model="draft" type="text" maxlength="9" autocomplete="off" spellcheck="false"
         :aria-label="t('colors.hexFor', { label })" :aria-invalid="invalid" :aria-describedby="invalid ? errorId : undefined"
@@ -32,6 +42,8 @@ const props = defineProps<{
   value: string;
   hideLabel?: boolean;
   opaque?: boolean;
+  /** Show a saturation/brightness square and hue slider for fine tuning. */
+  fineTune?: boolean;
 }>();
 const emit = defineEmits<{ change: [color: string] }>();
 const { t } = useLocalization();
@@ -74,6 +86,42 @@ function resetClosedDraft(event: Event) {
 }
 
 watch(() => props.value, resetDraft);
+
+// ---- Fine tuning (HSV). Drags preview locally; the colour is saved on release.
+const hsv = reactive({ h: 0, s: 0, v: 1 });
+let dragging = false;
+function hexToHsv(hex: string) {
+  const n = parseInt(hex.slice(1, 7), 16); const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: Math.round((h * 60 + 360) % 360), s: max ? d / max : 0, v: max };
+}
+function hsvToHex({ h, s, v }: { h: number; s: number; v: number }) {
+  const f = (n: number) => { const k = (n + h / 60) % 6; return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255); };
+  return '#' + [f(5), f(3), f(1)].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+const tuneHex = computed(() => hsvToHex(hsv));
+function syncTune() { if (!dragging && currentColor.value) Object.assign(hsv, hexToHsv(currentColor.value)); }
+watch(currentColor, syncTune, { immediate: true });
+function padAt(event: PointerEvent) {
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  hsv.s = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+  hsv.v = Math.min(1, Math.max(0, 1 - (event.clientY - box.top) / box.height));
+}
+function startPad(event: PointerEvent) { dragging = true; (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); padAt(event); }
+function movePad(event: PointerEvent) { if (dragging) padAt(event); }
+function endTune() { if (!dragging) return; dragging = false; commitTune(); }
+function commitTune() { if (tuneHex.value !== currentColor.value) applyColor(tuneHex.value); }
+function keyPad(event: KeyboardEvent) {
+  const step = event.shiftKey ? 0.1 : 0.02;
+  const moves: Record<string, () => void> = {
+    ArrowLeft: () => { hsv.s = Math.max(0, hsv.s - step); }, ArrowRight: () => { hsv.s = Math.min(1, hsv.s + step); },
+    ArrowUp: () => { hsv.v = Math.min(1, hsv.v + step); }, ArrowDown: () => { hsv.v = Math.max(0, hsv.v - step); },
+  };
+  const move = moves[event.key]; if (!move) return;
+  event.preventDefault(); event.stopPropagation(); move(); commitTune();
+}
 </script>
 
 <style scoped>
@@ -115,6 +163,15 @@ watch(() => props.value, resetDraft);
   outline: 1px solid var(--color-text-primary);
   outline-offset: 1px;
 }
+.inline-color-tune { display: grid; gap: 6px; padding: 2px 0 6px; }
+.inline-color-tune__pad { position: relative; height: 120px; border: 1px solid var(--color-border-strong); border-radius: var(--control-radius);
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); cursor: crosshair; touch-action: none; }
+.inline-color-tune__pad:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
+.inline-color-tune__knob { position: absolute; width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.6); transform: translate(-50%, -50%); pointer-events: none; }
+.inline-color-tune__hue { width: 100%; height: 12px; margin: 0; appearance: none; border-radius: 6px; cursor: pointer;
+  background: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%); }
+.inline-color-tune__hue::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.inline-color-tune__readout { display: flex; align-items: center; gap: 6px; font: 11px var(--font-mono); }
 .inline-color-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
