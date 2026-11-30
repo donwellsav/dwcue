@@ -264,6 +264,8 @@ These changes are not bundled in Dev18. Before accepting them, observe common te
 
 **Current source-only gallery follow-up:** the supplied Name, LED Wall, Bars · SDI, Chroma green and Chroma blue entries are excluded from the shared premade catalog without deleting user cards or removing underlying starter/pattern support. Both chroma colors remain background options rather than standalone cards. Playlist quick edit now offers Midnight, Black, White, Slate, Chroma green and Chroma blue one-click background swatches alongside the custom color picker. These changes pass the non-test client typecheck and are not in Dev43 or a newer package.
 
+**Activation reliability correction:** after native GO accepts a card, Play Next explicitly applies its runtime and starts timers while automatic transitions retain the event path. Late renderer events cannot leave an armed cue without picture/timer output. Failed output preflight stops the false cue. Type checks pass; full native acceptance remains required.
+
 **Card exit correction:** manual Play Next advances away from cards even with auto-cue-without-end-behavior disabled. `card_stop` and Return now clear the card runtime and its timers instead of only deselecting output. Native/type checks pass; user QC remains required.
 
 **Native GO/video handoff correction:** playlist-card Play Next uses native GO like other media; reaching the card activates it and starts its timers. Starting video explicitly stops active cards/timers so they cannot run behind video. Typecheck/native compilation pass; user QC remains required.

@@ -1,4 +1,5 @@
 import type { CardItem } from '~/types/project';
+import { useStandaloneCard } from './useStandaloneCard';
 
 /** Manual playlist operation shared by buttons, keyboard, MIDI and card timers. */
 export function useManualPlaylistPlayback() {
@@ -8,10 +9,21 @@ export function useManualPlaylistPlayback() {
   }
   async function playNext() {
     const engine = useAudioEngine();
-    if (!engine.effectiveNextUuid.value) return false;
-    // Cards and media share the exact native GO path. The card_play event
-    // starts the card runtime and its timers; no alternate transport shortcut.
-    return engine.playNext();
+    const uuid = engine.effectiveNextUuid.value;
+    if (!uuid) return false;
+    const item = findItemByUuid(uuid);
+    const played = await engine.playNext();
+    if (played && item?.type === 'card') {
+      try {
+        // Native GO owns the cue transition; this applies its card runtime even
+        // if a renderer event arrives late. Applying the same card is idempotent.
+        await useStandaloneCard().showCard(item, true, 'playlist');
+      } catch (cause) {
+        await useLiveplayServer().stopItem(item.uuid).catch(() => false);
+        throw cause;
+      }
+    }
+    return played;
   }
   async function playSelected() {
     const uuid = Array.from(selectedItems.value).pop();
