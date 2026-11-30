@@ -442,7 +442,7 @@ export const useAudioEngine = () => {
         const item = findItemByUuid(patch.itemUuid);
         if (item?.type === 'card' && window.cardStudio) {
           void window.cardStudio.status().then(status => {
-            if (status.document?.id === item.card.id) return window.cardStudio!.selectOutput(false);
+            if (status.document?.id === item.card.id) return window.cardStudio!.stopPlayback();
           }).catch(() => {});
         }
         break;

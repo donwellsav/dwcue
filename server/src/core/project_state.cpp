@@ -3521,12 +3521,14 @@ std::string ProjectState::resolve_next_item_locked(const std::string& current_uu
     std::vector<int> end_target_index;
     std::string parent_uuid;
     bool found = false;
+    bool current_is_card = false;
     for_each_item(doc,
         [&](json& it, const std::string& parent) {
             if (found) return;
             if (it.value("uuid", std::string{}) != current_uuid) return;
             found = true;
             parent_uuid = parent;
+            current_is_card = it.value("type", std::string{}) == "card";
             if (it.contains("endBehavior") && it["endBehavior"].is_object()) {
                 const auto& eb = it["endBehavior"];
                 end_action      = eb.value("action", std::string{"nothing"});
@@ -3548,7 +3550,9 @@ std::string ProjectState::resolve_next_item_locked(const std::string& current_uu
     if (manual_go) {
         // GO while a loop plays moves on, where Cue to Continue would go.
         if (end_action == "loop") return resolve_loop_continuation_target_locked(current_uuid);
-        if (end_action == "nothing" || end_action.empty()) {
+        if (current_is_card && (end_action.empty() || end_action == "nothing")) {
+            end_action = "next";
+        } else if (end_action == "nothing" || end_action.empty()) {
             const auto settings = doc.find("settings");
             if (settings != doc.end() && settings->is_object() &&
                 !json_get_or(*settings, "autoCueNextWithoutEndBehavior", true)) return {};

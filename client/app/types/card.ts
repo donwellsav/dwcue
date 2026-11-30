@@ -46,6 +46,7 @@ export interface CardStudioBridge {
   syncAssigned(session: string | null, scopes: { key: string; card: CardDocument | null | undefined; playing: boolean }[], enabled: boolean): Promise<void>;
   onAssignedTimers(callback: (state: AssignedCardTimers) => void): () => void;
   selectOutput(selected: boolean): Promise<CardStatus>;
+  stopPlayback(): Promise<CardStatus>;
   apply(document: CardDocument, origin?: CardPlaybackOrigin): Promise<CardStatus>;
   timer(id: string, action: 'start' | 'pause' | 'reset' | 'adjust' | 'set', seconds: number | undefined, expectedCardId: string, expectedTimerRunId: string): Promise<CardSnapshot>;
   importCard(purpose?: 'draft' | 'playlist'): Promise<CardDocument | null>;

@@ -50,6 +50,15 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     outputRevision++; outputSelected = false;
     broadcast('cards:changed', status());
   }
+  async function stopPlayback() {
+    outputRevision++;
+    outputSelected = false;
+    runtime.clear();
+    synchronize();
+    await beforeSelectOutput(false);
+    broadcast('cards:changed', status());
+    return status();
+  }
   const presetDirectory = () => path.join(app.getPath('userData'), 'video-card-presets');
   const presetPath = key => {
     if (typeof key !== 'string' || !/^[a-f0-9]{64}$/.test(key)) throw new Error('Invalid preset key');
@@ -102,6 +111,7 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     assignedPlayback.sync(session, incoming, enabled);
     synchronize();
   });
+  handle('stop-playback', stopPlayback);
   handle('select-output', async selected => {
     if (typeof selected !== 'boolean') throw new Error('Output selection must be true or false');
     if (!selected) {

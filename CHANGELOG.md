@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Card exit and timer stop
+
+- Advance away from a card even when **auto cue without end behavior** is disabled; cards default to the next sibling for manual Play Next. Entering a card still uses native GO and starts its timers.
+- Stop and clear the card runtime on `card_stop` and Return to cue picture instead of merely deselecting output. Leaving a card now stops its clocks/timers rather than letting them run behind video or the next media item.
+
 ### Current source follow-up — Native card GO and video handoff
 
 - Route playlist-card Play Next through the same native **GO** command as other media, so reaching a card activates it and starts its timers instead of relying on a separate renderer transport shortcut.

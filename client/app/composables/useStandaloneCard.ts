@@ -28,7 +28,7 @@ export function useStandaloneCard() {
     if (activeUuid) {
       if (!await useLiveplayServer().stopItem(activeUuid)) throw new Error('Could not stop the active card cue.');
     } else {
-      await window.cardStudio.selectOutput(false);
+      await window.cardStudio.stopPlayback();
     }
   }
   return { showCard, returnToCuePicture };
