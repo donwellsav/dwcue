@@ -21,6 +21,8 @@
           <span>{{ tab.label }}</span>
         </button>
       </div>
+      <Btn v-if="selectedItem.type === 'card'" type="button" icon="open_in_new" text="Cards page" class="card-page-link"
+        title="Open the full Cards page" @click="openCards()" />
       <button class="close-btn" :title="t('actions.close')" :aria-label="t('actions.close')" @click="handleClose">
         <span class="material-symbols-rounded">close</span>
       </button>
@@ -787,6 +789,7 @@ const isQuickPlayItem = computed(() => {
 });
 
 // Tab management
+const { openCards } = useWorkspaceTab();
 const activeTab = ref<'basic' | 'playback' | 'output'>(uiMode.value === 'playback' && selectedItem.value?.type === 'audio'
   ? 'playback'
   : 'basic');
@@ -1560,6 +1563,8 @@ const formatTime = (seconds: number): string => {
   padding: var(--spacing-xs) var(--workspace-gutter);
   overflow: auto;
 }
+
+.card-page-link { margin-left: auto; }
 
 .properties-content--card {
   display: block;
