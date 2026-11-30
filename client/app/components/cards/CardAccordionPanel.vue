@@ -1,4 +1,5 @@
 <template>
+    <div class="card-panel">
     <div class="playlist-card-item__accordion" role="region" :aria-label="`${item.displayName} details`" @click.stop>
       <section v-if="item.card.timers.length" class="card-col card-col--clock" aria-label="Clock controls">
         <h4>Clock<small v-if="timerDefinition">{{ timerDefinition.name }}</small></h4>
@@ -20,11 +21,12 @@
         <h4>Look<button type="button" class="card-col__link" @click="editCard">Open in designer</button></h4>
         <CardQuickEdit :item="item" section="look" />
       </section>
-      <section class="card-col card-col--music" aria-label="Music">
-        <h4>Music<small v-if="musicCount">{{ musicCount }} ticked</small></h4>
-        <CardLinkedMediaPlayer :item="item" />
-      </section>
     </div>
+    <section class="card-col card-col--music card-panel__music" aria-label="Music">
+      <h4>Music<small v-if="musicCount">{{ musicCount }} ticked</small></h4>
+      <CardLinkedMediaPlayer :item="item" />
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -49,20 +51,23 @@ function editCard() { useCardEditRequest().open(`card-item:${props.item.uuid}`, 
 </script>
 
 <style scoped>
-.playlist-card-item__preview { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-sm); background: #000; }
-.playlist-card-item__accordion { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; gap: var(--spacing-xs, 6px); padding: var(--spacing-sm, 8px); background: var(--color-background); cursor: default; }
-.card-col { display: grid; align-content: start; min-width: 0; background: var(--color-surface); border: 1px solid var(--color-border); }
+/* Left: even grid of sections under a full-width clock. Right: full-height music. */
+.card-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); align-items: stretch; gap: var(--spacing-sm, 8px); height: 100%; min-height: 0; padding: var(--spacing-xs, 6px) 0; }
+.playlist-card-item__accordion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start; gap: var(--spacing-sm, 8px); min-width: 0; min-height: 0; overflow-y: auto; cursor: default; }
+@container (min-width: 1100px) { .playlist-card-item__accordion { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.card-col { display: flex; flex-direction: column; min-width: 0; background: var(--color-surface); border: 1px solid var(--color-border); }
 .card-col--clock { grid-column: 1 / -1; }
-.card-col h4 { display: flex; align-items: center; gap: var(--spacing-xs, 6px); min-height: var(--settings-row-height, 32px); margin: 0; padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); color: var(--color-text-primary); font-size: var(--type-panel-title-size, 12px); font-weight: 600; border-bottom: 1px solid var(--color-border); }
+.card-panel__music { min-height: 0; overflow: hidden; }
+.card-panel__music :deep(.card-music) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.card-panel__music :deep(.card-music__list) { flex: 1; max-height: none; min-height: 0; }
+.card-col h4 { display: flex; flex: none; align-items: center; gap: var(--spacing-xs, 6px); min-height: var(--settings-row-height, 32px); margin: 0; padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); color: var(--color-text-primary); font-size: var(--type-panel-title-size, 12px); font-weight: 600; border-bottom: 1px solid var(--color-border); }
 .card-col h4 small { color: var(--color-text-secondary); font-size: var(--type-metadata-size, 11px); font-weight: 500; }
 .card-col__badge { margin-left: auto; padding: 1px 6px; color: var(--color-text-secondary); border: 1px solid var(--color-border); font-size: var(--type-metadata-size, 11px); font-weight: 600; }
 .card-col__badge.is-on { color: #fff; background: var(--color-danger); border-color: var(--color-danger); }
 .card-col__badge.is-next { color: var(--state-up-next-text); background: var(--state-up-next); border-color: var(--state-up-next); }
 .card-col__link { margin-left: auto; padding: 0; color: var(--color-accent); background: none; border: 0; font-size: var(--type-metadata-size, 11px); font-weight: 500; cursor: pointer; }
-.card-col--preview .playlist-card-item__preview { border-radius: 0; }
+.playlist-card-item__preview { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
 .card-col :deep(.playlist-timer-controls) { padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); border: 0; border-radius: 0; background: transparent; }
-.card-col--music { grid-column: span 2; }
-@media (max-width: 700px) { .card-col--music { grid-column: auto; } }
-.card-col :deep(.linked-player) { padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: transparent; }
 .card-col :deep(.linked-player__kind), .card-col :deep(.linked-player__note) { display: none; }
+@container (max-width: 720px) { .card-panel { grid-template-columns: 1fr; height: auto; } .playlist-card-item__accordion { grid-template-columns: 1fr; } }
 </style>
