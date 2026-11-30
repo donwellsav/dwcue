@@ -8,6 +8,10 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Playlist transport consistency
+
+- Remove the separate **ON** button from playlist cards. Cards remain independent media and are played through the same Play Next/Enter/Space transport as other media, without a second playback path or changes to linked media, timers, editing or assignment state.
+
 ### Current source follow-up — Linked card media
 
 - List groups before audio files in the linked-media picker, matching the existing destination picker order.

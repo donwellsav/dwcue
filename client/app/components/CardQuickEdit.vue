@@ -49,12 +49,12 @@
       </select></label>
       <label v-if="item.linkedMediaUuid" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnLinkedMediaEnd === true" :disabled="busy"
         @change="change(item => { item.advanceOnLinkedMediaEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when linked media ends</label>
-      <small v-if="item.linkedMediaUuid">Starts with ON/GO. Next media or Stop All stops both.</small>
+      <small v-if="item.linkedMediaUuid">Starts with Play Next/GO. Next media or Stop All stops both.</small>
     </fieldset>
     <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
       <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />
     </label>
-    <small>Updates this playlist card · ON/GO applies it to output</small>
+    <small>Updates this playlist card · Play Next/GO applies it to output</small>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>
 </template>

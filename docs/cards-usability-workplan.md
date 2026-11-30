@@ -264,6 +264,8 @@ These changes are not bundled in Dev18. Before accepting them, observe common te
 
 **Current source-only gallery follow-up:** the supplied Name, LED Wall, Bars · SDI, Chroma green and Chroma blue entries are excluded from the shared premade catalog without deleting user cards or removing underlying starter/pattern support. Both chroma colors remain background options rather than standalone cards. Playlist quick edit now offers Midnight, Black, White, Slate, Chroma green and Chroma blue one-click background swatches alongside the custom color picker. These changes pass the non-test client typecheck and are not in Dev43 or a newer package.
 
+**Transport consistency follow-up:** the separate playlist-card ON button is removed. Cards remain independent media and use the same Play Next/Enter/Space transport; linked media, timers, editing and assignments are unchanged.
+
 **Linked-media follow-up:** playlist-card accordions now offer an audio/group link that starts with ON/Play Next as one combined cue. Next media/Return/Stop All stop both, group cycles are rejected, and deleting either participant clears the cue. Optional linked-media-end advance is off by default; hold leaves the card on output and arms Up Next. QuickPlay copies remain exclusive. Native C++ and client typechecks pass; native acceptance remains open.
 
 **Shift-add follow-up:** Shift-clicking Add/Import or holding Shift while choosing a gallery card inserts after the current Up Next item as its sibling, including nested groups. Cards, groups, media imports, QuickPlay and OS drops share the insertion helper; batches preserve file order. Normal additions append and existing reorder behavior is unchanged. Non-test typecheck passes.

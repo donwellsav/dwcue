@@ -17,7 +17,6 @@
     </span>
     <span class="playlist-card-item__actions" @click.stop>
       <Btn type="button" icon="fast_forward" text="" :class="{ 'is-queued': queued }" title="Set this card as Up Next" aria-label="Set card as Up Next" :disabled="setNextItemPending" @click="setNextItem(item.uuid)" />
-      <Btn type="button" text="ON" :class="{ 'is-on': isOn }" :title="item.linkedMediaUuid ? 'Play this card with its linked media' : timerDefinition ? 'Switch this card on and start its timer' : 'Switch this card on'" aria-label="Switch card on" :disabled="busy" @click="showCard" />
       <Btn v-if="!showMode" type="button" icon="settings" text="" title="Edit this playlist card" aria-label="Edit card" @click="editCard" />
       <Btn v-if="!showMode" type="button" icon="delete" text="" title="Delete this playlist card" aria-label="Delete card" @click="removeCard" />
     </span>
@@ -44,7 +43,7 @@ import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayba
 const props = defineProps<{ item: CardItem; depth: number }>();
 const { selectedItem, selectedItems, currentProject, findItemByUuid, findItemByIndex, removeItem, updateIndices, saveProject, toggleItemSelection, requestDeleteFromButton, formatItemIndex } = useProject();
 const { effectiveNextUuid, setNextItem, setNextItemPending } = useAudioEngine();
-const { showPlaylistCard, playNext: playNextPlaylistItem } = useManualPlaylistPlayback();
+const { playNext: playNextPlaylistItem } = useManualPlaylistPlayback();
 const { active, snapshot, outputSelected } = useCardStudio();
 const { uiMode } = useUiMode();
 const showMode = computed(() => uiMode.value === 'playback');
@@ -53,7 +52,6 @@ const expandedCardUuid = useState<string>('playlist-card-accordion', () => '');
 const expanded = computed(() => expandedCardUuid.value === props.item.uuid);
 function toggleExpanded() { expandedCardUuid.value = expanded.value ? '' : props.item.uuid; }
 const queued = computed(() => effectiveNextUuid.value === props.item.uuid);
-const busy = ref(false);
 const dragging = ref(false);
 const dragPosition = ref<'top' | 'bottom' | null>(null);
 const error = ref('');
@@ -154,16 +152,6 @@ function editCard() {
 function removeCard() {
   requestDeleteFromButton(props.item.uuid, 'playlist');
 }
-async function showCard() {
-  if (busy.value || !window.cardStudio) return;
-  busy.value = true; error.value = '';
-  try {
-    const played = await showPlaylistCard(props.item);
-    if (!played) throw new Error('Card could not be played. Check its linked media and output setup.');
-  } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause);
-  } finally { busy.value = false; }
-}
 watch(snapshot, value => {
   if (!value || value.cardId !== props.item.card.id) { previousTimerValues.clear(); return; }
   for (const timer of value.timers) {
@@ -206,6 +194,5 @@ watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clea
 .playlist-card-item__timing.is-on strong { color: var(--color-accent); }
 .playlist-card-item__actions { display: flex; align-items: center; gap: 4px; }
 .playlist-card-item__actions .is-queued { color: var(--state-up-next-text); border-color: var(--state-up-next); background: var(--state-up-next); }
-.playlist-card-item__actions .is-on { color: var(--color-accent-contrast, #fff); border-color: var(--color-accent); background: var(--color-accent); }
 .playlist-card-item.show-mode .playlist-card-item__actions { margin-right: 4px; }
 </style>
