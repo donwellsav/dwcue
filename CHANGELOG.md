@@ -8,7 +8,14 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev65
+### Current review copy — Dev66
+
+- **Card dropdown controls replaced with the app's own controls.** Auto-start uses the same switch as Autosave and Show Mode in the header. Timer mode, time zone and assigned audio use the app's choice picker instead of plain dropdowns, and the custom background uses the app's colour picker. Clock format is a 24h / 12h / Analog segmented control.
+- **Duration is one field** (`m:ss` or `h:mm:ss`, e.g. `15:00`) instead of three number boxes; the 5m–60m presets are unchanged.
+- **Clock strip:** Start and Pause are one toggle button, and Reset is an icon. The eight ± buttons are replaced by − and + with a 30s / 1m / 5m / 10m step choice.
+- Checked visually in Dev66 on the copied show. The Auto-start row padding fix came after the build.
+
+### Review copy — Dev65
 
 - **Card dropdown cleaned up to match the rest of the app.** It uses the Properties panel pattern: square bordered columns, a title row, and label | control rows divided by lines, with the app's row heights, type sizes and checkbox style. Rounded floating cards and mismatched controls are gone.
 - **Clock controls are now at the top**, as a full-width strip: live readout, Set, Start/Pause/Reset and ± adjustments. The ±10m buttons are no longer cut off.
