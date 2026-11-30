@@ -8,6 +8,7 @@
     <div class="playlist-timer-controls__readout">
       <strong role="timer" aria-live="off">{{ displayTime(state?.valueMs ?? initialValue) }}</strong>
       <small>{{ definition?.name }}{{ connected ? state?.running ? ' · Running' : ' · Stopped / paused' : ' · Switch ON to operate' }}</small>
+      <small v-if="endsAt" class="playlist-timer-controls__ends">{{ endsAt }}</small>
     </div>
     <div class="playlist-timer-controls__set">
       <input v-model="timeEntry" type="text" inputmode="numeric" aria-label="Set timer time" placeholder="15:00"
@@ -46,6 +47,20 @@ const error = ref('');
 const definition = computed(() => props.card.timers.find(timer => timer.id === timerId.value) ?? props.card.timers[0]);
 const state = computed(() => definition.value && snapshot.value?.cardId === props.card.id
   ? snapshot.value.timers.find(timer => timer.id === definition.value!.id) : undefined);
+// "Ends at": wall-clock time a running countdown (or deadline) reaches zero.
+const now = ref(Date.now());
+let tick: ReturnType<typeof setInterval> | undefined;
+onMounted(() => { tick = setInterval(() => { now.value = Date.now(); }, 1000); });
+onBeforeUnmount(() => { if (tick) clearInterval(tick); });
+const endsAt = computed(() => {
+  const mode = definition.value?.mode;
+  if (!mode || mode === 'countup') return '';
+  const remaining = state.value?.valueMs ?? (mode === 'target' ? (definition.value!.targetEpochMs - now.value) : definition.value!.durationSeconds * 1000);
+  if (remaining <= 0) return 'Time is up';
+  const running = mode === 'target' || state.value?.running;
+  const end = new Date(now.value + remaining).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return running ? `Ends at ${end}` : `Would end at ${end} if started now`;
+});
 const connected = computed(() => snapshot.value?.cardId === props.card.id && !!state.value?.runId);
 const canOperate = computed(() => connected.value && !!window.cardStudio);
 const initialValue = computed(() => {
@@ -125,4 +140,5 @@ function formatDuration(value: number) {
 .playlist-timer-controls__steps button + button { border-left: 1px solid var(--color-border); }
 .playlist-timer-controls__steps button.chosen { color: var(--color-accent-contrast, #fff); background: var(--color-accent); }
 p { flex-basis: 100%; margin: 0; color: var(--color-danger); font-size: 12px; }
+.playlist-timer-controls__ends { color: var(--color-accent) !important; font-weight: 600; }
 </style>

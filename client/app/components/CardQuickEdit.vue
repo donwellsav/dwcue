@@ -20,6 +20,10 @@
     </template>
 
     <template v-else-if="section === 'timer' && timer">
+      <button v-if="timerDisplays.length" type="button" class="card-quick-edit__switch" role="switch" :aria-checked="warningColours" :disabled="busy" @click="setWarningColours(!warningColours)">
+        <span><strong>Warning colours</strong><small>Countdown turns to your show's warning colours as time runs out</small></span>
+        <span class="card-quick-edit__track" :class="{ on: warningColours }"><span /></span>
+      </button>
       <div class="card-quick-edit__mode"><span>Mode</span>
         <InlineChoicePicker label="Timer mode" :value="timer.mode" :disabled="busy" :options="modeOptions" @change="setTimerMode" />
       </div>
@@ -57,6 +61,16 @@
       <div class="card-quick-edit__name"><span>Text color</span>
         <InlineColorPicker label="Text color" hide-label opaque fine-tune :value="cardTextColor" @change="setCardTextColor" />
       </div>
+      <div class="card-quick-edit__name"><span>Text size</span>
+        <span class="card-quick-edit__stepper">
+          <button type="button" :disabled="busy || !textModules.length" aria-label="Smaller text" title="Smaller text" @click="scaleText(1 / 1.1)">A−</button>
+          <output>{{ textSizeLabel }}</output>
+          <button type="button" :disabled="busy || !textModules.length" aria-label="Larger text" title="Larger text" @click="scaleText(1.1)">A+</button>
+        </span>
+      </div>
+      <label class="card-quick-edit__text">Message line
+        <input maxlength="300" :value="messagePart?.text ?? ''" :disabled="busy" placeholder="e.g. Back at 8:45 · Merch at the back" @change="setMessage(value($event))">
+      </label>
       <label class="card-quick-edit__name">Card name<input maxlength="200" :value="item.displayName" :disabled="busy" @change="change(item => { item.displayName = value($event); item.card.name = item.displayName; })"></label>
       <div v-if="background" class="card-quick-edit__name"><span>Background</span>
         <InlineColorPicker label="Background" hide-label opaque fine-tune :extra-presets="backgroundColorPresets.map(preset => preset.color)"
@@ -89,9 +103,10 @@
 
 <script setup lang="ts">
 import type { CardItem } from '~/types/project';
-import type { CardModule, CardTimerDefinition } from '~/types/card';
+import type { CardModule, CardTimerDefinition, CardTypography } from '~/types/card';
 import InlineChoicePicker from './InlineChoicePicker.vue';
 import { cardFontFamilies, cardFontFamily, loadCardFontPreview } from '~/utils/cardFonts';
+import { createCardModule } from '../../electron/card-document.mjs';
 import InlineColorPicker from './InlineColorPicker.vue';
 const props = defineProps<{ item: CardItem; section: 'playback' | 'timer' | 'look' | 'audio' }>();
 const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
@@ -103,7 +118,7 @@ function walk(modules: CardModule[], visit: (module: CardModule) => void) {
 }
 const textParts = computed(() => {
   const parts: CardModule[] = [];
-  walk(props.item.card.modules, module => { if (module.kind === 'text' && !module.runs.length) parts.push(module); });
+  walk(props.item.card.modules, module => { if (module.kind === 'text' && !module.runs.length && module.name !== 'Message') parts.push(module); });
   return parts.slice(0, 4);
 });
 const background = computed(() => {
@@ -165,6 +180,57 @@ function setCardTextColor(color: string) {
       module.typography.color = color;
       for (const run of module.runs) run.typography.color = color;
     }
+  });
+}
+// Warning colours: timer parts follow the show's countdown colour bands, or stay one colour.
+const timerDisplays = computed(() => textModules.value.filter(module => module.kind === 'timer'));
+const warningColours = computed(() => timerDisplays.value.some(module => module.colorMode !== 'fixed'));
+function setWarningColours(on: boolean) {
+  void change(() => { for (const module of timerDisplays.value) module.colorMode = on ? 'project' : 'fixed'; });
+}
+// Text size: scale every text, timer and clock part (and its styled runs) together.
+const textSizeLabel = computed(() => {
+  const sizes = textModules.value.map(module => module.typography.size);
+  return sizes.length ? `${Math.round(Math.max(...sizes))} px` : '—';
+});
+function scaleText(factor: number) {
+  void change(() => {
+    for (const module of textModules.value) {
+      const scale = (t: CardTypography) => {
+        t.size = Math.max(4, Math.min(2000, Math.round(t.size * factor)));
+        t.minSize = Math.max(1, Math.min(t.size, Math.round(t.minSize * factor)));
+      };
+      scale(module.typography);
+      for (const run of module.runs) scale(run.typography);
+    }
+  });
+}
+// Message line: a text part named "Message" near the bottom, created on first use.
+const messagePart = computed(() => {
+  let found: CardModule | undefined;
+  walk(props.item.card.modules, module => { if (!found && module.kind === 'text' && module.name === 'Message') found = module; });
+  return found;
+});
+function setMessage(textValue: string) {
+  void change(item => {
+    const existing = messagePart.value;
+    if (existing) { existing.text = textValue; existing.runs = []; existing.visible = textValue.trim() !== ''; return; }
+    if (!textValue.trim()) return;
+    const card = item.card;
+    const part = createCardModule('text') as CardModule;
+    // Centre it in the largest empty horizontal band so it never covers existing parts.
+    const spans = card.modules.filter(m => m.visible && !(m.width >= card.width * 0.95 && m.height >= card.height * 0.95)).map(m => [m.y, m.y + m.height] as const).sort((a, b) => a[0] - b[0]);
+    let gapTop = 0, gapSize = 0, cursor = 0;
+    for (const [top, bottom] of [...spans, [card.height, card.height] as const]) {
+      if (top - cursor > gapSize) { gapSize = top - cursor; gapTop = cursor; }
+      cursor = Math.max(cursor, bottom);
+    }
+    const height = Math.round(Math.min(card.height * 0.12, Math.max(card.height * 0.05, gapSize * 0.8)));
+    const y = gapSize >= card.height * 0.05 ? Math.round(gapTop + (gapSize - height) / 2) : Math.round(card.height * 0.86);
+    Object.assign(part, { name: 'Message', text: textValue, x: Math.round(card.width * 0.1), y, width: Math.round(card.width * 0.8), height });
+    const base = textModules.value[0]?.typography;
+    part.typography = { ...part.typography, ...(base ? { font: { ...base.font }, color: base.color } : {}), size: Math.round(height * 0.6), minSize: 12, fit: 'shrink' };
+    card.modules.push(part);
   });
 }
 const backgroundColorPresets = [
@@ -282,4 +348,7 @@ function targetValue(epochMs: number) {
 .card-font-picker__menu button { display: block; width: 100%; padding: 5px 8px; color: var(--color-text-primary); text-align: left; background: none; border: 0; border-radius: calc(var(--control-radius) - 2px); font-size: 17px; font-weight: 400; white-space: nowrap; cursor: pointer; }
 .card-font-picker__menu button:hover { background: var(--color-surface-hover); }
 .card-font-picker__menu button.chosen { color: var(--color-accent-contrast, #fff); background: var(--color-accent); }
+.card-quick-edit__stepper { display: inline-flex; align-items: center; gap: 4px; }
+.card-quick-edit__stepper button { min-width: 34px; min-height: var(--settings-control-height, 28px); padding: 0 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font-weight: 600; }
+.card-quick-edit__stepper output { min-width: 52px; text-align: center; font: 11px var(--font-mono); color: var(--color-text-secondary); }
 </style>

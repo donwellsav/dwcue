@@ -8,7 +8,16 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev86
+### Batch 1 of the card panel ideas (in Dev89; next review copy follows batch 2)
+
+- **Warning colours** switch in Timer setup: the countdown follows your show's countdown colour bands, or stays one colour when off.
+- **Text size** A−/A+ in Look scales every text, timer and clock part together (shows the largest size).
+- **Ends at** under the clock readout: "Ends at 8:42 PM" while running, "Would end at … if started now" when stopped, "Time is up" at zero.
+- **Message line** in Look: a short line ("Back at 8:45") placed in the largest empty band of the card so it doesn't cover other parts; clearing it hides it.
+- **Duplicate** and **Save look** buttons under the preview: duplicate copies the card into the playlist with a new card id; Save look stores it in your card library.
+- Verified on the copied show (Dev89): text size 360→396 px, message placed in the empty band above the title, Duplicate added a second card row, Save look listed "Break timer" in the library, no card errors.
+
+### Review copy — Dev86
 
 - **More timer options in the card panel.** Timer setup presets are now 30s, 1m, 2m, 3m, 5m, 10m, 15m, 20m, 30m, 45m, 1h and 90m (was 5m–60m). The clock strip's ± step choice adds 5s, 10s, 15s and 15m alongside 30s, 1m, 5m and 10m. The card engine's allowed adjustments (`CARD_TIMER_ADJUSTMENTS`) were widened to match, so the new steps work on live timers; fixed-deadline target timers still can't pause. Built; not yet checked in the app because the user's Dev84 was open.
 

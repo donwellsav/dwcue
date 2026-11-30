@@ -6,8 +6,13 @@
         <CardPlaylistTimerControls :card="item.card" />
       </section>
       <section class="card-col card-col--preview" aria-label="Preview">
-        <h4>Preview<span class="card-col__badge" :class="{ 'is-on': isOn, 'is-next': queued && !isOn }">{{ isOn ? 'On air' : queued ? 'Up next' : 'Off' }}</span></h4>
+        <h4>Preview
+          <span class="card-col__badge" :class="{ 'is-on': isOn, 'is-next': queued && !isOn }">{{ isOn ? 'On air' : queued ? 'Up next' : 'Off' }}</span></h4>
         <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
+        <div v-if="!showMode" class="card-col__actions">
+          <Btn type="button" icon="content_copy" text="Duplicate" title="Duplicate this card in the playlist" @click="duplicateItems([item.uuid])" />
+          <Btn type="button" icon="save" :text="savedNote || 'Save look'" title="Save this card's look to your card library" :disabled="saving" @click="saveLook" />
+        </div>
       </section>
       <section class="card-col" aria-label="Playback">
         <h4>Playback</h4>
@@ -47,6 +52,17 @@ const isOn = computed(() => outputSelected.value && active.value?.id === props.i
 const queued = computed(() => effectiveNextUuid.value === props.item.uuid);
 const timerDefinition = computed(() => props.item.card.timers[0]);
 const musicCount = computed(() => cardMusicSelection(props.item).length);
+const { duplicateItems } = useProject();
+const saving = ref(false); const savedNote = ref('');
+async function saveLook() {
+  if (!window.cardStudio) return;
+  saving.value = true;
+  try {
+    await window.cardStudio.savePreset(JSON.parse(JSON.stringify(toRaw(props.item.card))));
+    savedNote.value = 'Saved ✓';
+  } catch { savedNote.value = 'Save failed'; }
+  finally { saving.value = false; setTimeout(() => { savedNote.value = ''; }, 2500); }
+}
 function editCard() { useCardEditRequest().open(`card-item:${props.item.uuid}`, false); }
 </script>
 
@@ -70,4 +86,6 @@ function editCard() { useCardEditRequest().open(`card-item:${props.item.uuid}`, 
 .card-col :deep(.playlist-timer-controls) { padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); border: 0; border-radius: 0; background: transparent; }
 .card-col :deep(.linked-player__kind), .card-col :deep(.linked-player__note) { display: none; }
 @container (max-width: 720px) { .card-panel { grid-template-columns: 1fr; height: auto; } .playlist-card-item__accordion { grid-template-columns: 1fr; } }
+.card-col__actions { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--color-border); }
+.card-col__actions :deep(.btn) { justify-content: center; min-height: var(--panel-control-height, 30px); }
 </style>
