@@ -48,6 +48,7 @@ export interface CardStudioBridge {
   selectOutput(selected: boolean): Promise<CardStatus>;
   stopPlayback(): Promise<CardStatus>;
   apply(document: CardDocument, origin?: CardPlaybackOrigin): Promise<CardStatus>;
+  playCue(document: CardDocument, origin: CardPlaybackOrigin, startTimers?: boolean): Promise<CardStatus>;
   timer(id: string, action: 'start' | 'pause' | 'reset' | 'adjust' | 'set', seconds: number | undefined, expectedCardId: string, expectedTimerRunId: string): Promise<CardSnapshot>;
   importCard(purpose?: 'draft' | 'playlist'): Promise<CardDocument | null>;
   exportCard(document: CardDocument): Promise<boolean>;

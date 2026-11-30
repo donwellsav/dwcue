@@ -3788,11 +3788,21 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
         });
         if (card.empty()) return false;
     }
-    std::vector<std::string> other_media;
-    for (const auto& playing : state_summary()["playing"]) {
-        auto other_uuid = playing.value("itemUuid", std::string{});
-        if (!other_uuid.empty() && other_uuid != uuid) other_media.push_back(std::move(other_uuid));
+    // A card cue replaces whatever is on air, exactly like starting a video.
+    std::vector<std::pair<std::string, audio::CueId>> cues;
+    {
+        std::lock_guard lock{mutex_};
+        for (const auto& [item_uuid, cue] : item_uuid_to_cue_)
+            if (item_uuid != uuid) cues.emplace_back(item_uuid, cue);
     }
+    std::vector<std::string> other_media;
+    for (const auto& [item_uuid, cue] : cues) {
+        const auto playing = engine_.find_cue(cue);
+        if (playing && playing->stats().transport != audio::TransportState::Stopped)
+            other_media.push_back(item_uuid);
+    }
+    const auto previous_card = active_card_uuid();
+    if (!previous_card.empty() && previous_card != uuid) other_media.push_back(previous_card);
     // Assigned audio is an independent preview player, not a linked cue.
     // Card playback never starts it or advances the playlist through it.
     for (const auto& other_uuid : other_media) (void)stop_item(other_uuid, uuid);

@@ -112,7 +112,7 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     synchronize();
   });
   handle('stop-playback', stopPlayback);
-  handle('select-output', async selected => {
+  async function selectOutput(selected) {
     if (typeof selected !== 'boolean') throw new Error('Output selection must be true or false');
     if (!selected) {
       // Cancel pending custom selection before waiting for built-in AV Sync shutdown.
@@ -128,6 +128,29 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     if (!disposed && revision === outputRevision) { outputSelected = true; broadcast('cards:changed', status()); }
     else if (!disposed) await beforeSelectOutput(false);
     return status();
+  }
+  handle('select-output', selectOutput);
+  handle('play-cue', async (document, origin, startTimers = true) => {
+    runtime.apply(document, origin);
+    broadcast('cards:changed', { document: runtime.getDocument(), snapshot: synchronize(), outputSelected });
+    try {
+      await selectOutput(true);
+      if (startTimers) {
+        const revision = outputRevision;
+        for (const timer of runtime.snapshot().timers) {
+          if (disposed || revision !== outputRevision || !outputSelected) break;
+          // A new cue replays an ended countdown/target but does not reset a
+          // running or paused timer when the same cue event is duplicated.
+          if (!timer.running && timer.mode !== 'countup' && timer.valueMs <= 0) runtime.operate(timer.id, 'reset');
+          runtime.operate(timer.id, 'start');
+        }
+      }
+      synchronize();
+      return status();
+    } catch (error) {
+      await stopPlayback();
+      throw error;
+    }
   });
   handle('apply', (document, origin) => {
     runtime.apply(document, origin);

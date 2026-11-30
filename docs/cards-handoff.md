@@ -1,5 +1,7 @@
 # Cards handoff — 2026-11-30
 
+> **Update (Dev61):** manual Play Next into a card is fixed and verified on the copied show. Root cause: `ProjectState::play_card_item` found no on-air media through `state_summary()` and therefore never stopped the playing video. It now reads engine cues directly. The `cards:play-cue` single-step activation is finished and used by `useStandaloneCard`, with duplicate requests for one cue sharing a single run. The sections below record the pre-fix state.
+
 ## Current user requirement
 
 A playlist card is a real cue, with the same basic behavior as video:

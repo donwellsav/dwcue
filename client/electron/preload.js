@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('cardStudio', {
   selectOutput: selected => ipcRenderer.invoke('cards:select-output', selected),
   stopPlayback: () => ipcRenderer.invoke('cards:stop-playback'),
   apply: (document, origin) => ipcRenderer.invoke('cards:apply', document, origin),
+  playCue: (document, origin, startTimers = true) => ipcRenderer.invoke('cards:play-cue', document, origin, startTimers),
   timer: (id, action, seconds, expectedCardId, expectedTimerRunId) => ipcRenderer.invoke('cards:timer', id, action, seconds, expectedCardId, expectedTimerRunId),
   importCard: purpose => ipcRenderer.invoke('cards:import', purpose),
   exportCard: document => ipcRenderer.invoke('cards:export', document),

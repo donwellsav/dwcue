@@ -8,7 +8,14 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev58
+### Current review copy — Dev61
+
+- **Play Next into a playlist card now stops the playing video, like any other cue.** Previously the card started while the video kept playing underneath it ("over play"). The native card start looked for on-air media through the state summary, which returned nothing at that point, so nothing was stopped. It now reads the engine's on-air cues directly and stops them, including a previous card.
+- Card activation is a single main-process step (`cards:play-cue`: apply, select output, start timers). Duplicate activation requests for the same cue (Play Next plus the native `card_play` event) share one run instead of racing each other's output selection and timer identities.
+- Verified in Dev61 with the copied real show, full unmodified video, no seek: (1) video playing → Space → video stops, Break timer card on output, countdown running; Space → card and timers stop, next media plays. (2) Video plays to its natural end with the card armed → card starts alone with its countdown running; Space → next media plays and the card stops.
+- Known display gap: the transport bar and TIME LEFT show 0:00 / 15:00 for an active card rather than its live countdown. The playlist row shows the running clock.
+
+### Review copy — Dev58
 
 - Start a manually armed Play Next card when the preceding video reaches its natural end, even when that video has no automatic end behavior. Include active-card identity in `/api/state/summary` so output preparation and timer startup accept the playlist card instead of rejecting it.
 - Keep playlist-card origin separate from QuickPlay using playlist indices, and add an **Assigned audio** subplayer to the card accordion with Play/Pause, Stop and Seek. Assigned audio uses an independent media element: it never starts another cue, changes Play Next, joins `playing`, or requires preview-device configuration. Card playback does not start assigned audio.
