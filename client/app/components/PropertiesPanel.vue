@@ -1575,7 +1575,6 @@ const formatTime = (seconds: number): string => {
 .properties-content--card {
   display: block;
   width: 100%;
-  max-width: none;
   container-type: inline-size;
 }
 

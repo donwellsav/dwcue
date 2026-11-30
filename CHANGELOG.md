@@ -8,11 +8,7 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev75
-
-- Card properties panel keeps the Dev72 layout and every control (clock strip on top; Preview, Playback, Timer setup, Look below). The **Music** player moves to its own full-height column on the right so the song checklist has vertical room. Dev74 tried a column layout and is superseded.
-
-### Review copy — Dev73
+### Current review copy — Dev73
 
 - **Card music now plays through the audio engine**, like any other song: the song's own output (Main unless it has its own), Main faders, meters and limiter, with its level, fades and in/out points. New engine commands `/api/card-music` (play, stop, pause/resume, seek, status) load a separate engine copy of the song that is never registered as a cue.
 - It still stays out of the cue system: it is never listed as playing, never changes Play Next or the playlist order, never runs end behaviours, and never triggers groups or ducking. Stop All stops it too.
