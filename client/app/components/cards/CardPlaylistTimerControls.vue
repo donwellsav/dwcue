@@ -104,21 +104,15 @@ function formatDuration(value: number) {
 </script>
 
 <style scoped>
-.playlist-timer-controls { display: grid; grid-template-columns: auto minmax(105px, auto) auto; align-items: center; gap: 7px; min-width: 0; padding: 8px; border: 1px solid var(--color-border); border-radius: var(--control-radius); background: var(--color-surface); }
-.playlist-timer-controls__source { display: grid; gap: 3px; color: var(--color-text-secondary); font-size: 11px; }
+.playlist-timer-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs, 6px) var(--spacing-sm, 10px); min-width: 0; }
+.playlist-timer-controls__source { display: flex; align-items: center; gap: 4px; color: var(--color-text-primary); font-size: var(--type-metadata-size, 11px); font-weight: 600; }
 .playlist-timer-controls__source select { height: var(--panel-control-height, 30px); padding: 3px 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); }
-.playlist-timer-controls__readout { display: grid; gap: 2px; min-width: 0; }
-.playlist-timer-controls__readout strong { font: 600 20px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.playlist-timer-controls__readout small { overflow: hidden; color: var(--color-text-secondary); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.playlist-timer-controls__set, .playlist-timer-controls__transport { display: flex; gap: 4px; }
-.playlist-timer-controls__set input { width: 76px; min-width: 0; height: var(--panel-control-height, 30px); padding: 3px 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; }
-.playlist-timer-controls__transport { grid-column: 1 / -1; }
-.playlist-timer-controls__adjustments { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
-:deep(.btn) { min-height: var(--panel-control-height, 30px); padding: 3px 6px; }
-p { grid-column: 1 / -1; margin: 0; color: var(--color-danger); font-size: 12px; }
-@container (max-width: 620px) {
-  .playlist-timer-controls { grid-template-columns: 1fr auto; }
-  .playlist-timer-controls__set { grid-column: 1 / -1; }
-  .playlist-timer-controls__adjustments { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+.playlist-timer-controls__readout { display: grid; gap: 0; min-width: 96px; }
+.playlist-timer-controls__readout strong { font: 600 22px var(--font-mono); font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
+.playlist-timer-controls__readout small { color: var(--color-text-secondary); font-size: var(--type-metadata-size, 11px); white-space: nowrap; }
+.playlist-timer-controls__set, .playlist-timer-controls__transport, .playlist-timer-controls__adjustments { display: flex; gap: 4px; }
+.playlist-timer-controls__set input { width: 72px; height: var(--panel-control-height, 30px); padding: 3px 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+.playlist-timer-controls__adjustments { flex-wrap: wrap; margin-left: auto; }
+:deep(.btn) { min-height: var(--panel-control-height, 30px); padding: 3px 8px; white-space: nowrap; }
+p { flex-basis: 100%; margin: 0; color: var(--color-danger); font-size: 12px; }
 </style>

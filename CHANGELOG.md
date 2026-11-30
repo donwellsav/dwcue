@@ -8,7 +8,14 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev62
+### Current review copy — Dev65
+
+- **Card dropdown cleaned up to match the rest of the app.** It uses the Properties panel pattern: square bordered columns, a title row, and label | control rows divided by lines, with the app's row heights, type sizes and checkbox style. Rounded floating cards and mismatched controls are gone.
+- **Clock controls are now at the top**, as a full-width strip: live readout, Set, Start/Pause/Reset and ± adjustments. The ±10m buttons are no longer cut off.
+- Below the strip: Preview (with an On air / Up next / Off badge) · Playback (Auto-start, Timer ends: Wait for Play Next / Next item) · Timer setup (mode, one-row h/m/s duration, presets) · Look · Assigned audio.
+- Checked visually in Dev65 on the copied show. Dev63 and Dev64 were intermediate layout builds and are superseded.
+
+### Review copy — Dev62
 
 - **Auto-start toggle (default on)** in the playlist card accordion. When the cue before a card ends naturally, the card starts by itself and switches Video Output to the card, with its clock running. This applies whether the card is armed as Play Next or is simply next in the playlist. Turn it off to hold the card until Play Next. Saved per card as `autoStart`; existing cards count as on.
 - **When the timer ends: Wait for Play Next / Play next item.** This replaces the old checkbox and stays per card. Play Next always works early. It is hidden for stopwatches and cards without a timer.
