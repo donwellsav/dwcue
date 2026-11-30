@@ -2,7 +2,7 @@
 // rendering, layout history and preset serialization must not own live time.
 const MODES = new Set(['countdown', 'countup', 'target']);
 const END_BEHAVIORS = new Set(['hold', 'overtime']);
-export const CARD_TIMER_ADJUSTMENTS = Object.freeze([-600, -300, -60, -30, 30, 60, 300, 600]);
+export const CARD_TIMER_ADJUSTMENTS = Object.freeze([-900, -600, -300, -60, -30, -15, -10, -5, 5, 10, 15, 30, 60, 300, 600, 900]);
 const ADJUSTMENTS = new Set(CARD_TIMER_ADJUSTMENTS);
 
 function number(value, label) {

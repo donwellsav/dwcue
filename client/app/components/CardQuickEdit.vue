@@ -29,8 +29,8 @@
             title="Seconds, minutes:seconds, or hours:minutes:seconds" @change="setDurationText" @keydown.enter="($event.target as HTMLInputElement).blur()">
         </label>
         <div class="card-quick-edit__presets" role="group" aria-label="Quick timer durations">
-          <button v-for="minutes in [5, 10, 15, 30, 60]" :key="minutes" type="button" :class="{ chosen: timer.durationSeconds === minutes * 60 }"
-            :disabled="busy" :aria-label="`Set timer to ${minutes} minutes`" @click="setMinutes(minutes)">{{ minutes }}m</button>
+          <button v-for="seconds in [30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400]" :key="seconds" type="button" :class="{ chosen: timer.durationSeconds === seconds }"
+            :disabled="busy" :aria-label="`Set timer to ${presetLabel(seconds)}`" @click="setSeconds(seconds)">{{ presetLabel(seconds) }}</button>
         </div>
       </template>
       <label v-else class="card-quick-edit__target">Target date & time
@@ -224,6 +224,8 @@ function setDurationText(event: Event) {
   const total = numbers.reduce((sum, part) => sum * 60 + part, 0);
   void change(() => { if (timer.value) timer.value.durationSeconds = total; });
 }
+const presetLabel = (seconds: number) => seconds < 60 ? `${seconds}s` : seconds % 3600 === 0 ? `${seconds / 3600}h` : `${seconds / 60}m`;
+function setSeconds(seconds: number) { void change(() => { if (timer.value) timer.value.durationSeconds = seconds; }); }
 function setTarget(event: Event) {
   const targetEpochMs = new Date(value(event)).getTime();
   if (!Number.isFinite(targetEpochMs)) return;

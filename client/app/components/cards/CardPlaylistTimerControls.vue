@@ -24,7 +24,7 @@
     <div class="playlist-timer-controls__adjustments" role="group" aria-label="Adjust timer">
       <Btn type="button" icon="remove" text="" :title="`Remove ${stepLabel(step)}`" :aria-label="`Remove ${stepLabel(step)}`" :disabled="!canOperate" @click="operate('adjust', -step)" />
       <span class="playlist-timer-controls__steps" role="radiogroup" aria-label="Adjustment step">
-        <button v-for="value in [30, 60, 300, 600]" :key="value" type="button" role="radio" :aria-checked="step === value" :class="{ chosen: step === value }" @click="step = value">{{ stepLabel(value) }}</button>
+        <button v-for="value in [5, 10, 15, 30, 60, 300, 600, 900]" :key="value" type="button" role="radio" :aria-checked="step === value" :class="{ chosen: step === value }" @click="step = value">{{ stepLabel(value) }}</button>
       </span>
       <Btn type="button" icon="add" text="" :title="`Add ${stepLabel(step)}`" :aria-label="`Add ${stepLabel(step)}`" :disabled="!canOperate" @click="operate('adjust', step)" />
     </div>

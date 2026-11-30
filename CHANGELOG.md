@@ -8,7 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev85
+### Current review copy — Dev86
+
+- **More timer options in the card panel.** Timer setup presets are now 30s, 1m, 2m, 3m, 5m, 10m, 15m, 20m, 30m, 45m, 1h and 90m (was 5m–60m). The clock strip's ± step choice adds 5s, 10s, 15s and 15m alongside 30s, 1m, 5m and 10m. The card engine's allowed adjustments (`CARD_TIMER_ADJUSTMENTS`) were widened to match, so the new steps work on live timers; fixed-deadline target timers still can't pause. Built; not yet checked in the app because the user's Dev84 was open.
+
+### Review copy — Dev85
 
 - **Card background uses the same compact picker as Text color**: one colour chip that opens the swatches (Midnight, Black, White, Slate, chroma green/blue first), the fine-tune square and hue slider, and the hex box. The separate row of background swatch buttons is gone; the swatches are inside the picker. Built; not yet checked in the app because the user's Dev84 was open.
 
