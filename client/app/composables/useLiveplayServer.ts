@@ -782,6 +782,10 @@ function createClient() {
   // Lightweight header — everything except the items tree. Used by the
   // "open project" flow so the workspace shell paints before the items
   // array has even started downloading.
+  async function getStateSummary() {
+    return rest<any>('/api/state/summary');
+  }
+
   async function fetchProjectHeader(signal?: AbortSignal) {
     return convertLegacyQuickPlayNames(await rest<{
       name: string;
@@ -1706,6 +1710,7 @@ function createClient() {
     // project I/O
     fetchProject,
     fetchProjectHeader,
+    getStateSummary,
     fetchProjectItemsPage,
     fetchProjectProgress,
     loadProjectFromPath,
