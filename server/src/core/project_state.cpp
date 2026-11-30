@@ -3250,10 +3250,13 @@ bool ProjectState::remove_item(const std::string& uuid) {
         (void)stop_card_item(uuid);
         if (!active_card_uuid_.empty()) {
             bool active_card_exists = false;
+            bool linked_media_exists = active_linked_media_uuid_.empty();
             for_each_item(document_, [&](const json& item, const std::string&) {
                 if (item.value("uuid", std::string{}) == active_card_uuid_) active_card_exists = true;
+                if (!active_linked_media_uuid_.empty() && item.value("uuid", std::string{}) == active_linked_media_uuid_)
+                    linked_media_exists = true;
             });
-            if (!active_card_exists) (void)stop_card_item(active_card_uuid_);
+            if (!active_card_exists || !linked_media_exists) (void)stop_card_item(active_card_uuid_);
         }
         std::vector<SequencedItem> removed_items;
         {
@@ -3781,29 +3784,50 @@ std::string ProjectState::active_card_origin() const {
 }
 
 bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
+    json card;
+    std::string linked_uuid;
+    {
+        std::lock_guard lock{mutex_};
+        for_each_item(document_, [&](const json& item, const std::string&) {
+            if (item.value("uuid", std::string{}) == uuid && item.value("type", std::string{}) == "card") {
+                card = item;
+                linked_uuid = item.value("linkedMediaUuid", std::string{});
+            }
+        });
+        if (card.empty()) return false;
+        if (quick_play) linked_uuid.clear();
+        if (!linked_uuid.empty()) {
+            bool valid_link = false;
+            std::function<bool(const json&)> contains_card = [&](const json& node) {
+                if (node.value("uuid", std::string{}) == uuid) return true;
+                if (node.contains("children") && node["children"].is_array())
+                    for (const auto& child : node["children"]) if (contains_card(child)) return true;
+                return false;
+            };
+            for_each_item(document_, [&](const json& item, const std::string&) {
+                if (item.value("uuid", std::string{}) != linked_uuid) return;
+                const auto type = item.value("type", std::string{});
+                valid_link = (type == "audio" || type == "group") && (type != "group" || !contains_card(item));
+            });
+            if (!valid_link) return false;
+        }
+    }
     std::vector<std::string> other_media;
     for (const auto& playing : state_summary()["playing"]) {
         auto other_uuid = playing.value("itemUuid", std::string{});
-        if (!other_uuid.empty() && other_uuid != uuid) other_media.push_back(std::move(other_uuid));
+        if (!other_uuid.empty() && other_uuid != uuid && other_uuid != linked_uuid) other_media.push_back(std::move(other_uuid));
     }
-    // Cards are exclusive media like other cues, not an overlay on audio.
+    // Ordinary cards are exclusive. A deliberate linked audio/group is the
+    // only combined card/media cue.
     for (const auto& other_uuid : other_media) (void)stop_item(other_uuid, uuid);
-    json card;
     long long trigger_seq = 0;
     std::string following;
     std::function<void(const json&)> cb;
     {
         std::lock_guard lock{mutex_};
-        bool found = false;
-        for_each_item(document_, [&](const json& item, const std::string&) {
-            if (item.value("uuid", std::string{}) != uuid) return;
-            if (item.value("type", std::string{}) != "card") return;
-            found = true;
-            card = item;
-        });
-        if (!found) return false;
         active_card_uuid_ = uuid;
         active_card_origin_ = quick_play ? "quickplay" : "playlist";
+        active_linked_media_uuid_ = linked_uuid;
         trigger_seq = ++trigger_seq_counter_;
         item_trigger_seq_[uuid] = trigger_seq;
         following = resolve_next_item_locked(uuid, /*manual_go=*/true);
@@ -3812,19 +3836,69 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
     if (!quick_play) (void)set_next_item_override(following, /*manual=*/false);
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_play"},
                     {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"origin", active_card_origin_}, {"card", std::move(card)}});
+    if (!linked_uuid.empty() && !trigger_item(linked_uuid, -1.0, audio::CueId{}, false)) {
+        active_linked_media_uuid_.clear();
+        (void)stop_card_item(uuid);
+        return false;
+    }
     return true;
 }
 
 bool ProjectState::stop_card_item(const std::string& uuid) {
+    std::string linked_uuid;
     std::function<void(const json&)> cb;
     {
         std::lock_guard lock{mutex_};
         if (active_card_uuid_.empty() || active_card_uuid_ != uuid) return false;
+        linked_uuid = active_linked_media_uuid_;
+        active_linked_media_uuid_.clear();
         active_card_uuid_.clear();
         active_card_origin_ = "playlist";
         cb = ui_state_broadcaster_;
     }
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_stop"}, {"itemUuid", uuid}});
+    if (!linked_uuid.empty()) (void)stop_item(linked_uuid);
+    return true;
+}
+
+bool ProjectState::active_link_contains(const std::string& uuid) {
+    if (active_linked_media_uuid_.empty()) return false;
+    if (uuid == active_linked_media_uuid_) return true;
+    std::lock_guard lock{mutex_};
+    bool contains = false;
+    std::function<bool(const json&)> has_uuid = [&](const json& node) {
+        if (node.value("uuid", std::string{}) == uuid) return true;
+        if (node.contains("children") && node["children"].is_array())
+            for (const auto& child : node["children"]) if (has_uuid(child)) return true;
+        return false;
+    };
+    for_each_item(document_, [&](const json& item, const std::string&) {
+        if (item.value("uuid", std::string{}) == active_linked_media_uuid_ &&
+            item.value("type", std::string{}) == "group") contains = has_uuid(item);
+    });
+    return contains;
+}
+
+bool ProjectState::handle_linked_media_finished(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const std::string& uuid) {
+    if (uuid != active_linked_media_uuid_) return false;
+    active_linked_media_uuid_.clear();
+    const auto card_uuid = active_card_uuid_;
+    if (card_uuid.empty()) return false;
+    bool advance = false;
+    std::string following;
+    {
+        std::lock_guard lock{mutex_};
+        for_each_item(document_, [&](const json& item, const std::string&) {
+            if (item.value("uuid", std::string{}) == card_uuid && item.value("type", std::string{}) == "card")
+                advance = item.value("advanceOnLinkedMediaEnd", false);
+        });
+        following = resolve_next_item_locked(card_uuid, /*manual_go=*/true);
+    }
+    if (advance && !following.empty() &&
+        trigger_item_impl(lifecycle_lock, following, -1.0, audio::CueId{}, true, {}, false, false)) return true;
+    // Hold the card when configured, or when the next item cannot start. GO
+    // remains armed on the following item rather than losing the show position.
+    (void)set_next_item_override(following, /*manual=*/false);
     return true;
 }
 
@@ -4389,7 +4463,7 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
                         {"message", "Start action target was unavailable or cyclic"},
                         {"item_uuid", uuid}, {"target_uuid", secondary}});
     }
-    (void)stop_card_item(active_card_uuid_);
+    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid_);
     return intent == playback_intent_revision_ && generation == document_generation_;
   } catch (const std::exception& e) {
     Logger::error("ProjectState::play_item('{}') failed: {}", uuid, e.what());
@@ -4403,6 +4477,8 @@ bool ProjectState::stop_item(const std::string& uuid, const std::string& replace
     cancel_prepared_follows(uuid);
     if (replacement_uuid.empty()) cancel_group_runs_for_item(uuid);
     else (void)prepare_group_sequence_transition(uuid, replacement_uuid);
+    if (active_link_contains(uuid) && !active_card_uuid_.empty())
+        return stop_card_item(active_card_uuid_);
     if (stop_card_item(uuid)) return true;
     audio::CueId cue;
     {
@@ -7344,6 +7420,7 @@ void ProjectState::complete_group_runs_for_item(std::unique_lock<std::recursive_
             if (group_runs_.size() == before) return;
         }
         if (!finished) return;
+        if (handle_linked_media_finished(lifecycle_lock, candidate->group_uuid)) return;
 
         const auto backup = candidate->end_action == "next" ? music_backup_for(candidate->group_uuid) : std::string{};
         std::string target;
@@ -7745,6 +7822,8 @@ void ProjectState::handle_item_ended(std::unique_lock<std::recursive_mutex>& lif
     engine_.stop(item.cue_id);
 
     release_duck_owners(item);
+
+    if (handle_linked_media_finished(lifecycle_lock, item.uuid)) return;
 
     // The Start Next marker already advanced the playlist while this cue was
     // still playing — firing the end behaviour now would trigger the next

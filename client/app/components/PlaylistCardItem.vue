@@ -10,14 +10,14 @@
     <span class="playlist-card-item__index">{{ formatItemIndex(item.index) }}</span>
     <span class="playlist-card-item__identity">
       <strong>{{ item.displayName }}</strong>
-      <small>Card · independent</small>
+      <small>{{ item.linkedMediaUuid ? 'Card · linked media' : 'Card · independent' }}</small>
     </span>
     <span class="playlist-card-item__timing" :class="{ 'is-on': isOn }">
       <strong>{{ timingDisplay }}</strong><small>{{ timingLabel }}</small>
     </span>
     <span class="playlist-card-item__actions" @click.stop>
       <Btn type="button" icon="fast_forward" text="" :class="{ 'is-queued': queued }" title="Set this card as Up Next" aria-label="Set card as Up Next" :disabled="setNextItemPending" @click="setNextItem(item.uuid)" />
-      <Btn type="button" text="ON" :class="{ 'is-on': isOn }" :title="timerDefinition ? 'Switch this card on and start its timer' : 'Switch this card on'" aria-label="Switch card on" :disabled="busy" @click="showCard" />
+      <Btn type="button" text="ON" :class="{ 'is-on': isOn }" :title="item.linkedMediaUuid ? 'Play this card with its linked media' : timerDefinition ? 'Switch this card on and start its timer' : 'Switch this card on'" aria-label="Switch card on" :disabled="busy" @click="showCard" />
       <Btn v-if="!showMode" type="button" icon="settings" text="" title="Edit this playlist card" aria-label="Edit card" @click="editCard" />
       <Btn v-if="!showMode" type="button" icon="delete" text="" title="Delete this playlist card" aria-label="Delete card" @click="removeCard" />
     </span>
@@ -158,7 +158,8 @@ async function showCard() {
   if (busy.value || !window.cardStudio) return;
   busy.value = true; error.value = '';
   try {
-    await showPlaylistCard(props.item);
+    const played = await showPlaylistCard(props.item);
+    if (!played) throw new Error('Card could not be played. Check its linked media and output setup.');
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : String(cause);
   } finally { busy.value = false; }

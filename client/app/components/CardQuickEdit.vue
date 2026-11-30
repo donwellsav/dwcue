@@ -39,6 +39,18 @@
     </label>
     <label v-if="timer && timer.mode !== 'countup'" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnTimerEnd === true" :disabled="busy"
       @change="change(item => { item.advanceOnTimerEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when the timer expires</label>
+    <fieldset class="card-quick-edit__linked" :disabled="busy">
+      <legend>Linked media</legend>
+      <label>Play with card<select :value="item.linkedMediaUuid || ''" @change="setLinkedMedia(($event.target as HTMLSelectElement).value)">
+        <option value="">None — card only</option>
+        <option v-if="item.linkedMediaUuid && !linkedItem" :value="item.linkedMediaUuid" disabled>Missing linked media</option>
+        <optgroup label="Audio files"><option v-for="audio in audioOptions" :key="audio.uuid" :value="audio.uuid">{{ audio.displayName }}</option></optgroup>
+        <optgroup label="Groups"><option v-for="group in groupOptions" :key="group.uuid" :value="group.uuid">{{ group.displayName }}</option></optgroup>
+      </select></label>
+      <label v-if="item.linkedMediaUuid" class="card-quick-edit__advance"><input type="checkbox" :checked="item.advanceOnLinkedMediaEnd === true" :disabled="busy"
+        @change="change(item => { item.advanceOnLinkedMediaEnd = ($event.target as HTMLInputElement).checked; })"> Play next playlist item when linked media ends</label>
+      <small v-if="item.linkedMediaUuid">Starts with ON/GO. Next media or Stop All stops both.</small>
+    </fieldset>
     <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
       <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />
     </label>
@@ -48,10 +60,10 @@
 </template>
 
 <script setup lang="ts">
-import type { CardItem } from '~/types/project';
+import type { CardItem, GroupItem, PlaylistItem } from '~/types/project';
 import type { CardModule, CardTimerDefinition } from '~/types/card';
 const props = defineProps<{ item: CardItem }>();
-const { saveProject } = useProject();
+const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
 const busy = ref(false);
 const error = ref('');
 const value = (event: Event) => (event.target as HTMLInputElement | HTMLTextAreaElement).value;
@@ -75,6 +87,18 @@ const clock = computed(() => {
   return found;
 });
 const clockTimeZones = ['UTC', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Asia/Dubai', 'Asia/Tokyo', 'Australia/Sydney'];
+const linkedItem = computed(() => props.item.linkedMediaUuid ? findItemByUuid(props.item.linkedMediaUuid) : null);
+const audioOptions = computed(() => getAllItemsFlat(currentProject.value?.items ?? []).filter(item => item.type === 'audio'));
+const groupOptions = computed(() => getAllItemsFlat(currentProject.value?.items ?? []).filter(item => item.type === 'group' && !containsUuid(item as GroupItem, props.item.uuid)) as GroupItem[]);
+function containsUuid(item: PlaylistItem, uuid: string): boolean {
+  return item.uuid === uuid || (item.type === 'group' && item.children.some(child => containsUuid(child, uuid)));
+}
+function setLinkedMedia(uuid: string) {
+  void change(item => {
+    item.linkedMediaUuid = uuid || undefined;
+    if (!uuid) item.advanceOnLinkedMediaEnd = false;
+  });
+}
 const backgroundColorPresets = [
   { name: 'Midnight', color: '#101827' },
   { name: 'Black', color: '#000000' },
@@ -143,6 +167,10 @@ function targetValue(epochMs: number) {
 .card-quick-edit__presets button.chosen { color: var(--color-accent-contrast, #fff); background: var(--color-accent); border-color: var(--color-accent); }
 .card-quick-edit__clock { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 7px; padding: 5px; border: 1px solid var(--color-border); border-radius: var(--control-radius); }
 .card-quick-edit__clock label { display: flex; min-width: 0; flex-direction: column; gap: 3px; color: var(--color-text-secondary); font-size: 11px; }
+.card-quick-edit__linked { grid-column: 1 / -1; display: grid; gap: 7px; padding: 5px; border: 1px solid var(--color-border); border-radius: var(--control-radius); }
+.card-quick-edit__linked legend { padding: 0 4px; }
+.card-quick-edit__linked > label:not(.card-quick-edit__advance) { display: flex; min-width: 0; flex-direction: column; gap: 3px; color: var(--color-text-secondary); font-size: 11px; }
+.card-quick-edit__linked small { color: var(--color-text-secondary); }
 .card-quick-edit__text, .card-quick-edit__target { grid-column: span 2; }
 .card-quick-edit__advance { grid-column: 1 / -1; flex-direction: row !important; align-items: center; }
 .card-quick-edit small { grid-column: 1 / -1; color: var(--color-text-secondary); }

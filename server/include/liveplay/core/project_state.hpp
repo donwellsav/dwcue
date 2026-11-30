@@ -920,8 +920,11 @@ private:
     enum class ItemPlayPhase { Immediate, Validate, Prepare, AlreadyStarted, Recovery, Buffered, PrepareBuffered };
     bool play_card_item(const std::string& uuid, bool quick_play = false);
     bool stop_card_item(const std::string& uuid);
+    bool handle_linked_media_finished(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const std::string& uuid);
+    bool active_link_contains(const std::string& uuid);
     std::string active_card_uuid_;
     std::string active_card_origin_ = "playlist";
+    std::string active_linked_media_uuid_;
     bool play_item_impl(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const std::string& uuid,
                         double fade_in_override_sec,
                         const audio::CueId& exclude_from_ducking,

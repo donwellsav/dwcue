@@ -90,6 +90,8 @@ export interface CardItem extends BaseItem {
   card: import('./card').CardDocument;
   quickPlay?: QuickPlaySettings;
   advanceOnTimerEnd?: boolean;
+  linkedMediaUuid?: string;
+  advanceOnLinkedMediaEnd?: boolean;
 }
 
 export type PlaylistItem = AudioItem | GroupItem | CardItem;
