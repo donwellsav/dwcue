@@ -8,10 +8,9 @@ export function useManualPlaylistPlayback() {
   }
   async function playNext() {
     const engine = useAudioEngine();
-    const uuid = engine.effectiveNextUuid.value;
-    if (!uuid) return false;
-    const item = findItemByUuid(uuid);
-    if (item?.type === 'card') return showPlaylistCard(item);
+    if (!engine.effectiveNextUuid.value) return false;
+    // Cards and media share the exact native GO path. The card_play event
+    // starts the card runtime and its timers; no alternate transport shortcut.
     return engine.playNext();
   }
   async function playSelected() {

@@ -91,6 +91,7 @@ export const useAudioEngine = () => {
   const { t } = useLocalization();
 
   // ---- Reactive state ------------------------------------------------
+  const cardStopRequests = new Set<string>();
   const activeCues   = useState<Map<string, ActiveCueView>>('activeCues',  () => new Map());
   const activeGroups = useState<Map<string, ActiveGroupView>>('activeGroups', () => new Map());
   // Server-owned Cue to Continue state per playing item, mirrored from
@@ -364,6 +365,14 @@ export const useAudioEngine = () => {
     if (!item || item.type !== 'audio') return;
     upsertActiveCue(item as AudioItem, transport, playhead_seconds, cue_id,
       Number.isSafeInteger(trigger_seq) ? trigger_seq : undefined);
+    if (item.hasVideo) {
+      for (const uuid of activeCues.value.keys()) {
+        const active = findItemByUuid(uuid);
+        if (active?.type !== 'card' || active.linkedMediaUuid === item.uuid || cardStopRequests.has(uuid)) continue;
+        cardStopRequests.add(uuid);
+        void server.stopItem(uuid).finally(() => cardStopRequests.delete(uuid));
+      }
+    }
     recomputeActiveGroups();
     // Up Next consumption is atomic in the server's accepted playback path.
     // Its next_item_set patch is the only authority that clears the display.
