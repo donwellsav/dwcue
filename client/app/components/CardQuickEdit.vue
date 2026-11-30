@@ -39,6 +39,12 @@
     </template>
 
     <template v-else-if="section === 'look'">
+      <div class="card-quick-edit__name"><span>Card font</span>
+        <InlineChoicePicker label="Card font" :value="cardFont" :disabled="busy || !textModules.length" :options="fontOptions" @change="setCardFont" />
+      </div>
+      <div class="card-quick-edit__name"><span>Text color</span>
+        <InlineColorPicker label="Text color" hide-label opaque :value="cardTextColor" @change="setCardTextColor" />
+      </div>
       <label class="card-quick-edit__name">Card name<input maxlength="200" :value="item.displayName" :disabled="busy" @change="change(item => { item.displayName = value($event); item.card.name = item.displayName; })"></label>
       <div v-if="background" class="card-quick-edit__colors" role="group" aria-label="Background color">
         <button v-for="preset in backgroundColorPresets" :key="preset.name" type="button" class="card-quick-edit__swatch"
@@ -76,6 +82,7 @@
 import type { CardItem } from '~/types/project';
 import type { CardModule, CardTimerDefinition } from '~/types/card';
 import InlineChoicePicker from './InlineChoicePicker.vue';
+import { cardFontFamilies } from '~/utils/cardFonts';
 import InlineColorPicker from './InlineColorPicker.vue';
 const props = defineProps<{ item: CardItem; section: 'playback' | 'timer' | 'look' | 'audio' }>();
 const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
@@ -108,6 +115,39 @@ function setLinkedMedia(uuid: string) {
   void change(item => {
     item.linkedMediaUuid = uuid || undefined;
     if (!uuid) item.advanceOnLinkedMediaEnd = false;
+  });
+}
+// Card-wide typography: one font and one text colour for every text, timer and clock part.
+const textModules = computed(() => {
+  const out: CardModule[] = [];
+  walk(props.item.card.modules, module => { if (module.kind === 'text' || module.kind === 'timer' || module.kind === 'clock') out.push(module); });
+  return out;
+});
+const fontOptions = computed(() => [
+  ...(textModules.value.length && new Set(textModules.value.map(m => m.typography.font.family)).size > 1 ? [{ value: '', label: 'Mixed', disabled: true }] : []),
+  ...cardFontFamilies.map(font => ({ value: font.family, label: font.family })),
+]);
+const cardFont = computed(() => {
+  const families = new Set(textModules.value.map(m => m.typography.font.family));
+  return families.size === 1 ? [...families][0]! : '';
+});
+const cardTextColor = computed(() => textModules.value[0]?.typography.color ?? '#FFFFFF');
+function setCardFont(family: string) {
+  const font = cardFontFamilies.find(entry => entry.family === family);
+  if (!font) return;
+  void change(() => {
+    for (const module of textModules.value) {
+      module.typography.font = { source: 'builtin', family: font.family, version: font.version };
+      for (const run of module.runs) run.typography.font = { source: 'builtin', family: font.family, version: font.version };
+    }
+  });
+}
+function setCardTextColor(color: string) {
+  void change(() => {
+    for (const module of textModules.value) {
+      module.typography.color = color;
+      for (const run of module.runs) run.typography.color = color;
+    }
   });
 }
 const backgroundColorPresets = [
