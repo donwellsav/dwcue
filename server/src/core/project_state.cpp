@@ -3775,6 +3775,7 @@ std::string ProjectState::active_card_origin() const {
 bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
     json card;
     std::string linked_uuid;
+    std::string linked_warning;
     {
         std::lock_guard lock{mutex_};
         for_each_item(document_, [&](const json& item, const std::string&) {
@@ -3798,7 +3799,10 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
                 const auto type = item.value("type", std::string{});
                 valid_link = (type == "audio" || type == "group") && (type != "group" || !contains_card(item));
             });
-            if (!valid_link) return false;
+            if (!valid_link) {
+                linked_uuid.clear();
+                linked_warning = "Linked media is missing; playing the card without it.";
+            }
         }
     }
     std::vector<std::string> other_media;
@@ -3825,10 +3829,17 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
     if (!quick_play) (void)set_next_item_override(following, /*manual=*/false);
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_play"},
                     {"itemUuid", uuid}, {"triggerSeq", trigger_seq}, {"origin", active_card_origin_}, {"card", std::move(card)}});
+    if (!linked_warning.empty()) {
+        Logger::warn("{}", linked_warning);
+        if (cb) cb(json{{"type", "playback_error"}, {"code", "linked_media_unavailable"},
+                        {"message", linked_warning}, {"item_uuid", uuid}});
+    }
     if (!linked_uuid.empty() && !trigger_item(linked_uuid, -1.0, audio::CueId{}, false)) {
         active_linked_media_uuid_.clear();
-        (void)stop_card_item(uuid);
-        return false;
+        linked_warning = "Linked media could not start; playing the card without it.";
+        Logger::warn("{}", linked_warning);
+        if (cb) cb(json{{"type", "playback_error"}, {"code", "linked_media_unavailable"},
+                        {"message", linked_warning}, {"item_uuid", uuid}});
     }
     return true;
 }
