@@ -84,3 +84,21 @@ export async function prepareCardFonts(card: CardDocument, targetDocument: Docum
   await Promise.all(pending);
   return { errors: [...errors], warnings: [...warnings] };
 }
+
+/** Load one regular face of a bundled family so a picker can show its name in that font. */
+export function loadCardFontPreview(familyId: string, targetDocument: Document = document) {
+  const family = families.get(familyId);
+  const face = family?.faces.find(entry => entry.style === 'normal' && 400 >= entry.weight[0]! && 400 <= entry.weight[1]!) ?? family?.faces[0];
+  if (!family || !face) return Promise.resolve();
+  let loads = loadsByDocument.get(targetDocument);
+  if (!loads) { loads = new Map(); loadsByDocument.set(targetDocument, loads); }
+  const key = `${family.id}:${face.filename}`;
+  if (!loads.has(key)) {
+    const FontFaceClass = targetDocument.defaultView?.FontFace ?? FontFace;
+    const source = new URL(`./assets/card-fonts/${family.id}/${encodeURIComponent(face.filename)}`, targetDocument.baseURI).href;
+    const promise = new FontFaceClass(`DWCue-${family.id}`, `url(${quoted(source)})`, { style: face.style, weight: face.weight.join(' '), display: 'block' })
+      .load().catch(error => { loads!.delete(key); throw error; });
+    loads.set(key, promise);
+  }
+  return loads.get(key)!.then(loaded => { targetDocument.fonts.add(loaded); }).catch(() => {});
+}

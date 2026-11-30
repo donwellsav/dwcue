@@ -40,7 +40,19 @@
 
     <template v-else-if="section === 'look'">
       <div class="card-quick-edit__name"><span>Card font</span>
-        <InlineChoicePicker label="Card font" :value="cardFont" :disabled="busy || !textModules.length" :options="fontOptions" @change="setCardFont" />
+        <div class="card-font-picker" :class="{ open: fontMenuOpen }">
+          <button type="button" class="card-font-picker__trigger" :disabled="busy || !textModules.length" aria-haspopup="listbox" :aria-expanded="fontMenuOpen"
+            :style="cardFont ? { fontFamily: previewFamily(cardFont) } : undefined" @click="toggleFontMenu">
+            <span>{{ cardFont ? fontLabel(cardFont) : 'Mixed' }}</span>
+            <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
+          </button>
+          <ul v-if="fontMenuOpen" class="card-font-picker__menu" role="listbox" aria-label="Card font" @keydown.escape.stop="fontMenuOpen = false">
+            <li v-for="font in cardFontFamilies" :key="font.id">
+              <button type="button" role="option" :aria-selected="cardFont === font.id" :class="{ chosen: cardFont === font.id }"
+                :style="{ fontFamily: previewFamily(font.id) }" @click="pickFont(font.id)">{{ font.family }}</button>
+            </li>
+          </ul>
+        </div>
       </div>
       <div class="card-quick-edit__name"><span>Text color</span>
         <InlineColorPicker label="Text color" hide-label opaque :value="cardTextColor" @change="setCardTextColor" />
@@ -82,7 +94,7 @@
 import type { CardItem } from '~/types/project';
 import type { CardModule, CardTimerDefinition } from '~/types/card';
 import InlineChoicePicker from './InlineChoicePicker.vue';
-import { cardFontFamilies } from '~/utils/cardFonts';
+import { cardFontFamilies, cardFontFamily, loadCardFontPreview } from '~/utils/cardFonts';
 import InlineColorPicker from './InlineColorPicker.vue';
 const props = defineProps<{ item: CardItem; section: 'playback' | 'timer' | 'look' | 'audio' }>();
 const { saveProject, currentProject, getAllItemsFlat, findItemByUuid } = useProject();
@@ -123,22 +135,30 @@ const textModules = computed(() => {
   walk(props.item.card.modules, module => { if (module.kind === 'text' || module.kind === 'timer' || module.kind === 'clock') out.push(module); });
   return out;
 });
-const fontOptions = computed(() => [
-  ...(textModules.value.length && new Set(textModules.value.map(m => m.typography.font.family)).size > 1 ? [{ value: '', label: 'Mixed', disabled: true }] : []),
-  ...cardFontFamilies.map(font => ({ value: font.family, label: font.family })),
-]);
+const fontMenuOpen = ref(false);
+const previewFamily = (id: string) => `${cardFontFamily({ source: 'builtin', family: id, version: '' })}, system-ui, sans-serif`;
+const fontLabel = (id: string) => cardFontFamilies.find(font => font.id === id)?.family ?? id;
+function toggleFontMenu() {
+  fontMenuOpen.value = !fontMenuOpen.value;
+  // Load each bundled face once, so every name shows in its own typeface.
+  if (fontMenuOpen.value) for (const font of cardFontFamilies) void loadCardFontPreview(font.id);
+}
+function pickFont(id: string) { fontMenuOpen.value = false; setCardFont(id); }
 const cardFont = computed(() => {
   const families = new Set(textModules.value.map(m => m.typography.font.family));
   return families.size === 1 ? [...families][0]! : '';
 });
+onMounted(() => { if (cardFont.value) void loadCardFontPreview(cardFont.value); });
+watch(cardFont, id => { if (id) void loadCardFontPreview(id); });
 const cardTextColor = computed(() => textModules.value[0]?.typography.color ?? '#FFFFFF');
-function setCardFont(family: string) {
-  const font = cardFontFamilies.find(entry => entry.family === family);
+function setCardFont(id: string) {
+  // Saved cards identify bundled fonts by id (e.g. "inter"), not display name.
+  const font = cardFontFamilies.find(entry => entry.id === id);
   if (!font) return;
   void change(() => {
     for (const module of textModules.value) {
-      module.typography.font = { source: 'builtin', family: font.family, version: font.version };
-      for (const run of module.runs) run.typography.font = { source: 'builtin', family: font.family, version: font.version };
+      module.typography.font = { source: 'builtin', family: font.id, version: font.version };
+      for (const run of module.runs) run.typography.font = { source: 'builtin', family: font.id, version: font.version };
     }
   });
 }
@@ -255,4 +275,12 @@ function targetValue(epochMs: number) {
 .card-quick-edit__duration input { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; }
 .card-quick-edit__text, .card-quick-edit__after { grid-template-columns: 1fr !important; gap: 3px !important; padding-block: 5px !important; }
 .card-quick-edit > p { display: block; color: var(--color-danger); font-weight: 400; }
+.card-font-picker { position: relative; min-width: 0; }
+.card-font-picker__trigger { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-height: var(--settings-control-height, 28px); padding: 2px 6px; color: var(--color-text-primary); background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--control-radius); font-size: 14px; font-weight: 400; cursor: pointer; }
+.card-font-picker__trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-font-picker__trigger .material-symbols-rounded { font-family: 'Material Symbols Rounded'; font-size: 16px; color: var(--color-text-secondary); }
+.card-font-picker__menu { position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; min-width: 100%; width: max-content; max-width: 320px; max-height: 280px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: var(--control-radius); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.card-font-picker__menu button { display: block; width: 100%; padding: 5px 8px; color: var(--color-text-primary); text-align: left; background: none; border: 0; border-radius: calc(var(--control-radius) - 2px); font-size: 17px; font-weight: 400; white-space: nowrap; cursor: pointer; }
+.card-font-picker__menu button:hover { background: var(--color-surface-hover); }
+.card-font-picker__menu button.chosen { color: var(--color-accent-contrast, #fff); background: var(--color-accent); }
 </style>
