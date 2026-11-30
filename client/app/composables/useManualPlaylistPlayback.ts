@@ -5,7 +5,15 @@ import { useStandaloneCard } from './useStandaloneCard';
 export function useManualPlaylistPlayback() {
   const { findItemByUuid, selectedItems } = useProject();
   async function showPlaylistCard(card: CardItem) {
-    return useLiveplayServer().playItem(card.uuid);
+    const played = await useLiveplayServer().playItem(card.uuid);
+    if (!played) return false;
+    try {
+      await useStandaloneCard().showCard(card, true, 'playlist');
+      return true;
+    } catch (cause) {
+      await useLiveplayServer().stopItem(card.uuid).catch(() => false);
+      throw cause;
+    }
   }
   async function playNext() {
     const engine = useAudioEngine();
