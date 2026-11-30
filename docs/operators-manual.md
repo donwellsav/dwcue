@@ -765,9 +765,9 @@ Gallery choices insert before the selected playlist item, or append when nothing
 
 Native owns activation, trigger order and the next target. Late preparation, stale stop events and old snapshots cannot restart or remove a newer cue. Duplicated cards have independent runtime identities, and reconnecting does not restart ended countdowns.
 
-**Assigned audio and QuickPlay**
+**Card music and QuickPlay**
 
-**Assigned audio** gives the card an optional independent audio player in its accordion. Choose an audio file, then use **Play/Pause**, **Stop** and the seek bar. Assigned audio is not a playlist cue: it does not start another cue, change Play Next, appear in native `playing`, or start automatically with the card. It uses the independent media player, so no preview-device setup is required.
+**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. The player has Play/Pause, Stop, Next song and a seek bar. It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
 
 Drag a card to reorder it or drop it into QuickPlay. A QuickPlay tile or hotkey shows the card without audio, and removing the tile leaves the playlist card intact. **Edit** opens the full designer; **Replace assigned card** updates that playlist item. Open, Save, Copy and Export remain explicit Cards-page actions. Opening Cards never opens a file dialog. Cards can contain text, timers, clocks, images, shapes and groups, and parts can be renamed.
 

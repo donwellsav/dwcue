@@ -274,6 +274,7 @@
 <script setup lang="ts">
 import { TabsRoot, TabsContent } from 'reka-ui';
 import CardsWorkspace from './cards/CardsWorkspace.vue';
+import { useCardMusic } from '~/composables/useCardMusic';
 import { useWorkspaceTab } from '~/composables/useWorkspaceTab';
 import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 import { isTextEntry } from '~/utils/textEntry';
@@ -1012,6 +1013,8 @@ onUnmounted(() => {
     window.removeEventListener('keydown', handleKeydown);
   }
 });
+// Card music follows card cues even while its card dropdown is closed.
+useCardMusic().install();
 </script>
 
 <style scoped lang="scss">

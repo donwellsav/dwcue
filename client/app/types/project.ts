@@ -92,7 +92,12 @@ export interface CardItem extends BaseItem {
   /** Start (and take Video Output) when the cue before it ends. Missing = on. */
   autoStart?: boolean;
   advanceOnTimerEnd?: boolean;
+  /** Legacy single assigned song; read as the first entry of musicUuids. */
   linkedMediaUuid?: string;
+  /** Songs and groups ticked for this card's own music player. */
+  musicUuids?: string[];
+  /** Play the ticked music when the card goes on. Missing = on. */
+  autoPlayMusic?: boolean;
   advanceOnLinkedMediaEnd?: boolean;
 }
 

@@ -10,7 +10,7 @@
     <span class="playlist-card-item__index">{{ formatItemIndex(item.index) }}</span>
     <span class="playlist-card-item__identity">
       <strong>{{ item.displayName }}</strong>
-      <small>{{ item.linkedMediaUuid ? 'Card · assigned audio' : 'Card · independent' }}</small>
+      <small>{{ musicCount ? `Card · music (${musicCount})` : 'Card' }}</small>
     </span>
     <span class="playlist-card-item__timing" :class="{ 'is-on': isOn }">
       <strong>{{ timingDisplay }}</strong><small>{{ timingLabel }}</small>
@@ -42,9 +42,8 @@
         <h4>Look<button type="button" class="card-col__link" @click="editCard">Open in designer</button></h4>
         <CardQuickEdit :item="item" section="look" />
       </section>
-      <section v-if="!showMode || item.linkedMediaUuid" class="card-col" aria-label="Assigned audio">
-        <h4>Assigned audio<small>Not a cue</small></h4>
-        <CardQuickEdit v-if="!showMode" :item="item" section="audio" />
+      <section class="card-col card-col--music" aria-label="Music">
+        <h4>Music<small v-if="musicCount">{{ musicCount }} ticked</small></h4>
         <CardLinkedMediaPlayer :item="item" />
       </section>
     </div>
@@ -59,6 +58,7 @@ import CardQuickEdit from './CardQuickEdit.vue';
 import CardLinkedMediaPlayer from './CardLinkedMediaPlayer.vue';
 import CardPlaylistTimerControls from './cards/CardPlaylistTimerControls.vue';
 import Btn from './Btn.vue';
+import { cardMusicSelection } from '~/composables/useCardMusic';
 import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 
 const props = defineProps<{ item: CardItem; depth: number }>();
@@ -72,6 +72,7 @@ const selected = computed(() => selectedItem.value?.uuid === props.item.uuid);
 const expandedCardUuid = useState<string>('playlist-card-accordion', () => '');
 const expanded = computed(() => expandedCardUuid.value === props.item.uuid);
 function toggleExpanded() { expandedCardUuid.value = expanded.value ? '' : props.item.uuid; }
+const musicCount = computed(() => cardMusicSelection(props.item).length);
 const queued = computed(() => effectiveNextUuid.value === props.item.uuid);
 const dragging = ref(false);
 const dragPosition = ref<'top' | 'bottom' | null>(null);
@@ -213,6 +214,8 @@ watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clea
 .card-col__link { margin-left: auto; padding: 0; color: var(--color-accent); background: none; border: 0; font-size: var(--type-metadata-size, 11px); font-weight: 500; cursor: pointer; }
 .card-col--preview .playlist-card-item__preview { border-radius: 0; }
 .card-col :deep(.playlist-timer-controls) { padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); border: 0; border-radius: 0; background: transparent; }
+.card-col--music { grid-column: span 2; }
+@media (max-width: 700px) { .card-col--music { grid-column: auto; } }
 .card-col :deep(.linked-player) { padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px); border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: transparent; }
 .card-col :deep(.linked-player__kind), .card-col :deep(.linked-player__note) { display: none; }
 .playlist-card-item__identity { display: flex; min-width: 0; flex-direction: column; gap: 2px; }

@@ -8,7 +8,15 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
-### Current review copy — Dev66
+### Current review copy — Dev69
+
+- **Card Music replaces "Assigned audio".** Each playlist card has its own music player. A checklist shows this show's songs and groups (with their colours and trimmed lengths); tick what this card should play. Ticked songs play in playlist order with each song's own in/out points, level, fade-in, end fade and stop fade. A ticked group means all of its songs. An existing single assigned song carries over as ticked.
+- **Auto-play music** switch (default on) starts the ticked songs when the card goes on. The music always stops, with the song's stop fade, when that card is no longer on. The player also has Play/Pause, Stop, Next song and seek, and works while the card is off for previewing.
+- Independent of cues: it never appears in playing, never changes Play Next, never starts cues, and keeps playing while the dropdown is closed. The internal "Not a cue" label is removed.
+- Clicking card switches, choice buttons or song checkboxes no longer leaves keyboard focus on them, so Space and Enter stay Play Next.
+- Verified in Dev68/Dev69 on the copied show: card on → ticked music played (song 1 of 188); Play Next off the card → music stopped; Auto-play off → card on with no music. With a real mouse click, the switch toggled and the next two Space presses only moved Play Next. Known limit: card music plays through the Mac's system output in the app window, not the engine's Main routing, meters or limiter.
+
+### Review copy — Dev66
 
 - **Card dropdown controls replaced with the app's own controls.** Auto-start uses the same switch as Autosave and Show Mode in the header. Timer mode, time zone and assigned audio use the app's choice picker instead of plain dropdowns, and the custom background uses the app's colour picker. Clock format is a 24h / 12h / Analog segmented control.
 - **Duration is one field** (`m:ss` or `h:mm:ss`, e.g. `15:00`) instead of three number boxes; the 5m–60m presets are unchanged.

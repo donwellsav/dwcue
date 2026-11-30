@@ -1,5 +1,5 @@
 <template>
-  <section class="card-quick-edit" :class="`card-quick-edit--${section}`" @click.stop>
+  <section class="card-quick-edit" :class="`card-quick-edit--${section}`" @click.stop @mousedown="keepPlayNextKeys">
     <template v-if="section === 'playback'">
       <button type="button" class="card-quick-edit__switch" role="switch" :aria-checked="item.autoStart !== false" :disabled="busy"
         @click="change(item => { item.autoStart = item.autoStart === false; })">
@@ -118,6 +118,10 @@ const backgroundColorPresets = [
   { name: 'Chroma green', color: '#00FF00' },
   { name: 'Chroma blue', color: '#0000FF' },
 ] as const;
+function keepPlayNextKeys(event: MouseEvent) {
+  // Space/Enter stay Play Next: switches and choice buttons never keep focus after a click.
+  if ((event.target as HTMLElement).closest('button')) event.preventDefault();
+}
 async function change(update: (item: CardItem) => void) {
   if (busy.value) return;
   busy.value = true; error.value = '';
