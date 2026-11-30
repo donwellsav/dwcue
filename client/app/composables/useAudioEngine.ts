@@ -33,6 +33,7 @@ import type { AudioItem, GroupItem, PlaylistItem, CardItem } from '~/types/proje
 import { runExclusivePendingAction, runPendingAction } from '~/utils/acknowledgedAction';
 import { quickPlayFollowsUpNext, type CueFollowOverride } from '~/utils/quickPlays';
 import { useStandaloneCard } from './useStandaloneCard';
+import { useManualPlaylistPlayback } from './useManualPlaylistPlayback';
 import { followingPlaylistMedia } from '~/utils/playlistMedia';
 
 // ---------------------------------------------------------------------
@@ -232,10 +233,12 @@ export const useAudioEngine = () => {
         nextIndex[nextIndex.length - 1]++;
         nextItem = findItemByIndex(nextIndex);
       }
-      if (!(await stopCue(item.uuid)) || !nextItem || nextItem.type === 'card') return false;
+      if (!(await stopCue(item.uuid)) || !nextItem) return false;
       return nextItem.type === 'audio'
         ? playCue(nextItem as AudioItem)
-        : triggerGroup(nextItem);
+        : nextItem.type === 'card'
+          ? useManualPlaylistPlayback().showPlaylistCard(nextItem)
+          : triggerGroup(nextItem);
     },
   );
 
@@ -392,7 +395,14 @@ export const useAudioEngine = () => {
   // On (re)connect the server pushes a snapshot of what's already
   // playing. useLiveplayServer fires this BEFORE synthesising per-cue
   // events; we use it to refresh master gain + next-item state too.
+  let latestSnapshotTriggerSeq = -1;
   server.onPlaybackSnapshot((snap: any) => {
+    const snapshotTriggerSeq = Math.max(
+      ...(Array.isArray(snap?.cues) ? snap.cues.map((cue: any) => Number(cue?.trigger_seq) || 0) : [0]),
+      Number(snap?.active_card_trigger_seq) || 0,
+    );
+    if (snapshotTriggerSeq < latestSnapshotTriggerSeq) return;
+    latestSnapshotTriggerSeq = snapshotTriggerSeq;
     if (snap && typeof snap.master_gain_db === 'number') {
       masterGainDb.value = snap.master_gain_db;
     }
@@ -423,13 +433,11 @@ export const useAudioEngine = () => {
         void useStandaloneCard().showCard(item, true, snap.active_card_origin === 'quickplay' ? 'quickplay' : 'playlist').catch(() => {});
       }
     }
-    let removed = false;
     for (const [uuid, cue] of [...activeCues.value]) {
       if (listedItems.has(uuid) || (cue.serverCueId && listedCues.has(cue.serverCueId))) continue;
       removeActiveCue(uuid);
-      removed = true;
     }
-    if (removed) recomputeActiveGroups();
+    recomputeActiveGroups();
   });
 
   // Doc_patch: server-driven state changes other clients might trigger.

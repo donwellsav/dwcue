@@ -10,27 +10,36 @@ export function useStandaloneCard() {
       const summary = await useLiveplayServer().getStateSummary();
       return summary.active_card === item.uuid;
     };
+    const stopIfOwn = async () => {
+      const status = await window.cardStudio!.status();
+      if (status.document?.id === item.card.id) await window.cardStudio!.stopPlayback();
+    };
     const card = await prepareCardForOutput(item.card, currentProject.value?.settings.countdownColorBands);
     if (!await isCurrent()) return false;
     const status = await window.cardStudio.apply(card, origin);
-    if (!await isCurrent()) return false;
+    if (!await isCurrent()) {
+      await stopIfOwn();
+      return false;
+    }
     await window.cardStudio.selectOutput(true);
     if (!await isCurrent()) {
-      await window.cardStudio.stopPlayback();
+      await stopIfOwn();
       return false;
     }
     if (startTimers) {
       for (const timer of status.snapshot.timers) {
         if (!await isCurrent()) {
-          await window.cardStudio.stopPlayback();
+          await stopIfOwn();
           return false;
         }
+        const currentTimer = (await window.cardStudio.status()).snapshot.timers.find(candidate => candidate.id === timer.id);
+        if (!currentTimer || currentTimer.runId !== timer.runId) continue;
         // ON replays an ended countdown/target without resetting a running or
         // paused timer. This keeps repeat manual playback predictable.
-        if (!timer.running && timer.mode !== 'countup' && timer.valueMs <= 0) {
-          await window.cardStudio.timer(timer.id, 'reset', undefined, card.id, timer.runId);
+        if (!currentTimer.running && currentTimer.mode !== 'countup' && currentTimer.valueMs <= 0) {
+          await window.cardStudio.timer(currentTimer.id, 'reset', undefined, card.id, currentTimer.runId);
         }
-        await window.cardStudio.timer(timer.id, 'start', undefined, card.id, timer.runId);
+        await window.cardStudio.timer(currentTimer.id, 'start', undefined, card.id, currentTimer.runId);
       }
     }
     return true;

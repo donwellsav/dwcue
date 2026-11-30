@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Playback ordering and arming
+
+- Ignore stale stopped events and playback snapshots instead of letting them remove a restarted cue. Recompute active groups on every snapshot and route jump-to-card through the same activation path as Play Next.
+- Preserve linked-media replacement arming when stopping a card, include active cards in the on-air gate, clean stale output after late apply, and compensate output selection if a concurrent stop wins.
+
 ### Current source follow-up — Native identity guard
 
 - Check the native active-card identity at each output preparation/apply/timer boundary instead of relying on renderer event timing. Valid new cards are not blocked, and stale preparation cannot restart playback after another cue takes over.

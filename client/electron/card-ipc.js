@@ -126,6 +126,7 @@ function registerCardIpc({ ipcMain, dialog, app, getControlWindow, getWindows, r
     await beforeSelectOutput(true);
     // A later hide/legacy-card selection wins over a slow diagnostic shutdown.
     if (!disposed && revision === outputRevision) { outputSelected = true; broadcast('cards:changed', status()); }
+    else if (!disposed) await beforeSelectOutput(false);
     return status();
   });
   handle('apply', (document, origin) => {

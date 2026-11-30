@@ -840,8 +840,9 @@ export function useVideoOutput(
 
   function removeMatchingActive(active: ActiveCue) {
     for (const [key, existing] of activeCues) {
-      if ((active.cueId && existing.cueId === active.cueId)
-        || existing.itemUuid === active.itemUuid) {
+      if (((active.cueId && existing.cueId === active.cueId)
+        || existing.itemUuid === active.itemUuid)
+        && existing.triggerSeq <= active.triggerSeq) {
         activeCues.delete(key);
       }
     }

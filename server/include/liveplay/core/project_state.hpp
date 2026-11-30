@@ -919,7 +919,7 @@ private:
     void cancel_prepared_follows(const std::string& changed_uuid = {});
     enum class ItemPlayPhase { Immediate, Validate, Prepare, AlreadyStarted, Recovery, Buffered, PrepareBuffered };
     bool play_card_item(const std::string& uuid, bool quick_play = false);
-    bool stop_card_item(const std::string& uuid);
+    bool stop_card_item(const std::string& uuid, const std::string& replacement_uuid = "");
     bool handle_linked_media_finished(std::unique_lock<std::recursive_mutex>& lifecycle_lock, const std::string& uuid);
     bool active_link_contains(const std::string& uuid);
     std::string active_card_uuid_;

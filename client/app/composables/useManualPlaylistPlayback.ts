@@ -21,17 +21,21 @@ export function useManualPlaylistPlayback() {
     if (!uuid) return false;
     const item = findItemByUuid(uuid);
     const played = await engine.playNext();
-    if (played && item?.type === 'card') {
+    if (!played) return false;
+    const summary = await useLiveplayServer().getStateSummary();
+    const cardUuid = summary.active_card || (item?.type === 'card' ? item.uuid : '');
+    const card = cardUuid ? findItemByUuid(cardUuid) : null;
+    if (card?.type === 'card') {
       try {
         // Native GO owns the cue transition; this applies its card runtime even
         // if a renderer event arrives late. Applying the same card is idempotent.
-        await useStandaloneCard().showCard(item, true, 'playlist');
+        await useStandaloneCard().showCard(card, true, 'playlist');
       } catch (cause) {
-        await useLiveplayServer().stopItem(item.uuid).catch(() => false);
+        await useLiveplayServer().stopItem(card.uuid).catch(() => false);
         throw cause;
       }
     }
-    return played;
+    return true;
   }
   async function playSelected() {
     const uuid = Array.from(selectedItems.value).pop();

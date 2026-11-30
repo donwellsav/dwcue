@@ -3854,7 +3854,7 @@ bool ProjectState::play_card_item(const std::string& uuid, bool quick_play) {
     return true;
 }
 
-bool ProjectState::stop_card_item(const std::string& uuid) {
+bool ProjectState::stop_card_item(const std::string& uuid, const std::string& replacement_uuid) {
     std::string linked_uuid;
     std::function<void(const json&)> cb;
     {
@@ -3867,7 +3867,7 @@ bool ProjectState::stop_card_item(const std::string& uuid) {
         cb = ui_state_broadcaster_;
     }
     if (cb) cb(json{{"type", "doc_patch"}, {"op", "card_stop"}, {"itemUuid", uuid}});
-    if (!linked_uuid.empty()) (void)stop_item(linked_uuid);
+    if (!linked_uuid.empty()) (void)stop_item(linked_uuid, replacement_uuid);
     return true;
 }
 
@@ -3940,7 +3940,7 @@ bool ProjectState::play_item_impl(std::unique_lock<std::recursive_mutex>& lifecy
     if (!item_ready_to_play(uuid)) return false;
     // Once the next item is ready, its play attempt owns the transition even
     // if a later preparation step fails; the outgoing card must not linger.
-    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid_);
+    if (!active_link_contains(uuid)) (void)stop_card_item(active_card_uuid_, uuid);
     const auto intent = playback_intent_revision_;
     const auto generation = document_generation_;
     const bool buffered = phase == ItemPlayPhase::Buffered || phase == ItemPlayPhase::PrepareBuffered;
@@ -7691,6 +7691,8 @@ void ProjectState::arm_next_after_stop(const std::string& stopped_uuid,
             auto it = item_uuid_to_cue_.find(stopped_uuid);
             if (it != item_uuid_to_cue_.end()) stopped_cue = it->second;
         }
+        // An active card is on air even though it has no audio engine cue.
+        if (!active_card_uuid_.empty()) return;
         // A QuickPlay is an anytime trigger outside the playlist. One playing
         // over the tail of this cue must not stop the playlist from queueing
         // its next cue: the operator would be left with nothing on GO, and a
