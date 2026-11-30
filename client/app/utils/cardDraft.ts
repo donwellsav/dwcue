@@ -1,5 +1,5 @@
 import { createCardDocument, createCardModule, validateCardDocument } from '../../electron/card-document.mjs';
-import type { CardDocument, CardModule, CardModuleKind, CardTypography } from '~/types/card';
+import type { CardDocument, CardModule, CardModuleKind, CardTimerDefinition, CardTypography } from '~/types/card';
 import { cloneCardData } from './cardClone';
 
 // Media strings are immutable and shared between history entries. Dragging a
@@ -117,7 +117,7 @@ export class CardDraft {
     if (!next) return;
     this.#undo.push(this.#document); this.#document = next;
   }
-  add(kind: CardModuleKind, parentId?: string) {
+  add(kind: CardModuleKind, parentId?: string, options: { timerMode?: CardTimerDefinition['mode']; timerFormat?: CardModule['timerFormat']; clockFormat?: CardModule['clockFormat'] } = {}) {
     if (kind === 'image' || kind === 'video') throw new Error('Import media before adding an image or video module');
     const module = createCardModule(kind);
     this.edit(card => {
@@ -125,8 +125,17 @@ export class CardDraft {
       if (parentId && (!parent || parent.kind !== 'group')) throw new Error('Choose a group');
       if (parentId) assertEditable(card.modules, parentId);
       if (kind === 'timer') {
+        const mode = options.timerMode ?? 'countdown';
+        const label = mode === 'countup' ? 'Stopwatch' : mode === 'target' ? 'Countdown to time' : 'Countdown timer';
+        module.name = availableTimerName(label, card);
         module.timerId = crypto.randomUUID();
-        card.timers.push({ id: module.timerId, name: availableTimerName('Timer', card), mode: 'countdown', durationSeconds: 600, targetEpochMs: 0, endBehavior: 'overtime' });
+        module.timerFormat = options.timerFormat ?? 'auto';
+        card.timers.push({ id: module.timerId, name: module.name, mode, durationSeconds: 600,
+          targetEpochMs: mode === 'target' ? Date.now() + 600000 : 0, endBehavior: 'overtime' });
+      }
+      if (kind === 'clock') {
+        module.clockFormat = options.clockFormat ?? '24h';
+        module.name = module.clockFormat === 'analog' ? 'Analog clock' : `${module.clockFormat === '12h' ? '12' : '24'}-hour clock`;
       }
       if (kind === 'pattern') card.version = 2;
       (parent?.children ?? card.modules).push(module);

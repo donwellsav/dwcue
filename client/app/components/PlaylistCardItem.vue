@@ -24,7 +24,10 @@
     <span v-if="error" class="playlist-card-item__error" role="alert">{{ error }}</span>
     <div v-if="expanded" :id="`card-details-${item.uuid}`" class="playlist-card-item__accordion" role="region" :aria-label="`${item.displayName} details`">
       <CardThumbnail class="playlist-card-item__preview" :card="item.card" />
-      <CardQuickEdit v-if="!showMode" :item="item" />
+      <div class="playlist-card-item__edit-stack">
+        <CardQuickEdit v-if="!showMode" :item="item" />
+        <CardPlaylistTimerControls v-if="item.card.timers.length" :card="item.card" />
+      </div>
     </div>
   </div>
 </template>
@@ -34,6 +37,7 @@ import type { CardItem, PlaylistItem } from '~/types/project';
 import type { CardModule } from '~/types/card';
 import CardThumbnail from './cards/CardThumbnail.vue';
 import CardQuickEdit from './CardQuickEdit.vue';
+import CardPlaylistTimerControls from './cards/CardPlaylistTimerControls.vue';
 import Btn from './Btn.vue';
 import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 
@@ -190,6 +194,7 @@ watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clea
 .playlist-card-item__expand:hover { color: var(--color-text-primary); background: var(--color-surface-hover); }
 .playlist-card-item__accordion { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(140px, 180px) minmax(0, 1fr); align-items: start; gap: 10px; padding: 8px 10px 10px; background: var(--color-background); border-top: 1px solid var(--color-border); }
 .playlist-card-item__accordion :deep(.card-quick-edit) { grid-column: auto; padding: 0; border-top: 0; }
+.playlist-card-item__edit-stack { display: grid; gap: 8px; min-width: 0; }
 .playlist-card-item__identity { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .playlist-card-item__identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playlist-card-item__identity small { color: var(--color-text-secondary); }

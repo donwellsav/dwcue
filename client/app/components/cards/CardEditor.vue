@@ -27,7 +27,7 @@
       <aside class="layers" aria-label="Card parts">
         <section class="parts-list" aria-label="Card parts">
         <h4 class="workspace-panel-header">Parts <span>{{ layers.length }}</span></h4>
-        <div class="part-tools" aria-label="Add a part"><select aria-label="Add a part" value="" :disabled="busy" @change="addPartChoice"><option value="">+ Part</option><optgroup label="New part"><option v-for="kind in ['text', 'timer', 'clock', 'shape', 'group'] as const" :key="kind" :value="kind">{{ kind }}</option></optgroup><optgroup v-if="presets.length" label="Insert saved parts"><option v-for="preset in presets" :key="preset.key" :value="`preset:${preset.key}`" :disabled="!connected || !!preset.error">{{ preset.name }}{{ preset.error ? ' — unreadable' : '' }}</option></optgroup><option value="import" :disabled="!connected">Insert .dwcard…</option></select><button :disabled="busy || !connected" @click="media">+ Media</button></div>
+        <div class="part-tools" aria-label="Add a part"><select aria-label="Add a part" value="" :disabled="busy" @change="addPartChoice"><option value="">+ Part</option><optgroup label="Time tools"><option value="timer">Countdown timer</option><option value="stopwatch">Stopwatch</option><option value="target">Countdown to time</option><option value="timer-bar">Timer progress bar</option><option value="timer-ring">Timer progress ring</option><option value="clock-24">Time of day · 24 hour</option><option value="clock-12">Time of day · 12 hour</option><option value="clock-analog">Analog clock</option></optgroup><optgroup label="Other parts"><option v-for="kind in ['text', 'shape', 'group'] as const" :key="kind" :value="kind">{{ kind }}</option></optgroup><optgroup v-if="presets.length" label="Insert saved parts"><option v-for="preset in presets" :key="preset.key" :value="`preset:${preset.key}`" :disabled="!connected || !!preset.error">{{ preset.name }}{{ preset.error ? ' — unreadable' : '' }}</option></optgroup><option value="import" :disabled="!connected">Insert .dwcard…</option></select><button :disabled="busy || !connected" @click="media">+ Media</button></div>
         <div class="layer-items" role="group" aria-label="Parts in canvas">
         <template v-for="entry in layers" :key="entry.module.id">
         <div v-if="editingLayerId === entry.module.id" class="layer-button layer-rename" :style="{ paddingLeft: `${8 + entry.depth * 14}px` }"><input :data-layer-rename="entry.module.id" v-model="editingLayerName" maxlength="200" aria-label="Part name" @keydown.enter.prevent="commitLayerRename(entry.module)" @keydown.esc.prevent="cancelLayerRename" @blur="commitLayerRename(entry.module)"></div>
@@ -54,7 +54,7 @@
       <fieldset :disabled="selectionLocked" class="inspector-fields property-grid">
         <fieldset v-if="selected && selectedTimer" :disabled="selectionLocked" class="timer-setup-row timer-setup-inspector" aria-label="Selected timer setup" title="Draft setup only. Apply, then Reset to use a changed duration. Shared displays use the same source.">
           <label>Timer name<input maxlength="200" :value="selectedTimer.name" @change="edit(card => { card.timers.find(timer => timer.id === selectedTimer!.id)!.name = value($event); })"></label>
-          <label>Mode<select :value="selectedTimer.mode" @change="edit(card => { card.timers.find(timer => timer.id === selectedTimer!.id)!.mode = value($event) as CardTimerDefinition['mode']; })"><option value="countdown">Countdown</option><option value="countup">Count up</option><option value="target">Finish at time</option></select></label>
+          <label>Mode<select :value="selectedTimer.mode" @change="edit(card => { card.timers.find(timer => timer.id === selectedTimer!.id)!.mode = value($event) as CardTimerDefinition['mode']; })"><option value="countdown">Countdown timer</option><option value="countup">Stopwatch</option><option value="target">Countdown to time</option></select></label>
           <div v-if="selectedTimer.mode !== 'target'" class="duration-editor"><span>Duration</span>
             <div class="duration-fields" role="group" aria-label="Timer duration">
               <label>H<input type="number" min="0" max="9999" step="1" aria-label="Duration hours" :value="Math.floor(selectedTimer.durationSeconds / 3600)" @change="setSelectedTimerDurationPart('hours', number($event))"></label>
@@ -372,7 +372,19 @@ function addPartChoice(event: Event) {
   if (busy.value) return;
   if (choice === 'import') { if (connected.value) importCard(true); return; }
   if (choice.startsWith('preset:')) { if (connected.value) recall(choice.slice(7), true); return; }
-  if (['text', 'timer', 'clock', 'shape', 'group'].includes(choice)) add(choice as CardModuleKind);
+  const timeTools: Record<string, { kind: 'timer' | 'clock'; options: { timerMode?: CardTimerDefinition['mode']; timerFormat?: CardModule['timerFormat']; clockFormat?: CardModule['clockFormat'] } }> = {
+    timer: { kind: 'timer', options: { timerMode: 'countdown' } },
+    stopwatch: { kind: 'timer', options: { timerMode: 'countup' } },
+    target: { kind: 'timer', options: { timerMode: 'target' } },
+    'timer-bar': { kind: 'timer', options: { timerMode: 'countdown', timerFormat: 'bar' } },
+    'timer-ring': { kind: 'timer', options: { timerMode: 'countdown', timerFormat: 'ring' } },
+    'clock-24': { kind: 'clock', options: { clockFormat: '24h' } },
+    'clock-12': { kind: 'clock', options: { clockFormat: '12h' } },
+    'clock-analog': { kind: 'clock', options: { clockFormat: 'analog' } },
+  };
+  const tool = timeTools[choice];
+  if (tool) { add(tool.kind, tool.options); return; }
+  if (['text', 'shape', 'group'].includes(choice)) add(choice as CardModuleKind);
 }
 let disposed = false;
 onBeforeUnmount(() => { disposed = true; });
@@ -386,7 +398,7 @@ function attempt(action: () => void) { error.value = ''; try { action(); initial
 async function native(action: () => Promise<void>) { if (busy.value) return; busy.value = true; error.value = ''; try { await action(); } catch (cause) { error.value = String(cause); } finally { busy.value = false; } }
 function edit(action: (card: CardDocument) => void) { attempt(() => { draft.edit(action); }); }
 function update(action: (module: CardModule) => void, unlock = false) { attempt(() => { draft.update(selectedId.value, action, unlock); }); }
-function add(kind: CardModuleKind) { attempt(() => { selectedId.value = draft.add(kind, selected.value?.kind === 'group' ? selectedId.value : undefined); }); }
+function add(kind: CardModuleKind, options: { timerMode?: CardTimerDefinition['mode']; timerFormat?: CardModule['timerFormat']; clockFormat?: CardModule['clockFormat'] } = {}) { attempt(() => { selectedId.value = draft.add(kind, selected.value?.kind === 'group' ? selectedId.value : undefined, options); }); }
 function history(action: 'undo' | 'redo') { attempt(() => draft[action]()); }
 function duplicate() { attempt(() => { selectedId.value = draft.duplicate(selectedId.value); }); }
 function reorder(direction: -1 | 1) { attempt(() => { draft.reorder(selectedId.value, direction); }); }

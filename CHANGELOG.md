@@ -8,6 +8,11 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Generic time tools and playlist controls
+
+- Add direct generic time-tool choices: **Countdown timer**, **Stopwatch**, **Countdown to time**, **Timer progress bar**, **Timer progress ring**, **12-hour clock**, **24-hour clock**, and **Analog clock**. Tool names describe time behavior only; Break timer and other named presets remain editable card compositions, not special timer types. Existing saved cards retain their names and sources.
+- Expand each playlist card's accordion with timer mode, hours/minutes/seconds and quick-duration editing, target date/time, clock format and time zone. Live timer controls provide Start/Pause/Reset, direct time entry and ±30-second/1/5/10-minute adjustments against the current native card/run identity. Editing saves the independent playlist card and does not activate output.
+
 ### Current source follow-up — Cards as active playlist cues
 
 - Make playback exclusive: starting a playlist or QuickPlay card stops other media before taking output instead of playing over audio. Starting other media stops the active card. QuickPlay keeps its independent runtime origin and does not alter the playlist Up Next target. The native ProjectState records the active card and its trigger order, exposes it in playback state and reconnect snapshots, and resolves the following item through the same trigger/play path as audio. Playing another media item stops the active card and restores ordinary cue/assigned-card routing; **Return to cue picture**, Stop All, project reset, and deleting the card or its group clear it too.
