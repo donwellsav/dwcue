@@ -366,9 +366,14 @@ export const useAudioEngine = () => {
     upsertActiveCue(item as AudioItem, transport, playhead_seconds, cue_id,
       Number.isSafeInteger(trigger_seq) ? trigger_seq : undefined);
     if (item.hasVideo) {
+      const videoTriggerSeq = Number.isSafeInteger(trigger_seq) ? Number(trigger_seq) : null;
       for (const uuid of activeCues.value.keys()) {
         const active = findItemByUuid(uuid);
         if (active?.type !== 'card' || active.linkedMediaUuid === item.uuid || cardStopRequests.has(uuid)) continue;
+        // A stale status event from the outgoing video must not stop the card
+        // that just replaced it. Only a newer video start owns this handoff.
+        const cardTriggerSeq = activeCues.value.get(uuid)?.triggerSeq;
+        if (videoTriggerSeq !== null && cardTriggerSeq !== undefined && videoTriggerSeq <= cardTriggerSeq) continue;
         cardStopRequests.add(uuid);
         void server.stopItem(uuid).finally(() => cardStopRequests.delete(uuid));
       }
