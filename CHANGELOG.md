@@ -8,6 +8,10 @@ Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 
 - Exclude the supplied **Name**, **LED Wall**, **Bars · SDI**, **Chroma green** and **Chroma blue** entries from the shared premade catalog without deleting user cards or underlying starter/pattern support. Chroma green and Chroma blue remain background options rather than independent cards. Add one-click Midnight, Black, White, Slate, Chroma green and Chroma blue background swatches to playlist quick editing, while retaining the custom color picker.
 
+### Current source follow-up — Video-end card visibility
+
+- Show the activated manual card as soon as its cue starts even while the previous video's final frame is held. Only actively playing video suppresses the manual card; a completed video's held frame no longer prevents the card from appearing or its timer from running.
+
 ### Current source follow-up — Reliable card activation
 
 - After native GO accepts a playlist card, explicitly apply the card runtime and start its timers through the normal output path. Automatic transitions still use the card event path. A late renderer event can no longer leave the card cue armed without its picture or timer starting; output preflight failures stop the false cue.

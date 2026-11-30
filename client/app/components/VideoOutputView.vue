@@ -110,7 +110,7 @@ const {
 const automaticSurface = computed(() => !testCard.value && !showVideo.value && !showHeldFrame.value && !cueImageSrc.value);
 const visibleCard = computed(() => {
   if (testCard.value) return null;
-  if (cardOutputSelected.value && activeCard.value && automaticSurface.value) return { key: `manual:${activeCard.value.id}`, document: activeCard.value, snapshot: cardSnapshot.value };
+  if (cardOutputSelected.value && activeCard.value && !showVideo.value) return { key: `manual:${activeCard.value.id}`, document: activeCard.value, snapshot: cardSnapshot.value };
   if (!automaticSurface.value || !automaticCardsEnabled.value) return null;
   if (assignedCard.value) {
     const native = assignedTimers.value.session === assignmentSessionId.value
