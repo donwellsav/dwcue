@@ -2,7 +2,7 @@
 
 This file records changes relative to the previous release. Keep unreleased work separate from released versions; do not count inherited features as new work. Update the relevant section as changes land. A successful build or automated check does not establish live-show readiness.
 
-## 2.8.2 — Unreleased
+## 2.8.2 — 2026-12-01
 
 Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.
 

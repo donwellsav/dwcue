@@ -752,7 +752,20 @@ A capture is saved with the show: it is there when the show is opened again and 
 
 Use **Add Card**, beside **Add Group**, to open the visual gallery. Choose **Recent**, **My cards** or **Premade cards**; **New blank card** and **Import .dwcard…** cover custom designs. Premades include timers, welcome/announcement screens, session status, sponsor/closing designs and speaker names. Editing a premade does not change the default; **Save to My cards** stores your copy. The same gallery appears under **Properties → Cards → Card** for audio/group assignment in a contained picker.
 
-Gallery choices insert before the selected playlist item, or append when nothing is selected. Expand the card's accordion for quick name, text, background and timer editing. Quick swatches set Midnight, Black, White, Slate, Chroma green or Chroma blue backgrounds; chroma colors are options, not defaults or required standalone premades. Quick editing saves the show but does not change output.
+Gallery choices insert before the selected playlist item, or append when nothing is selected.
+
+**Card properties panel**
+
+Select a card, or click its gear, to open its controls in the bottom **Properties** panel; in Show Mode, clicking a card opens it. **Cards page** in the panel header opens the full designer workspace. Every change saves the show but does not by itself change output.
+
+- **Clock** (top strip): the live time with Set, Start/Pause, Reset and −/+ buttons for the card on output. Choose the step: 5, 10, 15 or 30 seconds, or 1, 5, 10 or 15 minutes. Under the time, **Ends at** shows when the countdown reaches zero ("Would end at … if started now" while stopped).
+- **Preview**: draws the card the way Video Output does, including the slideshow, and the running clock and warning colours while it is on air. **Duplicate** copies the card into the playlist with its own identity; **Save look** stores it in your card library.
+- **Playback**: **Auto-start**, what happens when the timer ends (**Wait for Play Next** or **Next item**), and **Fade in / out** on Video Output: Cut (default), 0.5, 1 or 2 seconds.
+- **Timer setup**: mode, duration (type it, or pick 30s, 1m, 2m, 3m, 5m, 10m, 15m, 20m, 30m, 45m, 1h or 90m) or target time. **Warning colours** makes the countdown follow the show's countdown colour bands. **At zero** chooses **Stop** (hold 0:00), **Overtime** (keep counting past zero) or **Flash** (hold 0:00 and flash).
+- **Look**: **Card font** (each name is shown in its own typeface) and **Text color** for all text, timer and clock parts; **Text size** A−/A+ for all of them together; a **Message line** for a short note such as "Back at 8:45", placed in empty space on the card and hidden when cleared; **Background image** (Choose…, Add for more, the close button to remove), with a **Slideshow** of 5, 10, 20 or 30 seconds when there are two or more images; **Background** colour; card name and text. The colour pickers have swatches (including Midnight, Black, White, Slate, Chroma green and Chroma blue), a fine-tune square and hue slider, and a hex box. Chroma colours are options, never defaults. **Open in designer** opens the full editor.
+- **Music** (right column): see *Card music* below.
+
+Settings are per card and saved with the show. Older cards look and behave as before until you change them.
 
 **Operate a playlist card**
 
@@ -767,13 +780,13 @@ Native owns activation, trigger order and the next target. Late preparation, sta
 
 **Card music and QuickPlay**
 
-**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. It plays through the normal outputs, faders and meters like any song. The player has Play/Pause, Stop, Next song and a seek bar. It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
+**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. It plays through the normal outputs, faders, meters and limiter like any song. The player has Play/Pause, Stop, Next song and a seek bar, plus a card **music volume** (on top of each song's own level; far left is off), **Shuffle** (random order) and **Loop** (start the list again while the card stays on). It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
 
 Drag a card to reorder it or drop it into QuickPlay. A QuickPlay tile or hotkey shows the card without audio, and removing the tile leaves the playlist card intact. **Edit** opens the full designer; **Replace assigned card** updates that playlist item. Open, Save, Copy and Export remain explicit Cards-page actions. Opening Cards never opens a file dialog. Cards can contain text, timers, clocks, images, shapes and groups, and parts can be renamed.
 
 Hold **Shift** while adding to insert immediately after the current **Up Next** item, even when it is inside a group. This works for cards, new groups, imported media, QuickPlay items and dropped OS files; multiple files keep their order. Without Shift, additions append normally. Shift-click **Add Card** or the Import button, or hold Shift while choosing a gallery card.
 
-Generic time tools describe behavior, not the card's purpose: choose **Countdown timer**, **Stopwatch**, **Countdown to time**, **Timer progress bar**, **Timer progress ring**, **12-hour clock**, **24-hour clock**, or **Analog clock**. A named preset such as Break timer is an editable composition, not a special timer type. The playlist accordion provides timer and clock setup plus live Start/Pause/Reset, direct time entry and ±30-second/1/5/10-minute adjustments for the card currently on output.
+Generic time tools describe behavior, not the card's purpose: choose **Countdown timer**, **Stopwatch**, **Countdown to time**, **Timer progress bar**, **Timer progress ring**, **12-hour clock**, **24-hour clock**, or **Analog clock**. A named preset such as Break timer is an editable composition, not a special timer type. The card properties panel provides timer and clock setup plus live Start/Pause/Reset, direct time entry and −/+ adjustments (5 seconds to 15 minutes) for the card currently on output.
 
 To target a file quickly, select it in the playlist and choose **Selected audio** under **Use for**. In long shows, **Find audio…** searches cue numbers, titles and filenames. To use the design with audio, choose its destination under **Use for** and then **Use this card**. **All audio in playlist** assigns it to every audio cue; **Playlist standby** is only the idle/Up Next picture. You can also select an audio cue and open **Properties → Cards → Card → Current** to assign the current Cards draft directly. Neither route requires a saved preset. The show stores an independent copy, so later edits to the draft or library do not change that assignment until you deliberately replace it. **Show card when no video** controls whether assigned cards are used when no video picture is present.
 
