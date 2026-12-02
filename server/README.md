@@ -244,7 +244,7 @@ All three stop paths funnel through the same fade-out envelope:
 
 - `PlaybackItem::stop()` — user pressed Stop, or master Stop-All; honours `fade_out_duration`.
 - `PlaybackItem::stop_now()` — emergency panic, no fade.
-- Natural end-of-file inside `render_block()` — honours `fade_out_duration`.
+- Natural end inside `render_block()` — a soft out point earlier in the file fades its remaining audio over `fade_out_duration`. At the file's end, or an out point within one render block of it (imports set the out point to the file length), nothing is left to fade: the cue stops with its last audio and a following cue starts without waiting.
 
 `stop()` calls `start_fade()` which feeds the same state machine the natural-end branch uses. The contract is documented inline in [`src/audio/playback_item.cpp`](src/audio/playback_item.cpp) (search for `// Manual-stop fade contract:`).
 
@@ -752,7 +752,7 @@ Whole-document trim/LTC application reserves the cue before copying current prop
 
 Program GO acquires preparation ownership for its target cue only. A stalled seek, read or edit on another cue can remain outstanding while Stop All and backup GO complete. Show identity and playback intent fence late starts and follow actions. Confirmed Stop All also replaces a socket with pending Cue to Continue, and the server rejects a Continue carrying an old stop revision. Edits and show switches still share their existing serialization.
 
-Device start and failed/duplicate cleanup release the engine mutex. One refresh supplies a cached hardware catalog plus current runtime state (50 ms first-catalog grace, at most one refresh in flight, no more often than one second after completion). Device-owned recovery/retirement retain native buffers and callback signals across engine destruction; closing/stopped generations cannot restart from a late native return. Independent native devices can start concurrently. When initialization or cleanup holds the process-wide lock, a second cold open returns through the existing output warning after a bounded wait. Ready outputs remain usable.
+Device start and failed/duplicate cleanup release the engine mutex. One refresh supplies a cached hardware catalog plus current runtime state (server startup waits up to 2 s for the first list; a later request that still has no catalog allows 50 ms; at most one refresh in flight, no more often than one second after completion). Device-owned recovery/retirement retain native buffers and callback signals across engine destruction; closing/stopped generations cannot restart from a late native return. Independent native devices can start concurrently. When initialization or cleanup holds the process-wide lock, a second cold open returns through the existing output warning after a bounded wait. Ready outputs remain usable.
 
 Named Program and group output opens release the routing and playback lifecycle locks during native work. Stop All or a newer start invalidates the held cue. A reset invalidates the route and any late device reference is released. If a confirmed HTTP Stop All overtakes an unacknowledged start, the controller replaces the blocked control socket and verifies the active show and stop revision before enabling cue starts.
 

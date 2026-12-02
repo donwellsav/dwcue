@@ -182,7 +182,7 @@ The Video Output window is deliberately **session-only** even though its display
 - Every app launch starts with the output closed. `video-output:open` arms it for the current process; an operator close disarms it, while an internal display-watchdog recreation preserves the current session.
 - The display selector works while the output is closed. `video-output:identify-displays` creates click-through, always-on-top number cards on every connected screen for five seconds.
 - A valid independently addressable display gets a frameless fullscreen window. An unassigned or single-display setup gets a normal 960×540 preview window instead of a fullscreen takeover.
-- The output's native context menu exposes fullscreen, test-card and **Exit Video Output** actions. On Windows the real output remains `closable` so Alt+F4 is always an escape hatch. The idle base and failure cover are black; there is no separate operator blackout control: no blackout/fade-to-black IPC command exists.
+- The output's native context menu exposes test-card and **Exit Video Output** actions, plus a fullscreen toggle on the single-screen preview window and on Linux; an assigned output on macOS or Windows stays fullscreen and has no fullscreen item. On Windows the real output remains `closable` so Alt+F4 is always an escape hatch. The idle base and failure cover are black; there is no separate operator blackout control: no blackout/fade-to-black IPC command exists.
 - Confidence capture allows one readback in flight per output generation and ignores late completions. Picture health also uses presented-frame and native-clock progress; fresh screenshots alone do not establish motion. Renderer crashes and hangs latch a native black cover over the existing audience window and report the reason while preserving operator control. **Restart Output** is an explicit operator action; the cover stays until the replacement view reports ready. Ordinary cue changes do not take focus. Retired window events cannot release a replacement's resources.
 - Picture framing applies on explicit operator action, using the existing decoder and CSS layout. The app fits media proportionally inside a centered canvas. HDMI timing follows the system display mode.
 - Explicit standby captures use the current picture frame or the exact selected display. Electron keeps them in memory for the active show and rejects results if the output framing, show, or cue changes during readback. Only the audience renderer can read captures. Assigned cue images have priority. Keyboard bindings are under **Settings → Shortcuts**.
@@ -347,7 +347,8 @@ The `build` block in [`package.json`](package.json) drives `electron-builder`:
 - `productName`: `DonWells Cue`
 - `files`: includes `.output/`, `electron/`, `assets/`, `locales/`. Locales must be listed explicitly or they don't ship.
 - `extraResources`: copies the C++ server binary into `resources/server-bin/`.
-- `asarUnpack`: the ffmpeg/ffprobe installers can't run from inside an asar, so they're unpacked.
+- `asarUnpack`: the AV Sync test-card clips (`.output/public/assets/testcards/audiosync/*.webm`) are unpacked, because the native engine plays them and cannot read inside an asar.
+- `afterPack` (`scripts/bundle-ffmpeg.js`): copies the pinned ffmpeg/ffprobe into `resources/ffmpeg/` for Windows builds; other platforms download them on first use.
 - `fileAssociations` registers the native `.dwcue` document and `.dwcuepack` archive extensions.
 
 Run the unified package build from the monorepo root so the matching native server is configured and rebuilt before Electron packaging:

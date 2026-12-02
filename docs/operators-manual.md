@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
 **Version:** 2.8.0
-**Source revision:** 5f1187f
-**Native engine baseline:** 5e259d0
-**Edition:** 20 November 2026 · English · Operator edition
+**Source revision:** fe8a13b
+**Native engine baseline:** fe8a13b
+**Edition:** 2 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition covers docked controls, live playlist and group shuffle, group levels, the QuickPlay handoff to Up Next, same-cue picture recovery, and the expanded pre-show video check.
+This edition covers docked controls, live playlist and group shuffle, group levels, the QuickPlay handoff to Up Next, same-cue picture recovery, and the expanded pre-show video check. It also covers the Windows behavior of the audience output (always full screen), video conversion without the internet on Windows, and replacing media files while a show is open.
 
 The interface captures use practice media and software audio output. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
@@ -215,7 +215,7 @@ Wait for the source copy/download to finish and for media readiness before takin
 
 YouTube and Spotify import controls are available in Edit Mode. They depend on external services and downloader availability. Prepare and verify these imports before the show, not on a live cue call. Use only material you are authorized to obtain and perform; an import feature does not supply a public-performance licence. Once imported, rehearse from the local show media rather than relying on a working internet connection at the venue.
 
-Choose **Import** on the playlist bar, then **Import from YouTube** or **Spotify**; each opens in the lower panel. The first online import on a computer downloads the converter it needs once, and later imports reuse it. Do that first import before the show, while the computer is online. Close the panel or switch to Settings or Properties to make room for the playlist during a job. Reopen the same import to check its progress, results, or retry actions. Use the job’s **Cancel** button to stop the import. **Stop All Cues** controls playback independently.
+Choose **Import** on the playlist bar, then **Import from YouTube** or **Spotify**; each opens in the lower panel. The first online import on a computer downloads the YouTube or Spotify tools it needs once, and later imports reuse them. On Windows the converter comes with the app; on a Mac or Linux the first import downloads it too. Do that first import before the show, while the computer is online. Close the panel or switch to Settings or Properties to make room for the playlist during a job. Reopen the same import to check its progress, results, or retry actions. Use the job’s **Cancel** button to stop the import. **Stop All Cues** controls playback independently.
 
 Paste a Spotify link or short share link, then choose **Review tracks** to retrieve usable tracks in playlist order. The review counts entries with missing or invalid Spotify track IDs. Large playlists can take several minutes to review. Use **Select all** or **Select none** above the track list, then **Download & Add** below it. Use **Change Link** to return to the URL field. During a download, the panel shows the current phase, count, and **Cancel**. Resolve unavailable, unmatched or failed entries before taking the cues. **Technical details** shows the downloader's message if review fails.
 
@@ -683,7 +683,7 @@ While nothing is playing, the app checks every video cue by itself: when a show 
 H.264, HEVC (H.265), VP8, VP9 and AV1 play as they are. A video whose picture this computer cannot show is converted automatically, for example ProRes, DNxHD and DNxHR, MPEG-2, Xvid or DivX AVI, Motion JPEG, camera AVCHD (.mts) and WMV. HEVC depends on the computer; where it cannot be shown it is converted too.
 
 - The app makes an H.264 copy beside the original, named with **(converted)**, points the cue at the copy and checks the copy. The original file is never changed. The cue keeps its name, level and trim, and the top bar names each cue as it is converted.
-- The first conversion downloads the converter, the same one the online imports use, so the computer needs the internet once.
+- On Windows the converter comes with the app, so conversion works without the internet. On a Mac or Linux the first conversion downloads it, the same one the online imports use, so the computer needs the internet once.
 - A conversion works at low priority and stops the moment a cue or Preview starts. It starts again by itself when the show is idle. A long film takes minutes: let it finish before doors.
 - The copy takes disk space beside the original, and a picture with a transparent background loses its transparency.
 - Conversion needs the files on this computer. When the audio engine runs on another computer, nothing is converted and the cue stays marked.
@@ -745,7 +745,7 @@ The video status in the header comes from the output itself: the frames it prese
 
 ### Fullscreen, keyboard focus, and blackout
 
-The output assigned to a display covers that display and no other screen. On a Mac it does this without macOS full screen, so the control screen is left alone whatever the Mac's **Displays have separate Spaces** setting, and the assigned output has no fullscreen choice to make. On Windows and Linux, and on the preview window everywhere, double-click or use the output window's context menu to change fullscreen; a Mac preview window in fullscreen covers only the screen it is on. For the same reason no DonWells Cue window uses macOS full screen: on a Mac the control window fills its screen with **View > Zoom** or the green window button.
+The output assigned to a display covers that display and no other screen. On a Mac it does this without macOS full screen, so the control screen is left alone whatever the Mac's **Displays have separate Spaces** setting, and the assigned output has no fullscreen choice to make. On Windows the assigned output stays in Windows full screen and has no fullscreen choice either: out of full screen, Windows draws its taskbar across the picture. A double-click on it, or its context menu, never takes it out. On Linux, and on the preview window everywhere, double-click or use the output window's context menu to change fullscreen; a Mac preview window in fullscreen covers only the screen it is on. For the same reason no DonWells Cue window uses macOS full screen: on a Mac the control window fills its screen with **View > Zoom** or the green window button.
 
 If the assigned display disappears, the app closes that output instead of moving it onto the control display or onto another screen, even one of the same model and resolution; it can reacquire the assignment when the display returns while the session remains enabled. If you reopened the output in the meantime, the preview window on the control screen becomes the output on the returned display. If two connected screens could both be the assigned one, the app does not guess: it reports the display as missing until you choose the output display again in Settings. Recheck the physical output after reconnecting a cable.
 
@@ -844,7 +844,7 @@ Tick the files to remove and choose **Move … to the Trash** (the **Recycle Bin
 1. Stop the rehearsal at a known point and save the intended project changes.
 2. Use **File → Export Project…**. The lower panel shows the destination browser. Navigate to a folder and select **Save Here**.
 3. To save to the controller when using a remote engine, choose **Download Here**. The panel starts in Downloads. Drop another folder into the panel to change the location. Leave **Filename** blank to use the show's name, or enter a name, then select **Save Here**. If that name already exists, choose another filename and retry.
-4. Wait for **Archive saved to** before using the resulting **.dwcuepack**. Export saves the show before packaging. Resolve any save failure before retrying.
+4. Wait for **Archive saved to** before using the resulting **.dwcuepack**. Export saves the show before packaging. Resolve any save failure before retrying. If a file in the folder cannot be read, export stops and names that file: close the program that has it open, or move or replace the file, then export again.
 5. Import it into a separate rehearsal location and verify cues, media readiness, images, and playback with the original source paths unavailable.
 
 > **CAUTION — Export packages the project folder.** Keep the show in a dedicated folder. Do not choose a folder containing credentials, unrelated documents, personal media, or application data and assume export will include only the files shown in the playlist. Media the show links from outside the folder, such as a music drive, is copied into the archive's `media` folder, and the archived show points at those copies; the show on this computer is not changed. A linked file that is missing when you export cannot be included: check the imported copy.
@@ -999,6 +999,7 @@ First protect the audience using the rehearsed stop/mute procedure. Then identif
 | The server appears in discovery but will not connect | UDP discovery does not prove TCP reachability or authentication. Verify address, control port, firewall, and current token. |
 | Changes are missing after a restart | Check which copy was opened, whether the last save succeeded, Autosave state, and available disk backups. Unsaved edits are not in a disk-only backup. |
 | A moved show reports missing media | Restore the whole project folder, check external linked paths and mounted volumes, or replace the missing file in cue Properties and recheck its trims. |
+| An audio editor cannot save over a media file while the show is open (Windows) | Editors that save by replacing the file work: a stopped cue picks up the new audio within a second. Windows refuses an editor that renames its new file straight onto one the show has open. Save under a new name and use **Replace or relink media** in the cue's Properties, or close the show while you save. Recheck trims after any change. |
 
 ### Level Check is audible program playback
 
@@ -1110,7 +1111,7 @@ These are source defaults, not a promise about a project's customized assignment
 | Cmd/Ctrl+Q | Exit / quit workflow |
 | F11 | Fullscreen (Windows and Linux; on a Mac use **View > Zoom** or the green window button) |
 
-The default **Escape** Stop All shortcut works while editing, including in the limiter ceiling and Preview In/Out fields. New Show, Open Project, archive import and export, Quit, **Unsaved Changes**, and the main window's recovery panel reserve Escape for Stop All. With Video Output focused, Escape also exits its fullscreen mode. In Level Check, R / [ / ] / Q have the temporary meanings described in chapter 12. MIDI bindings belong to the machine; keyboard playback assignments belong to the project.
+The default **Escape** Stop All shortcut works while editing, including in the limiter ceiling and Preview In/Out fields. New Show, Open Project, archive import and export, Quit, **Unsaved Changes**, and the main window's recovery panel reserve Escape for Stop All. With the single-screen preview window focused, Escape also leaves its fullscreen mode; an output on an assigned display stays full screen. In Level Check, R / [ / ] / Q have the temporary meanings described in chapter 12. MIDI bindings belong to the machine; keyboard playback assignments belong to the project.
 
 ### Operating boundaries
 
