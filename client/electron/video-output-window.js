@@ -34,7 +34,11 @@ function physicalOutputWindowOptions(platform, bounds) {
     height: bounds.height,
     frame: false,
     skipTaskbar: true,
-    resizable: false,
+    // A non-resizable frameless window on Windows enters fullscreen 14x7 px
+    // larger than its display (the invisible resize border is counted), so the
+    // geometry check re-seats it until it gives up fullscreen and the taskbar
+    // shows over the picture. With no frame there is no edge to drag anyway.
+    resizable: platform === 'win32',
     movable: false,
     minimizable: false,
     maximizable: false,

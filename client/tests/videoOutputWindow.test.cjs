@@ -68,6 +68,9 @@ test('Windows and Linux audience outputs keep per-display fullscreen', () => {
     assert.equal(options.alwaysOnTop, true);
     assert.equal(options.closable, true, 'Alt+F4 stays available');
   }
+  assert.equal(physicalOutputWindowOptions('win32', projector).resizable, true,
+    'a non-resizable frameless window enters Windows fullscreen larger than its display');
+  assert.equal(physicalOutputWindowOptions('linux', projector).resizable, false);
 });
 
 test('seating a Mac audience output covers the display in every Space, above the menu bar', () => {
