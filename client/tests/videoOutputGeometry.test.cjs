@@ -378,14 +378,22 @@ function fullscreenHandler(platform = 'win32') {
 }
 
 test('Escape on an audience display never takes the picture out of fullscreen', () => {
-  const audience = fullscreenHandler();
+  const audience = fullscreenHandler('linux');
   audience.window.videoOutputTargetDisplayId = 2;
   assert.equal(audience.handler({ sender: audience.outputPage }, false), 'status');
   assert.deepEqual(audience.calls, [], 'the output page asks only for its Escape key; Stop All must not shrink the show');
   audience.handler({ sender: audience.controlPage }, false);
-  assert.deepEqual(audience.calls, [false], 'the operator can still leave fullscreen from the control window');
+  assert.deepEqual(audience.calls, [false], 'on Linux the operator can still leave fullscreen from the control window');
   audience.handler({ sender: audience.outputPage }, true);
   assert.deepEqual(audience.calls, [false, true], 'entering fullscreen is always allowed');
+
+  const windows = fullscreenHandler('win32');
+  windows.window.videoOutputTargetDisplayId = 2;
+  windows.handler({ sender: windows.outputPage }, false);
+  windows.handler({ sender: windows.controlPage }, false);
+  assert.deepEqual(windows.calls, [], 'a Windows audience output stays in fullscreen: out of it the taskbar crosses the picture');
+  windows.handler({ sender: windows.outputPage }, true);
+  assert.deepEqual(windows.calls, [true], 'entering fullscreen is always allowed');
 
   const preview = fullscreenHandler();
   preview.handler({ sender: preview.outputPage }, false);

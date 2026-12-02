@@ -130,20 +130,29 @@ test('closing a Mac preview that covers its screen hands the menu bar and Dock b
 });
 
 test('Windows and Linux fullscreen requests are passed straight through', () => {
-  for (const platform of ['win32', 'linux']) {
-    for (const physical of [true, false]) {
-      const window = fakeWindow({ physical });
-      assert.equal(canToggleOutputFullscreen(window, platform), true);
-      assert.equal(isOutputFullscreen(window, platform), false);
-      setOutputFullscreen(window, platform, true);
-      assert.equal(isOutputFullscreen(window, platform), true);
-      setOutputFullscreen(window, platform, false);
-      assert.deepEqual(window.calls, [['setFullScreen', true], ['setFullScreen', false]]);
-    }
+  for (const [platform, physical] of [['win32', false], ['linux', false], ['linux', true]]) {
+    const window = fakeWindow({ physical });
+    assert.equal(canToggleOutputFullscreen(window, platform), true);
+    assert.equal(isOutputFullscreen(window, platform), false);
+    setOutputFullscreen(window, platform, true);
+    assert.equal(isOutputFullscreen(window, platform), true);
+    setOutputFullscreen(window, platform, false);
+    assert.deepEqual(window.calls, [['setFullScreen', true], ['setFullScreen', false]]);
   }
   const preview = previewWindowOptions('win32');
   assert.equal('fullscreenable' in preview, false);
   assert.deepEqual(preview, { useContentSize: true, width: 960, height: 540, minWidth: 320, minHeight: 180 });
+});
+
+test('a Windows audience output never leaves fullscreen, so the taskbar never crosses the picture', () => {
+  // Out of fullscreen, Windows draws the taskbar over the output even though
+  // it is borderless, exactly display-sized and always on top.
+  const audience = fakeWindow({ physical: true });
+  assert.equal(canToggleOutputFullscreen(audience, 'win32'), false, 'no Exit Full Screen in its menu');
+  setOutputFullscreen(audience, 'win32', true);
+  setOutputFullscreen(audience, 'win32', false);
+  assert.deepEqual(audience.calls, [['setFullScreen', true]], 'a double-click or menu choice cannot take it out');
+  assert.equal(isOutputFullscreen(audience, 'win32'), true);
 });
 
 test('no other window of the app can open a fullscreen Space on a Mac either', async () => {

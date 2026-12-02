@@ -14,7 +14,8 @@
 // - the preview window uses "simple" fullscreen, which resizes the window over
 //   the screen it is on and makes no Space.
 //
-// Windows and Linux fullscreen already belongs to one display and is unchanged.
+// Windows and Linux fullscreen already belongs to one display. A Windows
+// audience output does not leave it (see keepsFullscreen).
 //
 // The same goes for every other window of the app on a Mac: the control
 // window entering a fullscreen Space would blank the audience display.
@@ -80,13 +81,23 @@ function isOutputFullscreen(outputWindow, platform) {
   return isPhysicalOutput(outputWindow) || outputWindow.isSimpleFullScreen();
 }
 
+// Windows draws its taskbar over any window that is not in fullscreen, even
+// a borderless one laid exactly over the display and kept on top. Out of
+// fullscreen, a Windows audience output is the same picture with the taskbar
+// across it, so there it stays in fullscreen, as a Mac audience output does.
+const keepsFullscreen = (outputWindow, platform) => platform === 'win32' && isPhysicalOutput(outputWindow);
+
 function canToggleOutputFullscreen(outputWindow, platform) {
-  return usesNativeFullscreen(platform) || !isPhysicalOutput(outputWindow);
+  if (!isPhysicalOutput(outputWindow)) return true;
+  return usesNativeFullscreen(platform) && !keepsFullscreen(outputWindow, platform);
 }
 
 function setOutputFullscreen(outputWindow, platform, on) {
-  if (usesNativeFullscreen(platform)) outputWindow.setFullScreen(on);
-  else if (!isPhysicalOutput(outputWindow)) outputWindow.setSimpleFullScreen(on);
+  if (usesNativeFullscreen(platform)) {
+    // Back into fullscreen is always allowed; out of it never, on Windows.
+    if (!on && keepsFullscreen(outputWindow, platform)) return;
+    outputWindow.setFullScreen(on);
+  } else if (!isPhysicalOutput(outputWindow)) outputWindow.setSimpleFullScreen(on);
 }
 
 // Simple fullscreen hides the menu bar and Dock for the whole app, and macOS

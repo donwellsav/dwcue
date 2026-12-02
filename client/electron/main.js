@@ -4259,16 +4259,18 @@ ipcMain.handle('video-output:set-display', (event, displayId) => {
 
 // Fullscreen toggle for the output window. The assigned-display case is
 // already fullscreen/borderless by construction; this covers the preview
-// window (single-display machines) and lets the operator drop a real output
-// back to windowed for setup. The renderer drives it: double-click toggles,
-// Escape exits.
+// window (single-display machines) and, on Linux, lets the operator drop a
+// real output back to windowed for setup. A Windows audience output stays in
+// fullscreen (setOutputFullscreen ignores the request): out of it, the
+// taskbar shows across the picture. The renderer drives it: double-click
+// toggles, Escape exits.
 ipcMain.handle('video-output:set-fullscreen', (event, on) => {
   requireTrustedIpc(event);
   if (videoOutputWindow && !videoOutputWindow.isDestroyed()) {
     // The output page only ever asks to leave fullscreen for its Escape key.
     // That stays a preview-window convenience; an audience display leaves
     // fullscreen only when the operator chooses it from the control window
-    // or the output's own menu.
+    // or the output's own menu, and on Windows never.
     const escapeOnAudienceDisplay = on !== true &&
       event.sender === videoOutputWindow.webContents &&
       videoOutputWindow.videoOutputTargetDisplayId != null;
