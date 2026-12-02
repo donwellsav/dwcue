@@ -876,6 +876,10 @@ test('waveform caches and analysis identify the current file revision', { timeou
   });
   const replacement = `${media}.replacement`;
   await writeFile(replacement, samples(16384)); await utimes(replacement, date, date);
+  // Windows never lets a rename land directly on a file another program has
+  // open. Programs there save by moving the old file aside (or ReplaceFile),
+  // which works because the engine opens media with delete sharing.
+  if (process.platform === 'win32') await rename(media, `${media}.previous`);
   await rename(replacement, media);
   let reloaded = false;
   for (let i = 0; i < 400; i++) {

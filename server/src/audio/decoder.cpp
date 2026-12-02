@@ -1,6 +1,16 @@
 #include "liveplay/audio/decoder.hpp"
 #include "liveplay/util/unicode_path.hpp"
 
+#if defined(_WIN32)
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>   // CreateFileW with FILE_SHARE_DELETE (open_media_input)
+#endif
+
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavcodec/codec_desc.h>
@@ -623,6 +633,117 @@ void playlist_backend_uninit(void*, ma_data_source* backend,
     delete source;
 }
 
+// ---------------------------------------------------------------------------
+// Opening media for FFmpeg
+// ---------------------------------------------------------------------------
+// FFmpeg's file protocol on Windows opens with _wsopen(_SH_DENYNO), which
+// shares read and write access but not delete. A loaded show holds every
+// cue's file open, so an editor that saves by writing a new file and renaming
+// it over the old one could not replace a media file until the show closed.
+// On Windows the file is opened here with FILE_SHARE_DELETE as well, as macOS
+// and Linux allow, and FFmpeg reads it through custom I/O. The replaced file
+// is then picked up by the source revision check, as on the other platforms.
+#if defined(_WIN32)
+struct SharedFileIo {
+    HANDLE handle = INVALID_HANDLE_VALUE;
+};
+
+int shared_file_read(void* opaque, uint8_t* buffer, int size) {
+    auto* io = static_cast<SharedFileIo*>(opaque);
+    DWORD got = 0;
+    if (size <= 0) return 0;
+    if (!::ReadFile(io->handle, buffer, static_cast<DWORD>(size), &got, nullptr)) return AVERROR(EIO);
+    return got == 0 ? AVERROR_EOF : static_cast<int>(got);
+}
+
+int64_t shared_file_seek(void* opaque, int64_t offset, int whence) {
+    auto* io = static_cast<SharedFileIo*>(opaque);
+    if (whence & AVSEEK_SIZE) {
+        LARGE_INTEGER size{};
+        return ::GetFileSizeEx(io->handle, &size) ? size.QuadPart : AVERROR(EIO);
+    }
+    DWORD method = FILE_BEGIN;
+    switch (whence & ~AVSEEK_FORCE) {
+        case SEEK_SET: method = FILE_BEGIN; break;
+        case SEEK_CUR: method = FILE_CURRENT; break;
+        case SEEK_END: method = FILE_END; break;
+        default: return AVERROR(EINVAL);
+    }
+    LARGE_INTEGER distance{};
+    distance.QuadPart = offset;
+    LARGE_INTEGER position{};
+    return ::SetFilePointerEx(io->handle, distance, &position, method) ? position.QuadPart : AVERROR(EIO);
+}
+
+void free_shared_file_io(AVIOContext*& pb) {
+    if (!pb) return;
+    auto* io = static_cast<SharedFileIo*>(pb->opaque);
+    av_freep(&pb->buffer);
+    avio_context_free(&pb);
+    if (io) {
+        if (io->handle != INVALID_HANDLE_VALUE) ::CloseHandle(io->handle);
+        delete io;
+    }
+}
+#endif
+
+// avformat_open_input for a media file path (UTF-8). Close with close_media_input.
+int open_media_input(AVFormatContext** format, const char* url, const AVInputFormat* input_format) {
+#if defined(_WIN32)
+    *format = nullptr;
+    const std::wstring wide = util::utf8_to_path(url).wstring();
+    HANDLE handle = ::CreateFileW(wide.c_str(), GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        const DWORD error = ::GetLastError();
+        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return AVERROR(ENOENT);
+        if (error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION) return AVERROR(EACCES);
+        return AVERROR(EIO);
+    }
+    constexpr int kBufferSize = 64 * 1024;
+    auto* io = new (std::nothrow) SharedFileIo{handle};
+    auto* buffer = io ? static_cast<unsigned char*>(av_malloc(kBufferSize)) : nullptr;
+    AVIOContext* pb = buffer
+        ? avio_alloc_context(buffer, kBufferSize, 0, io, shared_file_read, nullptr, shared_file_seek)
+        : nullptr;
+    AVFormatContext* context = pb ? avformat_alloc_context() : nullptr;
+    if (!context) {
+        if (pb) {
+            free_shared_file_io(pb);
+        } else {
+            av_free(buffer);
+            delete io;
+            ::CloseHandle(handle);
+        }
+        return AVERROR(ENOMEM);
+    }
+    pb->seekable = AVIO_SEEKABLE_NORMAL;
+    context->pb = pb;
+    context->flags |= AVFMT_FLAG_CUSTOM_IO;
+    const int result = avformat_open_input(&context, url, input_format, nullptr);
+    if (result < 0) {
+        // FFmpeg freed the context; custom I/O stays with its owner.
+        free_shared_file_io(pb);
+        return result;
+    }
+    *format = context;
+    return result;
+#else
+    return avformat_open_input(format, url, input_format, nullptr);
+#endif
+}
+
+void close_media_input(AVFormatContext** format) {
+#if defined(_WIN32)
+    AVIOContext* pb = *format && ((*format)->flags & AVFMT_FLAG_CUSTOM_IO) ? (*format)->pb : nullptr;
+    avformat_close_input(format);
+    free_shared_file_io(pb);
+#else
+    avformat_close_input(format);
+#endif
+}
+
 struct FfmpegDataSource {
     ma_data_source_base base{};
     AVFormatContext* format = nullptr;
@@ -653,7 +774,7 @@ void close(FfmpegDataSource& source) {
     av_frame_free(&source.frame);
     av_packet_free(&source.packet);
     avcodec_free_context(&source.codec);
-    avformat_close_input(&source.format);
+    close_media_input(&source.format);
 }
 
 ma_result from_av_error(int error) {
@@ -872,14 +993,13 @@ ma_result on_seek(ma_data_source* data_source, ma_uint64 frame_index) {
         // Reopening restores demuxer priming/skip metadata; a raw byte rewind
         // loses it and can feed container headers to the audio decoder.
         AVFormatContext* fresh = nullptr;
-        int reopened = avformat_open_input(&fresh, source.format->url,
-                                           source.format->iformat, nullptr);
+        int reopened = open_media_input(&fresh, source.format->url, source.format->iformat);
         if (reopened >= 0) reopened = avformat_find_stream_info(fresh, nullptr);
         if (reopened < 0) {
-            avformat_close_input(&fresh);
+            close_media_input(&fresh);
             return from_av_error(reopened);
         }
-        avformat_close_input(&source.format);
+        close_media_input(&source.format);
         source.format = fresh;
         discard_other_streams(source.format, source.stream_index);
     }
@@ -1023,7 +1143,7 @@ ma_result open_ffmpeg(const char* path, ma_data_source** backend) {
     auto* source = new (std::nothrow) FfmpegDataSource{};
     if (!source) return MA_OUT_OF_MEMORY;
 
-    int result = avformat_open_input(&source->format, path, raw_input_format(path), nullptr);
+    int result = open_media_input(&source->format, path, raw_input_format(path));
     if (result >= 0) result = avformat_find_stream_info(source->format, nullptr);
     if (result >= 0) {
         result = av_find_best_stream(source->format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
@@ -1184,11 +1304,10 @@ bool file_has_video_stream(const std::filesystem::path& path) noexcept {
     const std::string utf8 = util::path_to_utf8(path);
     // Mirrors open_ffmpeg's container handling (same raw-format override), but
     // only inspects streams — no decoder is opened.
-    if (avformat_open_input(&format, utf8.c_str(),
-                            raw_input_format(utf8.c_str()), nullptr) < 0) return false;
+    if (open_media_input(&format, utf8.c_str(), raw_input_format(utf8.c_str())) < 0) return false;
     const bool found = avformat_find_stream_info(format, nullptr) >= 0 &&
                        has_presentable_video_stream(format);
-    avformat_close_input(&format);
+    close_media_input(&format);
     return found;
 }
 
