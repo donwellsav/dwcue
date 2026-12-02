@@ -46,3 +46,10 @@ server/.vs/
 
 # Soak test and benchmark results (scripts/soak)
 soak-results/
+
+# Local preservation, agent/browser state and verification artifacts
+/.archive/
+/.scratch/
+/.don/
+/.playwright-mcp/
+/server/.cache/

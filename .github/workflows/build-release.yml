@@ -1,15 +1,9 @@
 name: Build and Release
 
-# Cuts a release whenever the monorepo root version (package.json) changes on
-# main. Builds the C++ server and the Electron client together on each
-# platform — Windows x64, macOS arm64 + Intel x64, and Linux x64 — and
-# publishes a single GitHub Release with all installers.
+# Manual builds only: a push, version change or PR merge never starts a release.
+# Builds Windows x64, macOS arm64 + Intel x64 and Linux x64. Publication is
+# separately gated by the explicit publish_release input below.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'package.json'
   workflow_dispatch:
     inputs:
       publish_release:
@@ -34,27 +28,17 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Check if version changed
+      - name: Read manually requested version
         id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          set -euo pipefail
+          test "$EVENT_NAME" = "workflow_dispatch"
           CURRENT_VERSION=$(node -p "require('./package.json').version")
           echo "version=v${CURRENT_VERSION}" >> "$GITHUB_OUTPUT"
-
-          # workflow_dispatch always runs.
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch — building ${CURRENT_VERSION}"
-            exit 0
-          fi
-
-          git diff HEAD^ HEAD -- package.json > package_diff.txt
-          if grep -q '"version"' package_diff.txt; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Version changed to ${CURRENT_VERSION}"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Version not changed"
-          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "Manual dispatch — building ${CURRENT_VERSION}"
 
   build:
     needs: check-version
@@ -383,7 +367,7 @@ jobs:
 
   release:
     needs: [check-version, build]
-    if: ${{ github.event_name == 'push' || inputs.publish_release }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

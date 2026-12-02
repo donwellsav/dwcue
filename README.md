@@ -1,6 +1,6 @@
 # DonWells Cue
 
-DonWells Cue **2.8.1** adds HDMI signal selection on macOS, with 1080p59.94 as the default for compatible output chains. Video Output has separate fullscreen and picture framing controls. The playlist has green Loop, live sample-over indicators, and shortcuts to locate the playing cue and Up Next. The transport shows a larger elapsed time next to the cue title. See the [2.8.1 release notes](docs/release-notes/v2.8.1.md) and the [Operator’s Manual](docs/operators-manual.pdf). Read the first section of the [2.7.0 release notes](docs/release-notes/v2.7.0.md) before updating from 2.6 a machine that shares shows with others.
+The current application source is **2.8.2**, restored from `release/2.8.2`. See the [2.8.2 release notes](docs/release-notes/v2.8.2.md) and the [Operator’s Manual](docs/operators-manual.pdf). Read the first section of the [2.7.0 release notes](docs/release-notes/v2.7.0.md) before updating from 2.6 a machine that shares shows with others. The package manifests, not a folder name or an old handoff, identify the source version.
 
 **Enter** sets Up Next and **Space** runs it after the engine confirms the target. **Q** toggles QuickPlays and **Shift+Q** toggles the detached window. The number row triggers slots **1–10**, and holding **Shift** triggers **11–20**. **S** opens Settings, **Shift+S** opens Properties, and **V** toggles Video Output. The [workplan](docs/superpowers/plans/2026-11-03-live-show-reliability.md) records software verification and the deferred line-level audio and 1080p HDMI checks.
 
@@ -10,7 +10,7 @@ You build a **show** as a list of cues plus a grid of one-touch buttons, then tr
 
 This is the active DonWells Cue repository. Build targets are configured for **Windows x64, macOS Intel (x64), macOS Apple Silicon (arm64), and Linux x64**. Published macOS packages are Developer ID signed, notarized, and package-validated.
 
-> The current source builds **v2.8.1**. Match the installed About version to the release notes before rehearsal.
+> The current source version is **v2.8.2**. Match the installed About version to the release notes before rehearsal; the repository cleanup does not rebuild or certify installed packages.
 
 > **Operating a show?** Use the [operator manual (PDF)](docs/operators-manual.pdf) or its [Markdown source](docs/operators-manual.md). Those instructions track the current source. The client and server READMEs linked later are developer references, not show-day instructions.
 
@@ -193,6 +193,42 @@ Arabic, Persian and Urdu automatically switch the interface to a right-to-left l
 
 Everything below is for people who want to build DonWells Cue from source, contribute, or understand how it works under the hood. Public installers are attached to [GitHub Releases](https://github.com/donwellsav/dwcue/releases).
 
+### Repository identity and safeguards
+
+This directory is the Git root of `donwellsav/dwcue`, not a container of active
+version-named checkouts. The client and native server are in `client/` and
+`server/`. The public website has a separate repository. Local `.archive/`
+contains preserved older clones/work; it is ignored and is not the active repo.
+
+```sh
+npm run repo:setup          # once per new clone: install local Git safeguards
+npm run repo:check          # read-only root, origin, branch, HEAD and versions
+npm run test:repo-safety    # isolated local safeguard checks; no app build or CI
+```
+
+`repo:check` contacts no remote and does not update the Git index. It checks
+this checkout's registered location, its one direct GitHub `origin`, the matching
+root/client versions, and the installed hook/settings. These guards target the
+canonical repository, not arbitrary forks. Remote-tracking refs are
+cached local data; inspect GitHub or fetch explicitly when live remote state
+matters. `repo:setup` refuses to replace an existing custom hooks path or active
+hook without review. A deliberately relocated/copied registered checkout needs
+its location reviewed rather than silently inheriting another checkout's identity.
+
+The local settings require fast-forward-only pulls and disable automatic tag
+following on pushes. The tracked pre-push hook rejects a wrong checkout/remote
+and every direct update or deletion of `main`; publish changes on a feature
+branch and use a PR. Local hooks are not an access-control boundary: GitHub's
+`main` protection also requires a PR for administrators and blocks force pushes
+and deletion. No second-person approval or new mandatory CI check is configured.
+A server-related PR can still start the existing server CI; see its path filters.
+
+Application source/version changes, Git pushes, PR merges, manual builds, release
+publication and website deployment are distinct operations. A commit or version
+change does not request a release. `docs/HANDOFF.md` and older plans are historical
+notes, not live Git state, proof of completed verification or independent owner
+instructions. Check the actual configuration and current authorization instead.
+
 ### How it's built
 
 DonWells Cue uses a **decoupled client/server architecture**: a headless C++ audio engine (`dwcue-server`) handles all sound, while a cross-platform Electron desktop app drives it as a remote control. No audio ever plays in the desktop UI — it sends commands to the server and receives meters and state back.
@@ -245,8 +281,9 @@ dwcue/
 ├── docs/           Operator manual (PDF + Markdown source)
 ├── build/          Collected installer artefacts after `npm run build`
 ├── .github/workflows/
-│   ├── build-release.yml   Cuts releases on version bumps to package.json
-│   └── build-server.yml    Standalone server matrix build (Win / macOS / Linux)
+│   ├── build-release.yml   Manual builds; explicit publication input
+│   ├── build-server.yml    Path-filtered standalone server matrix build
+│   └── publish-website.yml Manual website publication
 ├── package.json    Monorepo root — orchestrator scripts only
 ├── LICENCE.txt     AGPL-3.0-only
 └── README.md       This file
@@ -264,7 +301,7 @@ All platforms need:
 
 | Tool | Minimum | Notes |
 |------|---------|-------|
-| Git  | any     | |
+| Git | supports `git hook run --to-stdin` | for the local repository-safeguard tests |
 | Node.js | 20 LTS | for the client + orchestrator scripts |
 | CMake | 3.21   | for the server |
 | C++20 toolchain | — | MSVC 2022 / Clang 15+ / GCC 12+ |
@@ -289,6 +326,8 @@ Then from a clean checkout:
 ```sh
 git clone https://github.com/donwellsav/dwcue.git
 cd dwcue
+npm run repo:setup         # install this clone's Git safeguards
+npm run repo:check         # confirm actual checkout/remote/version
 npm install                # installs client deps via npm workspaces
 npm run build              # builds server + client and collects installers into /build
 ```
@@ -389,19 +428,22 @@ For deeper development notes:
 
 ## Releases & GitHub Actions
 
-A release pipeline is configured in [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml). Package metadata is **v2.8.1**. Find published artefacts and checksums on the release page.
+A release pipeline is configured in [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml). Read the current package manifests for the source version. Find published artefacts and checksums on the release page.
 
 ### Triggering a release
 
-1. Use `npm run bump -- patch|minor|major` to update the root, client and server versions. Match the root and workspace versions in `package-lock.json` and update the operator manual. Write the operator-facing notes in `docs/release-notes/v<version>.md`; the published release shows them above the list of commits.
-2. Push the release branch and open a pull request; after review, merge it to `main`.
-3. The `build-release` workflow detects the version change and runs the platform matrix:
-   - **Windows x64** (MSVC, WASAPI)
-   - **macOS Apple Silicon arm64** (Clang, CoreAudio, deployment target 13.3)
-   - **macOS Intel x64** (Clang, CoreAudio, deployment target 13.3)
-   - **Linux x64** (GCC, ALSA + PulseAudio + JACK)
-4. Each job builds the C++ server through CMake/vcpkg, then runs the client `electron-builder` step with `extraResources` picking up the freshly compiled server binary.
-5. All artefacts are uploaded, then a final `release` job downloads them, auto-generates a changelog from git commits since the last tag, and creates a GitHub Release tagged `v<version>` with every installer attached.
+The workflow starts **only by manual dispatch**. A push, a version bump, a tag
+push or a PR merge does not start this pipeline and does not publish installers.
+A manual run with the default `publish_release=false` builds and validates the
+platform matrix without publishing a GitHub Release.
+
+For a separately authorized release:
+
+1. Prepare the intended app revision, matching root/client/server and lockfile versions, operator manual and `docs/release-notes/v<version>.md`. Use `npm run bump` or `npm run version` only when a version change is intended; check every versioned file afterwards.
+2. Push the intended feature/release branch. Changes to `main` go through a PR; merging and releasing remain separate operations.
+3. Manually dispatch `build-release.yml` at the exact intended branch/revision. The matrix builds Windows x64, macOS arm64, macOS x64 and Linux x64, including the native server and Electron client.
+4. Only set `publish_release=true` when publication is explicitly intended. The release job targets the selected app commit. If `website_commit` is supplied, it additionally checks that a pre-existing matching `v<version>` tag points to that exact app commit. A validation-only build needs no release tag.
+5. An optional `website_commit` selects an exact website-repository commit for publication after a successful app release. Leave it empty when no website deployment is intended; the separate website workflow is also manual.
 
 Release jobs restore vcpkg binary archives by triplet and save them before running the native tests. Each native test has a three-minute limit.
 
@@ -421,7 +463,7 @@ Contributions of all sizes are welcome — bug fixes, new features, translations
 1. **Fork** the repo and `git checkout -b feat/something` off `main`.
 2. **Build it locally** following the steps above. For server changes, run `npm run server:build && npm run server:run -- --verbose`. For client changes, `npm run dev`.
 3. **Review your change in the running app** using the controls and workflow it affects.
-4. **Open a PR** to `main`. CI must pass (server matrix build on the relevant platforms).
+4. **Open a PR** to `main`. Server-related PRs start the existing path-filtered matrix; inspect its results for those changes. Repository protection requires a PR but does not add mandatory status contexts or another person's approval.
 
 ### Style
 
