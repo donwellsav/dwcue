@@ -308,6 +308,13 @@ function settingState(enabled: boolean): string {
   return enabled ? t('youtube.on') : t('youtube.off');
 }
 
+// The message an operator should read: Electron prefixes errors from the main
+// process with "Error invoking remote method '<channel>': Error: ".
+function operatorMessage(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : '';
+  return raw.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '') || fallback;
+}
+
 const performSearch = async () => {
   if (!searchQuery.value.trim()) return;
 
@@ -323,8 +330,8 @@ const performSearch = async () => {
       : await window.electronAPI.searchYouTube(searchQuery.value);
     searchResults.value = results;
     selectedVideo.value = results[0] ?? null;
-  } catch (error: any) {
-    searchError.value = error.message || t('youtube.searchError');
+  } catch (error: unknown) {
+    searchError.value = operatorMessage(error, t('youtube.searchError'));
     console.error('YouTube search error:', error);
   } finally {
     isSearching.value = false;
@@ -415,17 +422,17 @@ const downloadVideo = async (video: YouTubeVideo) => {
       item.status = 'completed';
       item.importError = '';
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     const item = downloadQueue.value.find(d => d.jobId === downloadItem.jobId);
     if (item && canUseDownload(item) && !controller.signal.aborted && item.status !== 'cancelled') {
       // savedPath/folderPath were set as soon as the download landed, so a
       // failed import still shows the file on disk for retry/reveal.
       const stage = item.status === 'importing' ? 'import' : 'download';
       item.status = 'error';
-      item.importError = stage === 'import' ? (error.message || t('youtube.importError')) : '';
+      item.importError = stage === 'import' ? operatorMessage(error, t('youtube.importError')) : '';
       item.error = stage === 'import'
-        ? t('youtube.importFailed', { error: error.message || t('youtube.importError') })
-        : (error.message || t('youtube.downloadError'));
+        ? t('youtube.importFailed', { error: operatorMessage(error, t('youtube.importError')) })
+        : operatorMessage(error, t('youtube.downloadError'));
     }
     console.error('YouTube download error:', error);
   } finally {
@@ -509,10 +516,10 @@ const retryImport = async (download: DownloadProgress) => {
       throw new Error(imported.error || t('youtube.importError'));
     }
     download.status = 'completed';
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (!canUseDownload(download) || controller.signal.aborted) return;
     download.status = 'error';
-    download.importError = error.message || t('youtube.importError');
+    download.importError = operatorMessage(error, t('youtube.importError'));
     download.error = t('youtube.importFailed', { error: download.importError });
     console.error('YouTube retry-import error:', error);
   } finally {
@@ -547,8 +554,8 @@ const openDownloadFolder = async (download: DownloadProgress) => {
     if (!result.success) {
       throw new Error(result.error || t('youtube.openFolderError'));
     }
-  } catch (error: any) {
-    download.actionError = error?.message || t('youtube.openFolderError');
+  } catch (error: unknown) {
+    download.actionError = operatorMessage(error, t('youtube.openFolderError'));
   }
 };
 

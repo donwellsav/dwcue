@@ -622,15 +622,23 @@ OperationResult export_project(const fs::path& project_folder,
     }
 
     const auto show_entry = util::path_to_utf8(active_project.filename());
+    // The first file that could not be packed, named in the error so the
+    // operator knows which file to close, replace or remove.
+    std::string failed_entry;
+    const auto add_file = [&](const fs::path& source, const std::string& entry) {
+        if (add_zip_file(zip, source, entry)) return true;
+        failed_entry = entry;
+        return false;
+    };
     const auto packed = pack_linked_media(project_folder, canonical_folder, active_project);
     bool ok = packed && !packed->linked.empty()
         ? mz_zip_writer_add_mem(&zip, show_entry.c_str(), packed->document.data(),
                                 packed->document.size(), MZ_DEFAULT_LEVEL) != MZ_FALSE
-        : add_zip_file(zip, active_project, show_entry);
+        : add_file(active_project, show_entry);
     if (packed) {
         for (const auto& media : packed->linked) {
             if (!ok) break;
-            ok = add_zip_file(zip, media.source, media.entry);
+            ok = add_file(media.source, media.entry);
         }
     }
     try {
@@ -670,8 +678,7 @@ OperationResult export_project(const fs::path& project_folder,
                  project_file::is_legacy_project(relative))) {
                 continue;
             }
-            ok = add_zip_file(
-                zip, it->path(), util::path_to_utf8(relative));
+            ok = add_file(it->path(), util::path_to_utf8(relative));
         }
     } catch (const std::exception& exception) {
         Logger::error("project archive walk failed: {}", exception.what());
@@ -683,6 +690,12 @@ OperationResult export_project(const fs::path& project_folder,
     if (!ok) {
         std::error_code remove_error;
         fs::remove(output_zip, remove_error);
+        if (!failed_entry.empty()) {
+            std::replace(failed_entry.begin(), failed_entry.end(), '\\', '/');
+            return {false, 500, "could not read '" + failed_entry +
+                "' to package it; it may be open in another program, "
+                "unreadable or damaged"};
+        }
         return {false, 500, "failed to package archive"};
     }
     return {true, 200, {}};

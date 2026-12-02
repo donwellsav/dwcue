@@ -106,7 +106,8 @@ const recovery = normalizeSpotifyRecovery({
 });
 assert.equal(recovery.failedTrackIds[0], 'track0000002');
 assert.equal(recovery.pendingTrackIds[0], 'track0000003');
-assert.equal(recovery.pendingFiles[0], '/Music/Spotify/Conference Playlist/media/Artist - Pending.mp3');
+// Stored in the platform's own form (backslashes on Windows).
+assert.equal(recovery.pendingFiles[0], path.normalize('/Music/Spotify/Conference Playlist/media/Artist - Pending.mp3'));
 assert.equal(recovery.groupUuid, 'group-1');
 assert.equal(recovery.audioBitrate, '256k');
 for (const host of ['spotify.link', 'spotify.app.link']) {

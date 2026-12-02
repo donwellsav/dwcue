@@ -171,6 +171,7 @@
     "videoOutputStatusOn": "Live on {label} ({size}).",
     "videoOutputStatusPreview": "Preview mode — windowed on this display.",
     "videoOutputWarnSingleDisplay": "Only one display detected (or displays are mirrored). Connect a second display to use the video output; for now the window opens as a preview.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display.",
     "videoOutputWarnMissing": "The assigned display is not connected. The output window will return automatically when it comes back.",
     "videoOutputWarnShared": "The video output and this control window are on the same display — check that displays are not mirrored and that the correct output display is selected.",
     "videoOutputWarnNotCovered": "The video output is not sitting exactly on its display and could not correct itself. Close and reopen the Video Output.",

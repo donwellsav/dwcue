@@ -10,18 +10,22 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const serverBinary = process.env.DWCUE_TEST_SERVER_BINARY || path.join(root, 'server', 'build', process.platform === 'win32' ? 'dwcue-server.exe' : 'dwcue-server');
+const serverBinary = require('./test-server-binary')();
 const accessToken = 'integration-test-token-1234';
 
 test('project session preconditions reject delayed edits after switching or reopening a show', { timeout: 30000 }, async t => {
   const folder = await mkdtemp(path.join(os.tmpdir(), 'dwcue-project-session-'));
+  // The engine's own state (its open log among it) lives outside the show
+  // folder, as in the app: this test exports that folder, and Windows will not
+  // let the exporter read a log the engine still has open.
+  const stateDir = await mkdtemp(path.join(os.tmpdir(), 'dwcue-project-session-state-'));
   const writeGate = path.join(folder, 'new-show-write.gate');
   const pathGate = path.join(folder, 'save-path.gate');
   const port = await unusedPort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const child = spawn(serverBinary, ['--bind', '127.0.0.1', '--port', String(port)], {
     cwd: folder,
-    env: { ...process.env, LIVEPLAY_STATE_DIR: path.join(folder, 'state'),
+    env: { ...process.env, LIVEPLAY_STATE_DIR: stateDir,
       LIVEPLAY_ACCESS_TOKEN: accessToken, LIVEPLAY_ALLOWED_ORIGINS: baseUrl,
       DWCUE_TEST_NEW_SHOW_WRITE_GATE: writeGate, DWCUE_TEST_PATH_PROBE_GATE: pathGate },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -29,7 +33,11 @@ test('project session preconditions reject delayed edits after switching or reop
   let diagnostics = '';
   child.stdout.on('data', chunk => { diagnostics += chunk; });
   child.stderr.on('data', chunk => { diagnostics += chunk; });
-  t.after(async () => { await stopServer(child); await rm(folder, { recursive: true, force: true }); });
+  t.after(async () => {
+    await stopServer(child);
+    await rm(folder, { recursive: true, force: true });
+    await rm(stateDir, { recursive: true, force: true });
+  });
   const project = name => ({ name, version: '2.0.0', folderPath: folder,
     items: ['shared', 'sibling'].map(uuid => ({ uuid, type: 'group', children: [], displayName: `${name}-${uuid}` })),
     quickPlayItems: [], quickPlaySlots: [{ slot: 0, itemUuid: 'shared' }],

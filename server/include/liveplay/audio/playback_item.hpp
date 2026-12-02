@@ -109,9 +109,18 @@ public:
     }
     std::string source_revision() const;
     std::uint64_t duration_frames() const noexcept { return duration_frames_.load(std::memory_order_acquire); }
-    std::uint64_t end_frame() const noexcept {
+    // The out point that ends the cue before its file does, or 0. One at, past
+    // or within a block of the file's end is the file's end: there is no tail
+    // audio after it to fade. (Imports set the out point to the file length;
+    // treating that as a soft out point faded a second of silence after the
+    // last audio and held the next cue back by the fade-out time.)
+    std::uint64_t soft_out_point_frames() const noexcept {
         const auto out = out_point_frames_.load(std::memory_order_acquire), total = duration_frames();
-        return out > 0 && (total == 0 || out < total) ? out : total;
+        return out > 0 && (total == 0 || out + desc_.render_block < total) ? out : 0;
+    }
+    std::uint64_t end_frame() const noexcept {
+        const auto out = soft_out_point_frames();
+        return out > 0 ? out : duration_frames();
     }
 
     // Close the decoder and free its memory. Stops playback first.

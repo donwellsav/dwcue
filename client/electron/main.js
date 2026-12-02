@@ -6,7 +6,6 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
-const youtubesearchapi = require('youtube-search-api');
 const { promisify } = require('util');
 const https = require('https');
 const { fileURLToPath } = require('url');
@@ -1954,15 +1953,24 @@ ipcMain.handle('liveplay-projects:recent-clear', (event) => {
 });
 
 // ===========================================================================
-// ffmpeg + ffprobe for the YouTube and Spotify importers
+// ffmpeg + ffprobe for video conversion and the YouTube and Spotify importers
 // ---------------------------------------------------------------------------
-// These are not in the installer. The first import that needs them downloads
-// the builds pinned in ffmpeg-tools.js into userData/bin; nothing is fetched
-// at startup, or ever for a show that does not use the importers. Both
-// programs share one folder because yt-dlp and spotDL look for ffprobe beside
-// ffmpeg. (The audio engine decodes with its own FFmpeg and needs neither.)
+// The Windows installer carries them (client/scripts/bundle-ffmpeg.js), so
+// conversion works on a show machine with no internet. Elsewhere, the first
+// use downloads the builds pinned in ffmpeg-tools.js into userData/bin.
+// Nothing is probed or fetched at startup. Both programs share one folder
+// because yt-dlp and spotDL look for ffprobe beside ffmpeg. (The audio engine
+// decodes with its own FFmpeg and needs neither.)
 // ===========================================================================
 const FFMPEG_TOOL_NAMES = Object.freeze(['ffmpeg', 'ffprobe']);
+
+// The installed app's own copy, when its installer carries one.
+function bundledFfmpegPath() {
+  if (!app.isPackaged) return null;
+  const dir = path.join(process.resourcesPath, 'ffmpeg');
+  const [ffmpeg, ffprobe] = FFMPEG_TOOL_NAMES.map(tool => path.join(dir, toolFileName(tool, process.platform)));
+  return fs.existsSync(ffmpeg) && fs.existsSync(ffprobe) ? ffmpeg : null;
+}
 
 function ffmpegBinDir() {
   return path.join(app.getPath('userData'), 'bin');
@@ -2066,6 +2074,14 @@ async function findSystemFfmpeg() {
 async function initializeFfmpeg() {
   ffmpegPath = null;
   try {
+    const bundled = bundledFfmpegPath();
+    // A security scan of a newly installed program can make its first run slow.
+    if (bundled && await ffmpegToolRuns(bundled, 30000)) {
+      ffmpegPath = bundled;
+      console.log('ffmpeg ready (installed with the app):', ffmpegPath);
+      return true;
+    }
+    if (bundled) console.error('The installed ffmpeg did not run; trying the pinned download.');
     const pinned = ffmpegToolsFor(process.platform, process.arch);
     if (pinned) {
       try {
@@ -2991,14 +3007,29 @@ function orderedVideoOutputDisplays() {
     a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y || a.id - b.id);
 }
 
+// The size the operator reads beside a display. Windows reports display sizes
+// in scaled units, so a 1920x1080 projector at 150% would read 1280x720; show
+// its real pixels there. macOS keeps the size it has always shown.
+function displayPixelSize(display) {
+  const scaled = { width: display.size.width, height: display.size.height };
+  if (process.platform !== 'win32') return scaled;
+  try {
+    // Exact physical rectangle; scaled size times scale factor is off by a
+    // pixel or two at 125% and 175%.
+    const { width, height } = screen.dipToScreenRect(null, display.bounds);
+    return width > 0 && height > 0 ? { width, height } : scaled;
+  } catch {
+    return scaled;
+  }
+}
+
 function videoOutputDisplays() {
   const primaryId = screen.getPrimaryDisplay().id;
   return orderedVideoOutputDisplays().map((d, position) => ({
     id: String(d.id),
     index: position + 1,
     label: d.label || `Display ${d.id}`,
-    width: d.size.width,
-    height: d.size.height,
+    ...displayPixelSize(d),
     primary: d.id === primaryId,
   }));
 }
@@ -3047,7 +3078,10 @@ function videoOutputStatus() {
     if (!target) {
       // One logical display can also mean the OS is mirroring — either way the
       // projector is not independently addressable right now.
-      warning = displays.length < 2 ? 'single-display' : 'display-missing';
+      warning = displays.length < 2 ? 'single-display'
+        // Nothing assigned is not a display that went away.
+        : (!cfg.displayId && !cfg.displayFingerprint) ? 'display-unassigned'
+          : 'display-missing';
     } else if (mainWindow && !mainWindow.isDestroyed() &&
                screen.getDisplayMatching(mainWindow.getBounds()).id === target.id) {
       // Output and control on the same screen = mirrored displays or a
@@ -3921,8 +3955,9 @@ ipcMain.handle('video-output:check-frame', async (event, request) => {
 // Converting a video this machine cannot show
 // ---------------------------------------------------------------------------
 // The renderer names the cue; where its file is comes from the project data
-// held here. The copy is made beside the original with the converter the app
-// already downloads for online imports (see video-convert.js).
+// held here. The copy is made beside the original with the app's ffmpeg
+// (installed with the app on Windows, downloaded elsewhere; see
+// setupFfmpeg and video-convert.js).
 let videoConversion = null;
 
 ipcMain.on('video-output:cancel-convert', (event, conversionId) => {
@@ -6885,34 +6920,64 @@ ipcMain.handle('get-youtube-info', async (event, videoId) => {
     title: info.title.slice(0, 500),
     thumbnail: typeof info.thumbnail === 'string' ? info.thumbnail : '',
     channelTitle: String(info.channel || info.uploader || '').slice(0, 300),
-    length: Number.isFinite(info.duration) ? new Date(info.duration * 1000).toISOString().slice(11, 19).replace(/^00:/, '') : '',
+    length: youtubeLength(info.duration),
     isLive: info.is_live === true || info.live_status === 'is_live',
   };
 });
 
-// YouTube Search Handler
+// A video's length as YouTube shows it: 0:19, 4:05, 1:02:03.
+function youtubeLength(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '';
+  const total = Math.round(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = String(total % 60).padStart(2, '0');
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`;
+}
+
+// YouTube search runs through yt-dlp, which the importer already needs and
+// which follows YouTube's changes. The scraping library used before stopped
+// working: YouTube's results page now sends more header data than Node's
+// HTTP parser accepts ("Header overflow"). The query is one argument behind
+// the ytsearch prefix, so it can never be read as a yt-dlp option.
+const YOUTUBE_SEARCH_RESULTS = 20;
 ipcMain.handle('search-youtube', async (event, query) => {
+  requireTrustedIpc(event);
+  query = requireIpcString(query, 'query', 500);
   try {
-    requireTrustedIpc(event);
-    query = requireIpcString(query, 'query', 500);
-    const result = await youtubesearchapi.GetListByKeyword(query, false, 20, [{ type: 'video' }]);
-    
-    // Format results
-    const videos = result.items.map(item => ({
-      id: item.id,
-      title: item.title,
-      thumbnail: item.thumbnail.thumbnails[item.thumbnail.thumbnails.length - 1].url,
-      channelTitle: item.channelTitle,
-      length: item.length?.simpleText || '',
-      isLive: item.isLive === true,
-    }));
-    
-    return videos;
+    await waitForYtDlp();
+    const { stdout } = await execFilePromise(ytDlpPath, [
+      `ytsearch${YOUTUBE_SEARCH_RESULTS}:${query}`,
+      '--flat-playlist', '--skip-download', '--no-warnings',
+      '--print', '%(.{id,title,channel,uploader,duration,live_status,thumbnails})j',
+    ], { windowsHide: true, timeout: 45000, maxBuffer: 2 * 1024 * 1024 });
+    return parseYouTubeSearchResults(stdout);
   } catch (error) {
     console.error('YouTube search error:', error);
     throw new Error('Failed to search YouTube');
   }
 });
+
+// One JSON object per line from yt-dlp; anything unusable is left out.
+function parseYouTubeSearchResults(stdout) {
+  return String(stdout).split(/\r?\n/).filter(Boolean).flatMap((line) => {
+    let item;
+    try { item = JSON.parse(line); } catch { return []; }
+    if (!item || typeof item.id !== 'string' || !/^[A-Za-z0-9_-]{6,32}$/.test(item.id) ||
+        typeof item.title !== 'string') return [];
+    const thumbnails = Array.isArray(item.thumbnails)
+      ? item.thumbnails.filter(thumb => typeof thumb?.url === 'string' && /^https:\/\//.test(thumb.url))
+      : [];
+    return [{
+      id: item.id,
+      title: item.title.slice(0, 500),
+      thumbnail: thumbnails.at(-1)?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+      channelTitle: String(item.channel || item.uploader || '').slice(0, 300),
+      length: youtubeLength(item.duration),
+      isLive: item.live_status === 'is_live',
+    }];
+  });
+}
 
 // YouTube Download Handler
 ipcMain.handle('download-youtube-audio', async (event, jobId, videoId, title, projectFolderPath, outputMode = 'mp3') => {
@@ -7149,7 +7214,9 @@ ipcMain.handle('download-youtube-audio', async (event, jobId, videoId, title, pr
               } else if (/Requested format is not available/i.test(stderrBuffer)) {
                 hint = ' (No downloadable audio format was found for this video.)';
               } else if (/Unable to extract|nsig|player|update.*yt-dlp/i.test(stderrBuffer)) {
-                hint = ' (yt-dlp may be out of date — YouTube changed something. Restart the app to fetch the latest yt-dlp.)';
+                // The app uses the yt-dlp build it pins; restarting fetches the
+                // same one, so do not suggest that.
+                hint = ` (YouTube may have changed something that yt-dlp ${YT_DLP_RELEASE.version}, the version this app uses, cannot handle. Try another video; if every video fails, the app needs an update.)`;
               }
 
               reject(new Error(`yt-dlp exited with code ${code}.${hint}${detail ? '\n\n' + detail : ''}`));

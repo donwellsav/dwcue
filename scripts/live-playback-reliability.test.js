@@ -8,8 +8,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { promisify } = require('node:util');
 
-const binary = process.env.DWCUE_TEST_SERVER_BINARY || path.resolve(
-  __dirname, '../server/build', process.platform === 'win32' ? 'dwcue-server.exe' : 'dwcue-server');
+const binary = require('./test-server-binary')();
 const token = 'live-playback-reliability-token';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function listen(server) {

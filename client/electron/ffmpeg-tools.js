@@ -1,15 +1,15 @@
 'use strict';
 
-// ffmpeg and ffprobe for the YouTube and Spotify importers.
+// ffmpeg and ffprobe for video conversion and the YouTube and Spotify importers.
 //
-// The installer used to carry a second copy of FFmpeg (the audio engine has
-// its own) just for these two importers: 145 MB on Windows for a feature that
-// already needs the internet. They are now fetched the first time an import
-// needs them, like yt-dlp, Deno and spotDL.
+// The Windows installer carries them (client/scripts/bundle-ffmpeg.js, about
+// 145 MB), because converting a video must work on a show machine with no
+// internet. On other platforms they are fetched the first time they are
+// needed, like yt-dlp, Deno and spotDL.
 //
-// The downloads are the exact npm tarballs the app bundled until now, pinned
-// by the integrity values recorded in package-lock.json. Changing a version
-// means updating its URL and integrity together.
+// The downloads are the exact npm tarballs the Windows installer bundles,
+// pinned by the integrity values recorded in package-lock.json. Changing a
+// version means updating its URL and integrity together.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');

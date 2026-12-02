@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start}s e oltre",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "Usa un numero intero univoco di almeno 1 secondo.",
-    "countdownSaveFailed": "Impossibile salvare le impostazioni dei colori del conto alla rovescia."
+    "countdownSaveFailed": "Impossibile salvare le impostazioni dei colori del conto alla rovescia.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "Tipo di monoscopio",

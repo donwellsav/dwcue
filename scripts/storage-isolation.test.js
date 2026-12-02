@@ -7,7 +7,7 @@ const net = require('node:net');
 const path = require('node:path');
 const os = require('node:os');
 const test = require('node:test');
-const binary = process.env.DWCUE_TEST_SERVER_BINARY || path.resolve(__dirname, '../server/build/dwcue-server');
+const binary = require('./test-server-binary')();
 const shim = path.join(os.tmpdir(), 'dwcue-storage-isolation-test.dylib');
 if (process.platform === 'darwin') execFileSync('xcrun', ['clang', '-std=c11', '-dynamiclib', '-O2',
   '-o', shim, path.join(__dirname, 'storage-read-delay.c')]);

@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start}s فأكثر",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "استخدم عددًا صحيحًا فريدًا يساوي ثانية واحدة أو أكثر.",
-    "countdownSaveFailed": "تعذّر حفظ إعدادات ألوان العد التنازلي."
+    "countdownSaveFailed": "تعذّر حفظ إعدادات ألوان العد التنازلي.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "نوع بطاقة الاختبار",

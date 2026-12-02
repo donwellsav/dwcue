@@ -104,7 +104,9 @@ function planGeometryCorrection({
       bounds: { ...targetBounds },
       // Plain bounds for the last two tries, in case fullscreen itself is
       // what puts it there. This also undoes a `compensate` that overshot.
-      fullscreen: fullscreenWanted === true && corrections < MAX_PLACEMENTS - 2,
+      // Not on Windows: there a window out of fullscreen has the taskbar
+      // drawn across it, so every try re-enters fullscreen.
+      fullscreen: fullscreenWanted === true && (platform === 'win32' || corrections < MAX_PLACEMENTS - 2),
     };
   }
   const covered = viewportCoversScreen(report) && onTargetDisplay;

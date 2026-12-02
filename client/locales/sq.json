@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start}s e lart",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "Përdor një numër të plotë unik prej 1 sekonde ose më shumë.",
-    "countdownSaveFailed": "Cilësimet e ngjyrave të numërimit mbrapsht nuk mund të ruheshin."
+    "countdownSaveFailed": "Cilësimet e ngjyrave të numërimit mbrapsht nuk mund të ruheshin.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "Lloji i figurës së provës",

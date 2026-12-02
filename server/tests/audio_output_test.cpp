@@ -1243,6 +1243,42 @@ void test_file_end_reports_at_once(const std::filesystem::path& tone) {
     check(ended && wait_ms < 50.0, "file end: the end is reported with the last audio, not a fade later");
 }
 
+// Imports set the out point to the file length. That out point is the file's
+// end, not a soft out point with tail audio after it: a play-next cue must
+// follow with the last audio, not a fade-out of silence later. An out point
+// earlier in the file still fades its tail as before.
+void test_out_point_at_file_end_reports_at_once(const std::filesystem::path& tone) {
+    struct Ending { bool ended; double wait_ms; double audible_ms; };
+    const auto play_to_end = [&](double out_fraction, int fade_ms) {
+        Fixture f(tone);   // the test files are one second long
+        f.item->set_fade_out(std::chrono::milliseconds{fade_ms});
+        const auto total = f.item->duration_frames();
+        f.item->set_out_point_seconds(static_cast<double>(total) * out_fraction / 48'000.0);
+        f.render(3);
+        std::size_t blocks = 0, last_audio = 0;
+        bool ended = false;
+        while (!ended && blocks < (48'000 * 4) / block) {
+            f.render();
+            const auto out = f.drain();
+            ++blocks;
+            for (std::size_t n = 0; n < block; ++n) if (std::fabs(out[n * 2]) > 0.001f) last_audio = blocks;
+            ended = f.item->take_natural_end();
+        }
+        const double ms_per_block = block * 1000.0 / 48'000.0;
+        return Ending{ended, (blocks - last_audio) * ms_per_block, last_audio * ms_per_block};
+    };
+    const auto at_end = play_to_end(1.0, 1000);
+    std::printf("out point at file end: natural end %.1f ms after the last audio\n", at_end.wait_ms);
+    check(at_end.ended && at_end.wait_ms < 50.0,
+          "out point at file end: the end is reported with the last audio, not a fade later");
+    // Out point at 0.5 s with a 200 ms fade: the tail is heard fading past it.
+    const auto soft = play_to_end(0.5, 200);
+    std::printf("soft out point: audible for %.1f ms, natural end %.1f ms after that\n",
+                soft.audible_ms, soft.wait_ms);
+    check(soft.ended && soft.audible_ms > 600.0 && soft.wait_ms < 50.0,
+          "soft out point: the tail still fades out past it, then the end is reported");
+}
+
 // Stop (or Stop All) on a cue that is already fading out finishes it within a
 // short ramp from where it is: never a cut mid-waveform.
 void test_stop_during_fade_ramps(const std::filesystem::path& tone) {
@@ -2329,6 +2365,7 @@ int main() {
     test_output_delay(quiet);
     test_resampled_loop_seam(seamless_44k(dir));
     test_file_end_reports_at_once(quiet);
+    test_out_point_at_file_end_reports_at_once(quiet);
     test_stop_during_fade_ramps(tone);
     test_pause_resume_ramps(tone);
     test_rego_during_fade_ramps(tone);

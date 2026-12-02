@@ -1686,17 +1686,27 @@ assert.match(
   /execFilePromise\(toolPath, \['-version'\], \{ timeout, windowsHide: true \}\)/,
   'FFmpeg probes must have a hard timeout',
 );
-// The audio engine carries its own FFmpeg. A second copy for the importers
-// must not return to the installer: it is downloaded, pinned, on first import.
+// The audio engine carries its own FFmpeg. The ffmpeg and ffprobe programs
+// for conversion and the importers come with the Windows installer (copied by
+// the afterPack hook into resources/ffmpeg), so conversion works with no
+// internet; elsewhere they are downloaded, pinned, on first use. They are
+// never npm runtime dependencies or files inside the app archive.
 for (const name of ['@ffmpeg-installer/ffmpeg', '@ffprobe-installer/ffprobe', 'fluent-ffmpeg']) {
-  assert.ok(!(name in pkg.dependencies), `${name} must not be packaged with the app`);
+  assert.ok(!(name in pkg.dependencies), `${name} must not be an npm runtime dependency of the app`);
 }
 assert.ok(
   !pkg.build.asarUnpack.some(pattern => /ffmpeg|ffprobe/.test(pattern)),
-  'no FFmpeg program is unpacked into the installed app',
+  'no FFmpeg program is unpacked from the app archive',
 );
 assert.doesNotMatch(electron, /require\(['"]@ff(mpeg|probe)-installer/,
-  'the app must not load a bundled FFmpeg');
+  'the app must not load FFmpeg through the npm installer packages');
+assert.equal(pkg.build.afterPack, 'scripts/bundle-ffmpeg.js',
+  'the Windows installer must carry ffmpeg and ffprobe so video conversion works offline');
+assert.match(
+  electron,
+  /const bundled = bundledFfmpegPath\(\);[\s\S]{0,200}if \(bundled && await ffmpegToolRuns\(bundled, 30000\)\) \{\s+ffmpegPath = bundled;[\s\S]{0,400}const pinned = ffmpegToolsFor\(/,
+  'an installed ffmpeg is used before any download is tried',
+);
 assert.match(
   electron,
   /await downloadToFile\(net\.fetch, pinned\.url, archivePath\);\s+if \(!await fileMatchesIntegrity\(archivePath, pinned\.integrity\)\) \{\s+throw/,
@@ -2645,7 +2655,7 @@ assert.match(
 );
 assert.match(
   electronMain,
-  /get-youtube-info[\s\S]*search-youtube[\s\S]*isLive: item\.isLive === true[\s\S]*download-youtube-audio[\s\S]*!\['source', 'mp3', 'video'\]\.includes\(outputMode\)[\s\S]*outputBaseName = `\$\{sanitizedTitle\} \[\$\{videoId\}\]`/,
+  /get-youtube-info[\s\S]*search-youtube[\s\S]*isLive: item\.live_status === 'is_live'[\s\S]*download-youtube-audio[\s\S]*!\['source', 'mp3', 'video'\]\.includes\(outputMode\)[\s\S]*outputBaseName = `\$\{sanitizedTitle\} \[\$\{videoId\}\]`/,
   'YouTube IPC must expose live state, validate output mode, and use collision-resistant names',
 );
 assert.match(

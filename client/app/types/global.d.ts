@@ -351,7 +351,7 @@ declare global {
     targetId: string | null;
     targetLabel: string | null;
     displays: VideoOutputDisplay[];
-    warning: 'single-display' | 'display-missing' | 'display-shared-with-control' | 'display-not-covered' | null;
+    warning: 'single-display' | 'display-unassigned' | 'display-missing' | 'display-shared-with-control' | 'display-not-covered' | null;
     playbackError: VideoPlaybackError | null;
     rendererReady: boolean;
     rendererResponsive: boolean;

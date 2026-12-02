@@ -13,7 +13,9 @@ try {
   fs.writeFileSync(path.join(project, 'inside.wav'), '');
   fs.writeFileSync(path.join(outside, 'exact.wav'), '');
   fs.writeFileSync(path.join(outside, 'blocked.wav'), '');
-  fs.symlinkSync(outside, path.join(project, 'escape'));
+  // A directory junction on Windows: the same escape, and it needs no
+  // symlink privilege (Developer Mode or administrator).
+  fs.symlinkSync(outside, path.join(project, 'escape'), process.platform === 'win32' ? 'junction' : 'dir');
 
   const capabilities = new PathCapabilityRegistry();
   capabilities.authorizeRoot(project);

@@ -47,6 +47,19 @@ import type {
 // ---------------------------------------------------------------------
 let _instance: ReturnType<typeof createClient> | null = null;
 
+// The server answers errors as {"error": "..."}; operators should read the
+// sentence, not the JSON around it. Any other body is passed on as it is.
+function readableErrorBody(text: string): string {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && 'error' in parsed) {
+      const message = (parsed as { error: unknown }).error;
+      if (typeof message === 'string' && message.trim()) return message;
+    }
+  } catch { /* not JSON */ }
+  return text;
+}
+
 export function useLiveplayServer() {
   if (!_instance) _instance = createClient();
   return _instance;
@@ -718,7 +731,8 @@ function createClient() {
     console.log('[liveplay] rest headers:', res.status, res.statusText, 'for', url);
     if (!res.ok) {
       const text = await res.text().catch(() => res.statusText);
-      throw new Error(`${res.status} ${res.statusText} — ${text}`);
+      // Keep the leading status: callers match on it ("404 ", "412 ").
+      throw new Error(`${res.status} ${res.statusText} — ${readableErrorBody(text)}`);
     }
     let parsed: T;
     try {

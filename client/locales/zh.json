@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start} 秒及以上",
     "countdownRangeBetween": "{start}–{end} 秒",
     "countdownThresholdInvalid": "请使用不重复的 1 秒或以上的整数。",
-    "countdownSaveFailed": "无法保存倒计时颜色设置。"
+    "countdownSaveFailed": "无法保存倒计时颜色设置。",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "测试卡类型",

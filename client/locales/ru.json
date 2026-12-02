@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start} с и больше",
     "countdownRangeBetween": "{start}–{end} с",
     "countdownThresholdInvalid": "Введите уникальное целое число от 1 секунды.",
-    "countdownSaveFailed": "Не удалось сохранить настройки цветов таймера."
+    "countdownSaveFailed": "Не удалось сохранить настройки цветов таймера.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "Тип тестовой таблицы",

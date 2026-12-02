@@ -27,6 +27,7 @@
 #endif
 #if defined(_WIN32)
 #  include <windows.h>   // SetThreadPriority
+#  include <avrt.h>      // AvSetMmThreadCharacteristicsW (MMCSS)
 #endif
 
 #if defined(_M_X64) || defined(_M_IX86) || defined(__x86_64__) || defined(__i386__)
@@ -64,6 +65,15 @@ void make_render_thread_realtime(double block_seconds) noexcept {
     if (thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY,
             reinterpret_cast<thread_policy_t>(&policy), THREAD_TIME_CONSTRAINT_POLICY_COUNT) != KERN_SUCCESS)
         Logger::warn("Render thread: real-time scheduling was refused; running at normal priority.");
+#elif defined(_WIN32)
+    (void)block_seconds;
+    // Windows' scheduling class for audio (MMCSS "Pro Audio"): the render
+    // thread keeps its deadline while other programs load the CPU. It must be
+    // asked for by the thread itself; Windows releases it when the thread ends.
+    DWORD task_index = 0;
+    if (!AvSetMmThreadCharacteristicsW(L"Pro Audio", &task_index))
+        Logger::warn("Render thread: Windows audio scheduling (MMCSS) was refused (error {}); running at high priority.",
+                     static_cast<unsigned long>(GetLastError()));
 #else
     (void)block_seconds;
 #endif
@@ -225,8 +235,9 @@ bool AudioEngine::start(bool open_default_output) {
 #if defined(_WIN32)
         // Lift the render thread above generic worker threads so callback_state_->consumption_counter
         // notifications wake us promptly even when the system is under load. The
-        // device callback already runs at MMCSS / RT priority — staying near it
-        // limits scheduling jitter that would otherwise underrun the ring.
+        // render thread also joins MMCSS "Pro Audio" (make_render_thread_realtime)
+        // and so do the device callbacks (wasapi.usage); this is the floor if
+        // Windows refuses that.
         SetThreadPriority(render_thread_.native_handle(), THREAD_PRIORITY_HIGHEST);
 #endif
 
@@ -915,6 +926,8 @@ DeviceId AudioEngine::open_device_by_name(const std::string& name_substring,
     cfg.notificationCallback = &AudioEngine::ma_notification_callback;
     cfg.pUserData          = dev.get();
     cfg.periodSizeInFrames = static_cast<ma_uint32>(cfg_.render_block);
+    // Windows: the device callback thread joins MMCSS "Pro Audio" (ignored elsewhere).
+    cfg.wasapi.usage       = ma_wasapi_usage_pro_audio;
 
     ma_context* device_context = nullptr;
 #ifdef LIVEPLAY_TEST_HOOKS
@@ -1874,6 +1887,7 @@ bool AudioEngine::reopen_native_device(Device& device) noexcept {
         cfg.notificationCallback = &AudioEngine::ma_notification_callback;
         cfg.pUserData          = &device;
         cfg.periodSizeInFrames = static_cast<ma_uint32>(device.period_frames);
+        cfg.wasapi.usage       = ma_wasapi_usage_pro_audio;   // as in the first open
         ma_device_id id{};
         if (!device.follows_default) {
             ma_context local{};

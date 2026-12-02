@@ -145,10 +145,18 @@ test('a misplaced output gets two tries in fullscreen, two by plain bounds, then
     { action: 'give-up', covered: false, misplaced: true });
 });
 
+test('a misplaced Windows output re-enters fullscreen on every try, so the taskbar never crosses it', () => {
+  const tries = [0, 1, 2, 3].map(corrections => plan({ report: over, corrections }));
+  assert.deepEqual(tries.map(attempt => attempt.fullscreen), [true, true, true, true]);
+  assert.deepEqual(plan({ report: over, corrections: 4 }), { action: 'give-up', covered: false, misplaced: true });
+});
+
 test('an enlargement that overshoots is undone, never left across two screens', () => {
   // The third correction for a short Windows output enlarges the window.
   assert.deepEqual(plan({ corrections: MAX_CORRECTIONS, report: over, windowBounds: { ...target, width: 2880, height: 1620 } }),
-    { action: 'reseat', covered: false, bounds: target, fullscreen: false });
+    { action: 'reseat', covered: false, bounds: target, fullscreen: true });
+  assert.deepEqual(plan({ platform: 'darwin', corrections: MAX_CORRECTIONS, report: over, windowBounds: { ...target, width: 2880, height: 1620 } }),
+    { action: 'reseat', covered: false, bounds: target, fullscreen: false }, 'elsewhere the last tries are plain bounds');
   assert.deepEqual(plan({ corrections: MAX_CORRECTIONS + 1, report: short }), { action: 'give-up', covered: false },
     'back to its own display, short, with the warning');
 });
@@ -319,8 +327,8 @@ test('a Windows enlargement that overshoots is taken back to the display', () =>
   rig.report(short);                            // enlarged to 2880x1620
   rig.calls.length = 0;
   rig.report(over);                             // and now it is bigger than the screen
-  assert.deepEqual(rig.calls, [['setBounds', 1920, 1080], ['setBounds', 1920, 1080]],
-    'back to the display itself, without fullscreen');
+  assert.deepEqual(rig.calls, [['setBounds', 1920, 1080], ['setBounds', 1920, 1080], ['setFullScreen', true]],
+    'back to the display itself and into fullscreen: on Windows the taskbar crosses a window out of fullscreen');
   rig.calls.length = 0;
   rig.report(short);
   assert.deepEqual(rig.calls, []);

@@ -8,6 +8,9 @@ const { once } = require('node:events');
 
 async function runElectronFixture() {
   const { app, BrowserWindow, View, ipcMain, powerSaveBlocker, screen } = require('electron');
+  // An error thrown inside an Electron event handler would otherwise wait on
+  // an error dialog until the outer test kills the process; fail with it now.
+  process.on('uncaughtException', (error) => { console.error('Uncaught in fixture:', error); app.exit(1); });
   const root = process.env.DWCUE_RECOVERY_FIXTURE;
   app.setPath('userData', path.join(root, 'profile'));
   await app.whenReady();
@@ -19,7 +22,7 @@ async function runElectronFixture() {
   const names = ['sanitizeVideoPlaybackErrorMessage', 'loadVideoOutputWindow', 'failVideoOutputRenderer', 'markVideoOutputReady',
     'restartVideoOutputWindow', 'requireVideoOutputIpc', 'startVideoOutputFrames',
     'stopVideoOutputFrames', 'createVideoOutputWindow', 'closeVideoOutputWindow',
-    'orderedVideoOutputDisplays', 'videoOutputDisplays', 'closeDisplayIdentifierWindows',
+    'orderedVideoOutputDisplays', 'displayPixelSize', 'videoOutputDisplays', 'closeDisplayIdentifierWindows',
     'escapeDisplayIdentifierText', 'identifyVideoOutputDisplays', 'resetVideoOutputGeometry'];
   // Opening and closing the output reset its coverage-check state.
   const geometryState = ast.statements.filter(node => ts.isVariableStatement(node) &&
@@ -41,6 +44,11 @@ async function runElectronFixture() {
     videoOutputPlaybackError: null, videoOutputTestCardConnection: null, videoOutputFrameTimer: null,
     videoOutputRendererReady: false, videoOutputRendererResponsive: true,
     videoOutputRecoveryRequired: false, videoOutputRestarting: false, videoOutputDiagnostics: [], URL,
+    videoOutputPictureHealth: null, videoOutputAutoRestarts: [], videoOutputAutoRestartTimer: null,
+    quitConfirmed: false, videoOutputReadyTimer: null,
+    // This test restarts the output itself, so the automatic restarts main.js
+    // schedules after a crash or a slow start are left out.
+    scheduleVideoOutputRestart() {}, watchVideoOutputReady() {},
     videoOutputWindowsPreservingSession: new WeakSet(),
     testCardPlayback: { update: async () => {} }, reconcileTestCardPlayback() {},
     shouldForwardVideoOutputShortcut: () => false, showVideoOutputContextMenu() {},

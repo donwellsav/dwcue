@@ -174,3 +174,79 @@ test('a failed, stalled or oversized download ends with an error and no file', a
     assert.equal(fs.existsSync(destination), false);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---- The Windows installer carries ffmpeg and ffprobe ----------------------
+const { bundleFfmpeg } = require('../scripts/bundle-ffmpeg.js');
+const pinnedVersionOf = url => /-(\d+\.\d+\.\d+)\.tgz$/.exec(url)[1];
+
+// Fake npm packages laid out like @ffmpeg-installer/win32-x64.
+function fakePackages(dir, versions = {}) {
+  const packages = {};
+  for (const tool of ['ffmpeg', 'ffprobe']) {
+    const pkgDir = path.join(dir, 'node_modules', `${tool}-win32-x64`);
+    fs.mkdirSync(pkgDir, { recursive: true });
+    const version = versions[tool] ?? pinnedVersionOf(FFMPEG_TOOLS['win32:x64'][tool].url);
+    fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: `@${tool}-installer/win32-x64`, version }));
+    fs.writeFileSync(path.join(pkgDir, `${tool}.exe`), `${tool} program`);
+    packages[`@${tool}-installer/win32-x64`] = pkgDir;
+  }
+  return name => {
+    if (!packages[name]) throw new Error('not installed');
+    return packages[name];
+  };
+}
+
+test('a Windows package gets the pinned ffmpeg and ffprobe beside each other in resources/ffmpeg', () => {
+  const dir = workspace();
+  try {
+    const resourcesDir = path.join(dir, 'app', 'resources');
+    const copied = bundleFfmpeg({ platform: 'win32', arch: 'x64', resourcesDir, resolvePackageDir: fakePackages(dir) });
+    assert.deepEqual(copied, [path.join(resourcesDir, 'ffmpeg', 'ffmpeg.exe'), path.join(resourcesDir, 'ffmpeg', 'ffprobe.exe')]);
+    assert.equal(fs.readFileSync(copied[0], 'utf8'), 'ffmpeg program');
+    assert.equal(fs.readFileSync(copied[1], 'utf8'), 'ffprobe program', 'spotDL and yt-dlp look for ffprobe beside ffmpeg');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('other platforms are packaged without ffmpeg, as before', () => {
+  const dir = workspace();
+  try {
+    for (const [platform, arch] of [['darwin', 'arm64'], ['darwin', 'x64'], ['linux', 'x64']]) {
+      const resourcesDir = path.join(dir, platform + arch);
+      assert.equal(bundleFfmpeg({ platform, arch, resourcesDir, resolvePackageDir: fakePackages(dir) }), null);
+      assert.equal(fs.existsSync(resourcesDir), false);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a Windows package is not built without the pinned ffmpeg and ffprobe', () => {
+  const dir = workspace();
+  try {
+    const resourcesDir = path.join(dir, 'resources');
+    assert.throws(() => bundleFfmpeg({ platform: 'win32', arch: 'x64', resourcesDir, resolvePackageDir: () => { throw new Error('x'); } }),
+      /not installed; run "npm ci --include=optional"/);
+    assert.throws(() => bundleFfmpeg({ platform: 'win32', arch: 'x64', resourcesDir, resolvePackageDir: fakePackages(dir, { ffprobe: '9.9.9' }) }),
+      /9\.9\.9 is installed but .* is pinned/, 'a different build than the app pins is refused');
+    const resolve = fakePackages(path.join(dir, 'second'));
+    fs.rmSync(path.join(resolve('@ffmpeg-installer/win32-x64'), 'ffmpeg.exe'));
+    assert.throws(() => bundleFfmpeg({ platform: 'win32', arch: 'x64', resourcesDir, resolvePackageDir: resolve }), /ffmpeg\.exe is missing/);
+    assert.throws(() => bundleFfmpeg({ platform: 'win32', arch: 'arm64', resourcesDir, resolvePackageDir: resolve }), /No pinned ffmpeg for win32\/arm64/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the Windows packages npm installed are the builds the app pins', (t) => {
+  let installed;
+  try {
+    installed = ['ffmpeg', 'ffprobe'].map(tool => JSON.parse(fs.readFileSync(require.resolve(
+      `@${tool}-installer/win32-x64/package.json`, { paths: [path.join(__dirname, '..')] }), 'utf8')).version);
+  } catch {
+    t.skip('the Windows ffmpeg packages are only installed on Windows');
+    return;
+  }
+  assert.deepEqual(installed, ['ffmpeg', 'ffprobe'].map(tool => pinnedVersionOf(FFMPEG_TOOLS['win32:x64'][tool].url)));
+});
+
+test('the packager runs the bundling hook', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+  assert.equal(pkg.build.afterPack, 'scripts/bundle-ffmpeg.js');
+  assert.equal(require(path.join(__dirname, '..', pkg.build.afterPack)).bundleFfmpeg, bundleFfmpeg);
+});

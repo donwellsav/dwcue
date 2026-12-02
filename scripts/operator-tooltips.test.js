@@ -49,8 +49,12 @@ if (process.versions.electron) {
   require('node:test')('operator tooltips follow live DOM changes', () => {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dwcue-tooltip-test-'));
     try {
+      // Removed, not emptied: on Windows an empty ELECTRON_RUN_AS_NODE still
+      // counts as set, and Electron then starts as plain Node and crashes.
+      const env = { ...process.env, DWCUE_TOOLTIP_TEST_PROFILE: profile };
+      delete env.ELECTRON_RUN_AS_NODE;
       const result = require('node:child_process').spawnSync(require('electron'), [__filename], {
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '', DWCUE_TOOLTIP_TEST_PROFILE: profile },
+        env,
         encoding: 'utf8', timeout: 20000,
       });
       assert.ifError(result.error);

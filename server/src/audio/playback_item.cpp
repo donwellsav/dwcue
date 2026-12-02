@@ -1100,9 +1100,11 @@ bool PlaybackItem::fill_read_ahead_block_locked() noexcept {
     unsigned zero_progress_loops = 0;
 
     while (slot.frames < block_frames) {
+        // An out point at the file's end is the file's end (see
+        // soft_out_point_frames): read to the end so it is reported as one.
         const auto out_point = decode_out_point_passed_
             ? std::uint64_t{0}
-            : out_point_frames_.load(std::memory_order_acquire);
+            : soft_out_point_frames();
         std::size_t frames_to_read = block_frames - slot.frames;
         if (out_point > 0) {
             if (decode_cursor_frame_ >= out_point) {

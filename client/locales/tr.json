@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start} sn ve üzeri",
     "countdownRangeBetween": "{start}–{end} sn",
     "countdownThresholdInvalid": "1 saniye veya daha büyük, benzersiz bir tam sayı kullanın.",
-    "countdownSaveFailed": "Geri sayım renk ayarları kaydedilemedi."
+    "countdownSaveFailed": "Geri sayım renk ayarları kaydedilemedi.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "Test kartı türü",

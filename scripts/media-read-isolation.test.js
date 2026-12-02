@@ -7,9 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
-const serverBinary = process.env.DWCUE_TEST_SERVER_BINARY || path.resolve(
-  __dirname, '..', 'server', 'build', process.platform === 'win32' ? 'dwcue-server.exe' : 'dwcue-server',
-);
+const serverBinary = require('./test-server-binary')();
 const accessToken = 'media-read-isolation-test-token';
 
 // Video reads run on the engine's storage workers, not on the threads that

@@ -7,7 +7,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '..');
-const serverBinary = process.env.DWCUE_TEST_SERVER_BINARY || path.join(root, 'server', 'build', process.platform === 'win32' ? 'dwcue-server.exe' : 'dwcue-server');
+const serverBinary = require('./test-server-binary')();
 const accessToken = 'show-backups-test-token-1234';
 
 test('the engine keeps automatic backups of the show file and can restore them', { timeout: 60000 }, async t => {

@@ -132,7 +132,9 @@ elseif(UNIX)
     endif()
     target_link_libraries(liveplay_miniaudio PUBLIC ${CMAKE_DL_LIBS} Threads::Threads m)
 elseif(WIN32)
-    target_link_libraries(liveplay_miniaudio PUBLIC ole32 winmm)
+    # avrt: MMCSS audio scheduling for the engine's render thread (part of
+    # Windows); every target that builds the engine links this library.
+    target_link_libraries(liveplay_miniaudio PUBLIC ole32 winmm avrt)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -238,6 +240,13 @@ option(LIVEPLAY_BUILD_TESTS "Build the liveplay test binaries" OFF)
 if(LIVEPLAY_BUILD_TESTS)
     target_compile_definitions(liveplay-server PRIVATE LIVEPLAY_TEST_HOOKS=1)
     enable_testing()
+    if(MSVC)
+        # The tests keep assert() on in every configuration and compare raw
+        # string literals inside it, which the traditional MSVC preprocessor
+        # (Visual Studio 2022) cannot read. Applies to the test targets
+        # defined below only; the shipped engine is unchanged.
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/Zc:preprocessor>)
+    endif()
     add_executable(liveplay-quick-play-migration-tests
         tests/quick_play_migration_test.cpp
     )

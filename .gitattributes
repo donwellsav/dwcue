@@ -1,2 +1,21 @@
+# Text files are stored and checked out with LF on every platform. Source
+# checks and tests read files and match exact text; Windows checkouts with
+# CRLF otherwise fail them (core.autocrlf=true is the Git for Windows default).
+* text=auto eol=lf
+
 *.pdf binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.woff2 binary
+*.webm binary
+*.mp4 binary
+*.wav binary
+*.mp3 binary
+
 server/patches/crow-async-http.patch text eol=lf
+
+# Third-party licence text kept byte-for-byte as published.
+client/public/assets/testcards/licenses/VUE3-RESIZE-TEXT-MIT.txt -text

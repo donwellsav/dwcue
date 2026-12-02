@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start}s ou mais",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "Use um número inteiro único de 1 segundo ou mais.",
-    "countdownSaveFailed": "Não foi possível salvar as configurações de cor da contagem regressiva."
+    "countdownSaveFailed": "Não foi possível salvar as configurações de cor da contagem regressiva.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "Tipo de padrão de teste",

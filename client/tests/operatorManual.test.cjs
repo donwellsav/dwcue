@@ -34,7 +34,8 @@ test('resolves the development and packaged manual without depending on cwd', ()
     preloadPath: path.join(moduleDir, 'manual-help', 'preload.js'),
     scriptPath: path.join(moduleDir, 'manual-help', 'reader.js'),
     stylePath: path.join(moduleDir, 'manual-help', 'reader.css'),
-    pdfPath: path.join(path.sep, 'workspace', 'docs', 'operators-manual.pdf'),
+    // Resolved, so on Windows it carries the current drive letter.
+    pdfPath: path.resolve(path.sep, 'workspace', 'docs', 'operators-manual.pdf'),
   });
 
   const resourcesPath = path.join(path.sep, 'Applications', 'Cue.app', 'Contents', 'Resources');

@@ -199,7 +199,8 @@
     "countdownRangeAndAbove": "{start} ثانیه و بیشتر",
     "countdownRangeBetween": "{start}–{end} ثانیه",
     "countdownThresholdInvalid": "یک عدد صحیح یکتا برابر 1 ثانیه یا بیشتر وارد کنید.",
-    "countdownSaveFailed": "تنظیمات رنگ شمارش معکوس ذخیره نشد."
+    "countdownSaveFailed": "تنظیمات رنگ شمارش معکوس ذخیره نشد.",
+    "videoOutputWarnUnassigned": "No audience display is assigned, so the output opens as a preview window. Choose the audience display under Output display."
   },
   "testCard": {
     "cardType": "نوع الگوی آزمون",

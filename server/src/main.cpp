@@ -865,8 +865,10 @@ int main(int argc, char** argv) {
                     engine->config().master_channels);
 
     // Enumerate devices for the operator's visibility (M3 will expose this
-    // over REST so the client can pick).
-    auto devices = engine->enumerate_devices();
+    // over REST so the client can pick). The device list is filled in the
+    // background; on Windows that takes longer than a cold read waits, which
+    // reported "no devices" on machines that had them. Wait for the real list.
+    auto devices = engine->enumerate_devices_fresh(std::chrono::milliseconds{2000});
     if (devices.empty()) {
         Logger::warn("No audio output devices reported at startup.");
     } else {

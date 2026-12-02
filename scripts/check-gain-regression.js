@@ -10,7 +10,9 @@ function sourceFiles(directory) {
   for (const entry of fs.readdirSync(path.join(root, directory), {
     withFileTypes: true,
   })) {
-    const relative = path.join(directory, entry.name);
+    // Forward slashes on every platform: the checks below look files up by
+    // their repository path ('client/app/types/project.ts').
+    const relative = path.posix.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...sourceFiles(relative));
     else if (/\.(?:ts|vue)$/.test(entry.name)) files.push(relative);
   }
