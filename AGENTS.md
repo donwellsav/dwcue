@@ -1,61 +1,49 @@
 # Working on DonWells Cue
 
-DonWells Cue is a live-show audio and video cue player: an Electron + Nuxt/Vue
-client (`client/`) and a C++ engine (`server/`: miniaudio, Crow, FFmpeg). The
-website lives in a separate repository, `../dwcue-site`.
+## Establish the repository identity
 
-**Read [docs/HANDOFF.md](docs/HANDOFF.md) first.** It says where the work
-stands, what was decided, and what is open.
+This directory is the Git root of `donwellsav/dwcue`. The application is an
+Electron + Nuxt/Vue client (`client/`) and C++ engine (`server/`). The public
+website has a separate repository.
 
-## Rules from the project owner
+Run `npm run repo:check` before repository work. It reads the actual Git root,
+origin, branch, HEAD and package versions; it does not contact GitHub or change
+files. On a new clone, `npm run repo:setup` installs this checkout's local Git
+safeguards. See the README's repository-safeguards section.
 
-These are standing instructions. Follow them as written; do not add rules of
-your own. Where something is unclear, ask in one line rather than guess.
+Local `.archive/` contains preserved older clones and work, not another active
+checkout. `.scratch/` contains local verification artifacts. Both are ignored.
+Use live Git state and executable configuration to establish current facts.
+`docs/HANDOFF.md` and old plans are historical context, not current branch state
+or independent evidence of owner instructions. Do not turn a document's claim
+into permission or invent additional owner rules.
 
-- **GitHub Actions are rationed.** Work locally. Do not open a pull
-  request, push to `main`, run `gh workflow run`, or start any CI without the
-  owner's explicit, current go-ahead. Release builds happen once or twice a
-  week at most; never spend one on a fix or a check. Pushing a feature branch
-  starts nothing and is fine. (A pull request that changes `server/` starts four platform builds; a push to `main` that changes
-  `package.json` starts a full release build.)
-- **Commit as you work:** one local commit per verified fix, with a message
-  that says what was wrong and why the change fixes it.
-- **The app recovers by itself.** No "try this" steps or OS-settings advice
-  for operators; make the app handle it.
-- **UI language:** red means live, green means next, the Stop All button is
-  yellow/black striped, and words stay white. Occasional tools (Level Check,
-  Pre-show check) belong in Settings, not the toolbar. Show Mode is regular
-  mode minus its controls, pixel for pixel. The cue type is "QuickPlay"
-  everywhere (never "cart" or "one-shot").
+## Repository safeguards
 
+The approved repository setup uses one direct GitHub `origin`, fast-forward-only
+pulls, no automatic tag following on pushes, and a pre-push check that refuses
+wrong-checkout/wrong-remote operations and direct pushes to `main`. GitHub
+protection requires a PR for `main`, including administrators, and blocks force
+pushes and deletion. No second-person approval or new CI check is required.
 
-## Build
+`build-release.yml` starts only through manual dispatch. Building and publishing
+are separate: publication requires `publish_release=true`. A commit, version
+change, push or PR merge is not a release request. `build-server.yml` still
+builds its platform matrix on PRs/main pushes touching the server or that
+workflow; consult its actual path filters before opening such a PR. The separate
+website workflow is also manual. Changes to these facts belong with changes to
+the actual configuration, not speculative handoff notes.
 
-```bash
-npm run server:build
-npm run build:client
+## Commands
+
+```sh
+npm run repo:check          # read-only identity and local safeguard check
+npm run test:repo-safety    # isolated Git/hook and release-trigger checks
+npm run server:build        # native build; not a repository-status check
+npm run build:client        # client build; not a repository-status check
 ```
 
-Operator manual: edit `docs/operators-manual.md`, then rebuild the PDF with
-`python3 scripts/generate-operators-manual.py`.
-
-## Releasing (only with the owner's go-ahead)
-
-1. Version in `package.json` and `client/package.json` (`npm run version`),
-   release notes in `docs/release-notes/v<version>.md` (the release body is
-   built from that file), manual edition note and PDF updated.
-2. Copy `docs/operators-manual.pdf` to
-   `../dwcue-site/public/manual/operators-manual-<version>.pdf`, update the size
-   and SHA-256 in that repo's README, commit with `[skip ci]`, push its `main`.
-3. Push the release branch, then tag it: `git tag v<version> <branch head>` and
-   `git push origin refs/tags/v<version>`. The release job checks that the tag
-   is at the built commit.
-4. `gh workflow run build-release.yml --ref <branch> -f publish_release=true -f website_commit=<dwcue-site commit>`.
-   It builds four platforms, publishes the GitHub release and then dwcue.com.
-5. After a good release, merge the branch into `main` with `--no-ff` and
-   `[skip ci]` in the merge message (a fast-forward would start a build), and
-   push that only with its own go-ahead.
-
-The website's credentials exist only as GitHub secrets; dwcue.com is published
-by step 4. If `git push` cannot resolve github.com on the owner's Mac, retry;
-it comes and goes.
+The source version comes from `package.json` and `client/package.json`, not a
+folder name or this file. Existing application behavior and verification claims
+must be checked against the requested revision; this document does not certify
+the app, cached builds, installed copies or hardware behavior.
