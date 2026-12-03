@@ -308,6 +308,13 @@ function settingState(enabled: boolean): string {
   return enabled ? t('youtube.on') : t('youtube.off');
 }
 
+// Electron adds a transport wrapper to rejected IPC calls; keep the actual
+// operator message (including HTTP status prefixes used by import handling).
+function operatorMessage(error: unknown, fallback: string): string {
+  const text = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  return text.replace(/^Error invoking remote method '[^']+':\s*(?:\w*Error:\s*)?/, '').trim() || fallback;
+}
+
 const performSearch = async () => {
   if (!searchQuery.value.trim()) return;
 
@@ -324,7 +331,7 @@ const performSearch = async () => {
     searchResults.value = results;
     selectedVideo.value = results[0] ?? null;
   } catch (error: any) {
-    searchError.value = error.message || t('youtube.searchError');
+    searchError.value = operatorMessage(error, t('youtube.searchError'));
     console.error('YouTube search error:', error);
   } finally {
     isSearching.value = false;
@@ -422,10 +429,10 @@ const downloadVideo = async (video: YouTubeVideo) => {
       // failed import still shows the file on disk for retry/reveal.
       const stage = item.status === 'importing' ? 'import' : 'download';
       item.status = 'error';
-      item.importError = stage === 'import' ? (error.message || t('youtube.importError')) : '';
+      item.importError = stage === 'import' ? (operatorMessage(error, t('youtube.importError'))) : '';
       item.error = stage === 'import'
-        ? t('youtube.importFailed', { error: error.message || t('youtube.importError') })
-        : (error.message || t('youtube.downloadError'));
+        ? t('youtube.importFailed', { error: operatorMessage(error, t('youtube.importError')) })
+        : (operatorMessage(error, t('youtube.downloadError')));
     }
     console.error('YouTube download error:', error);
   } finally {
@@ -512,7 +519,7 @@ const retryImport = async (download: DownloadProgress) => {
   } catch (error: any) {
     if (!canUseDownload(download) || controller.signal.aborted) return;
     download.status = 'error';
-    download.importError = error.message || t('youtube.importError');
+    download.importError = operatorMessage(error, t('youtube.importError'));
     download.error = t('youtube.importFailed', { error: download.importError });
     console.error('YouTube retry-import error:', error);
   } finally {

@@ -22,7 +22,8 @@
 #include <pthread/qos.h>
 #endif
 #if defined(_WIN32)
-#  include <windows.h>   // SetThreadPriority
+#  include <windows.h>
+#  include <avrt.h>
 #endif
 
 #if defined(_M_X64) || defined(_M_IX86) || defined(__x86_64__) || defined(__i386__)
@@ -42,6 +43,28 @@ constexpr auto kDeviceBusyWait = std::chrono::milliseconds{500};
 // 2.5 s for a GO, before its own bounded wait for the lock. (A cue start
 // waits with its playback lock released, so Stop All is never held up.)
 constexpr auto kCatalogRefreshWait = std::chrono::milliseconds{1500};
+
+#if defined(_WIN32)
+// MMCSS registration and reversion must run on the same thread. Keep the
+// handle local to render_loop, never in a control-thread-owned engine field.
+class RenderThreadMmcss {
+public:
+    RenderThreadMmcss() noexcept {
+        DWORD task_index = 0;
+        handle_ = AvSetMmThreadCharacteristicsW(L"Pro Audio", &task_index);
+        if (!handle_)
+            Logger::warn("Render thread: MMCSS was refused ({}); continuing without it.", GetLastError());
+    }
+    ~RenderThreadMmcss() {
+        if (handle_ && !AvRevertMmThreadCharacteristics(handle_))
+            Logger::warn("Render thread: MMCSS reversion failed ({}).", GetLastError());
+    }
+    RenderThreadMmcss(const RenderThreadMmcss&) = delete;
+    RenderThreadMmcss& operator=(const RenderThreadMmcss&) = delete;
+private:
+    HANDLE handle_ = nullptr;
+};
+#endif
 
 // The render thread feeds every output with only a few blocks of headroom:
 // on macOS it runs under the time-constraint (real-time) policy audio
@@ -881,6 +904,9 @@ DeviceId AudioEngine::open_device_by_name(const std::string& name_substring,
     cfg.notificationCallback = &AudioEngine::ma_notification_callback;
     cfg.pUserData          = dev.get();
     cfg.periodSizeInFrames = static_cast<ma_uint32>(cfg_.render_block);
+#if defined(_WIN32)
+    cfg.wasapi.usage = ma_wasapi_usage_pro_audio;
+#endif
 
     {
         std::unique_lock catalog_lock{device_catalog_->mutex};
@@ -1831,6 +1857,9 @@ bool AudioEngine::reopen_native_device(Device& device) noexcept {
         cfg.notificationCallback = &AudioEngine::ma_notification_callback;
         cfg.pUserData          = &device;
         cfg.periodSizeInFrames = static_cast<ma_uint32>(device.period_frames);
+#if defined(_WIN32)
+        cfg.wasapi.usage = ma_wasapi_usage_pro_audio;
+#endif
         ma_device_id id{};
         if (!device.follows_default) {
             ma_context local{};
@@ -2149,6 +2178,9 @@ bool AudioEngine::reset_device_if_requested(Device& device) noexcept {
 //   * When no healthy device exists we use a coarse timer so stopped-device
 //     state and later native recovery are still observed.
 void AudioEngine::render_loop() {
+#if defined(_WIN32)
+    RenderThreadMmcss mmcss;
+#endif
     make_render_thread_realtime(static_cast<double>(cfg_.render_block) / static_cast<double>(cfg_.mix_sample_rate));
 #if defined(LIVEPLAY_HAVE_SSE_DENORMAL)
     // Flush-to-zero + denormals-are-zero for this thread. The limiter and meter

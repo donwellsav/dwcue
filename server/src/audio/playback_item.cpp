@@ -339,7 +339,7 @@ void PlaybackItem::play() {
         std::lock_guard lock{decoder_mutex_};
         const bool retry_error =
             decode_error_.load(std::memory_order_acquire);
-        const auto out_point = out_point_frames_.load(std::memory_order_acquire);
+        const auto out_point = soft_out_point_frames();
         const bool consumed =
             read_ahead_read_.load(std::memory_order_acquire) ==
                 read_ahead_write_.load(std::memory_order_acquire) ||
@@ -1063,7 +1063,7 @@ bool PlaybackItem::fill_read_ahead_block_locked() noexcept {
     while (slot.frames < block_frames) {
         const auto out_point = decode_out_point_passed_
             ? std::uint64_t{0}
-            : out_point_frames_.load(std::memory_order_acquire);
+            : soft_out_point_frames();
         std::size_t frames_to_read = block_frames - slot.frames;
         if (out_point > 0) {
             if (decode_cursor_frame_ >= out_point) {

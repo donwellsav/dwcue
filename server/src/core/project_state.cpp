@@ -4767,6 +4767,10 @@ bool ProjectState::set_next_item_override(const std::string& uuid, bool manual) 
     std::function<void(const std::string&)> cb;
     {
         std::lock_guard lock{mutex_};
+        // Automatic updates cannot replace, clear, or demote an operator's
+        // choice. Explicit consumption after a successful trigger clears it
+        // through the manual path below, just as GO does.
+        if (!manual && next_item_override_manual_ && !next_item_override_.empty()) return false;
         if (!uuid.empty()) {
             bool exists = false;
             for_each_item(document_, [&](json& item, const std::string&) {
@@ -5110,8 +5114,9 @@ json ProjectState::state_summary() const {
         playing.push_back(std::move(entry));
     }
 
-    // Effective "Up Next": user override first, else derived from the
-    // currently-playing item's endBehavior (client GO-button parity).
+    // Effective "Up Next": explicit arming, then the on-air cue's successor,
+    // then the first playable playlist cue only while completely idle.
+    // GO consumes this same target; idle fallback is not an EOF auto-cue rule.
     std::string next_uuid   = override_uuid;
     std::string next_source = next_uuid.empty() ? "" : "override";
     if (next_uuid.empty() && !on_air.empty()) {
@@ -5129,6 +5134,11 @@ json ProjectState::state_summary() const {
             const auto n = resolve_next_item_locked(e.uuid, /*manual_go=*/true);
             if (!n.empty()) { next_uuid = n; next_source = "auto"; break; }
         }
+    }
+    if (next_uuid.empty() && on_air.empty()) {
+        std::lock_guard lock{mutex_};
+        next_uuid = first_playable_item_uuid_locked();
+        if (!next_uuid.empty()) next_source = "auto";
     }
     json next = nullptr;
     if (!next_uuid.empty()) {
@@ -5390,7 +5400,7 @@ bool ProjectState::trigger_item_impl(std::unique_lock<std::recursive_mutex>& lif
                 std::lock_guard lock{mutex_};
                 armed = next_item_override_ == uuid;
             }
-            if (armed) (void)set_next_item_override("", /*manual=*/false);
+            if (armed) (void)set_next_item_override(""); // Successfully consumed, not auto-arming.
         }
         return triggered;
     }
@@ -5482,7 +5492,7 @@ bool ProjectState::trigger_item_impl(std::unique_lock<std::recursive_mutex>& lif
                 next_item_override_, uuid, triggered);
         }
         if (armed_here && consume_armed_override)
-            (void)set_next_item_override("", /*manual=*/false);
+            (void)set_next_item_override(""); // Successfully consumed, not auto-arming.
         return triggered;
     }
     return false;

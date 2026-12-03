@@ -9,9 +9,9 @@
 // or moved to the other display can come out the wrong physical size, and a
 // "fullscreen" output then shows the desktop around a smaller picture.
 //
-// Main cannot see the physical window rectangle, but the page inside it can:
-// its viewport and the screen it sits on are reported in the same units. This
-// module holds the pure decisions; main.js applies them to the real window.
+// The page reports CSS viewport pixels; its screen size and Electron window
+// bounds are unzoomed logical pixels. Normalize with the output's actual page
+// zoom before comparing. Main applies these pure decisions to the real window.
 //
 // Too small leaves the desktop showing around the picture. Too big, shifted,
 // or on the wrong display puts the picture on a screen it was not given, and
@@ -21,12 +21,11 @@
 const COVERAGE_TOLERANCE = 2;
 // Logical pixels of another display a window may touch through rounding.
 const SPILL_TOLERANCE = 8;
-// Re-seat twice, compensate once, then stop and tell the operator.
+// Retry exact placement, then stop and tell the operator.
 const MAX_CORRECTIONS = 3;
-// A misplaced output: two tries in fullscreen, two by plain bounds.
+// A misplaced output gets a bounded number of exact reseats.
 const MAX_PLACEMENTS = 4;
 const MAX_DIMENSION = 32768;
-const MAX_COMPENSATION = 4;
 
 function wholePixels(value) {
   return Number.isInteger(value) && value > 0 && value <= MAX_DIMENSION ? value : null;
@@ -78,57 +77,41 @@ function spillsOntoOtherDisplay(windowBounds, otherBounds) {
  *   automatically).
  * - `reseat`: place the window on the display again, re-entering fullscreen
  *   when `fullscreen` is set. Fixes a window sized with another display's scale.
- * - `compensate`: it keeps coming out short, so cover the display with plain
- *   bounds enlarged by the measured shortfall instead.
  * - `give-up`: stop changing the window during a show; warn the operator.
  *
- * `otherBounds` are the bounds of every other display. Pass none, and
- * `onTargetDisplay: true`, when the window's own bounds are not evidence of
- * where it is (main does after a `compensate`).
+ * `otherBounds` are every other display's bounds. Always check actual native
+ * bounds as well as the viewport; never infer position from picture size.
  */
 function planGeometryCorrection({
-  platform, report, corrections, fullscreenWanted, onTargetDisplay, windowBounds, targetBounds, otherBounds = [],
+  platform, report, corrections, fullscreenWanted, onTargetDisplay, windowBounds, targetBounds, otherBounds = [], zoomFactor = 1,
 }) {
   if (!report) return { action: 'none', covered: false };
-  // Under Wayland a Linux window does not know its own position, so there
-  // only its size is evidence of where it is.
-  const positionKnown = platform !== 'linux';
-  const misplaced = viewportExceedsScreen(report)
-    || (positionKnown && (!onTargetDisplay || spillsOntoOtherDisplay(windowBounds, otherBounds)));
-  if (misplaced) {
-    // On a screen it was not given: the one fault no platform is excused.
-    if (corrections >= MAX_PLACEMENTS) return { action: 'give-up', covered: false, misplaced: true };
-    return {
-      action: 'reseat',
-      covered: false,
-      bounds: { ...targetBounds },
-      // Plain bounds for the last two tries, in case fullscreen itself is
-      // what puts it there. This also undoes a `compensate` that overshot.
-      fullscreen: fullscreenWanted === true && corrections < MAX_PLACEMENTS - 2,
-    };
-  }
-  const covered = viewportCoversScreen(report) && onTargetDisplay;
-  if (covered) return { action: 'none', covered: true };
-  // Only Windows has shown this fault. Elsewhere a short viewport can be
-  // legitimate (a notched Mac display), so it is recorded but left alone.
-  if (platform !== 'win32') return { action: 'none', covered: false };
-  if (corrections >= MAX_CORRECTIONS) return { action: 'give-up', covered: false };
-  if (corrections < MAX_CORRECTIONS - 1 || !onTargetDisplay) {
-    return {
-      action: 'reseat', covered: false, bounds: { ...targetBounds }, fullscreen: fullscreenWanted === true,
-    };
-  }
-  const grow = (shown, wanted) => Math.min(MAX_COMPENSATION, Math.max(1, wanted / shown));
-  return {
-    action: 'compensate',
-    covered: false,
-    bounds: {
-      x: targetBounds.x,
-      y: targetBounds.y,
-      width: Math.ceil(windowBounds.width * grow(report.innerWidth, report.screenWidth)),
-      height: Math.ceil(windowBounds.height * grow(report.innerHeight, report.screenHeight)),
-    },
+  // CSS viewport pixels change with page zoom; screen/window bounds do not.
+  const viewport = { ...report,
+    innerWidth: Math.round(report.innerWidth * zoomFactor),
+    innerHeight: Math.round(report.innerHeight * zoomFactor),
   };
+  // Wayland does not expose trustworthy window positions.
+  const positionKnown = platform !== 'linux';
+  const tolerance = platform === 'win32' ? SPILL_TOLERANCE : COVERAGE_TOLERANCE;
+  const boundsMismatch = positionKnown && windowBounds && targetBounds &&
+    ['x', 'y', 'width', 'height'].some(key => Math.abs(windowBounds[key] - targetBounds[key]) > tolerance);
+  const misplaced = viewportExceedsScreen(viewport)
+    || (positionKnown && (!onTargetDisplay || boundsMismatch || spillsOntoOtherDisplay(windowBounds, otherBounds)));
+  // Windows audience outputs always use native fullscreen. Mac audience outputs
+  // use exact borderless bounds instead, never a native fullscreen Space.
+  const fullscreen = platform === 'win32' || (platform !== 'darwin' && fullscreenWanted === true);
+  if (misplaced) {
+    if (corrections >= MAX_PLACEMENTS) return { action: 'give-up', covered: false, misplaced: true };
+    return { action: 'reseat', covered: false, bounds: { ...targetBounds }, fullscreen };
+  }
+  const covered = viewportCoversScreen(viewport) && onTargetDisplay;
+  if (covered) return { action: 'none', covered: true };
+  if (platform !== 'win32' && platform !== 'darwin') return { action: 'none', covered: false };
+  if (corrections >= MAX_CORRECTIONS) return { action: 'give-up', covered: false };
+  // Never grow past assigned bounds to hide a short viewport. Retry exact
+  // placement, then report the failure, including on a short Mac viewport.
+  return { action: 'reseat', covered: false, bounds: { ...targetBounds }, fullscreen };
 }
 
 module.exports = {

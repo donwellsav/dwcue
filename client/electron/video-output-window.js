@@ -26,15 +26,17 @@ const isPhysicalOutput = outputWindow => outputWindow.videoOutputTargetDisplayId
 
 function physicalOutputWindowOptions(platform, bounds) {
   const options = {
-    // Raw display bounds: this is a physical output, so no DPI correction
-    // (correction is only for capture-only outputs, e.g. a future NDI sink).
+    // Electron display bounds are already in the window's DIP coordinate
+    // system. Multiplying them by scaleFactor would spill onto other screens.
     x: bounds.x,
     y: bounds.y,
     width: bounds.width,
     height: bounds.height,
     frame: false,
     skipTaskbar: true,
-    resizable: false,
+    // A fixed-size Windows style can retain invisible resize-border padding
+    // in fullscreen. Let the OS size it; the frameless output has no handles.
+    resizable: platform === 'win32',
     movable: false,
     minimizable: false,
     maximizable: false,
@@ -77,10 +79,12 @@ function isOutputFullscreen(outputWindow, platform) {
 }
 
 function canToggleOutputFullscreen(outputWindow, platform) {
-  return usesNativeFullscreen(platform) || !isPhysicalOutput(outputWindow);
+  if (isPhysicalOutput(outputWindow) && (platform === 'win32' || platform === 'darwin')) return false;
+  return true;
 }
 
 function setOutputFullscreen(outputWindow, platform, on) {
+  if (platform === 'win32' && isPhysicalOutput(outputWindow) && on !== true) return;
   if (usesNativeFullscreen(platform)) outputWindow.setFullScreen(on);
   else if (!isPhysicalOutput(outputWindow)) outputWindow.setSimpleFullScreen(on);
 }
@@ -148,9 +152,61 @@ function resolveAssignedDisplay({
   return candidates.length === 1 ? candidates[0] : null;
 }
 
+// Physical pixel dimensions for Windows labels only; never window placement.
+function displayPixelSize(display, platform, dipToScreenRect) {
+  if (platform === 'win32') {
+    try {
+      const { width, height } = dipToScreenRect(null, display.bounds);
+      if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
+        return { width, height };
+      }
+    } catch { /* Keep display enumeration usable if conversion is unavailable. */ }
+  }
+  return { width: display.size.width, height: display.size.height };
+}
+
+// Restore unexpected native fullscreen exits, but never revive an old output
+// or fight an in-flight geometry operation. Repeated OS exits are rate-limited.
+function keepOutputFullscreen(outputWindow, platform, { isCurrent, isBusy }) {
+  if (platform !== 'win32' || !isPhysicalOutput(outputWindow)) return;
+  let timer = null;
+  let attempts = [];
+  let closed = false;
+  const eligible = () => !closed && isCurrent() && !outputWindow.isDestroyed()
+    && !outputWindow.isFullScreen();
+  const restore = (waits = 0) => {
+    timer = null;
+    if (!eligible()) return;
+    // A leave event can occur during a geometry correction, or a correction
+    // can begin after the event. Defer rather than permanently losing recovery.
+    // Bounded polling avoids an immortal timer if a correction never settles.
+    if (isBusy()) {
+      if (waits < 8) timer = setTimeout(() => restore(waits + 1), 150);
+      return;
+    }
+    const now = Date.now();
+    attempts = attempts.filter(time => now - time < 10000);
+    if (attempts.length >= 5) {
+      // The exit already happened; resume without requiring another exit event.
+      timer = setTimeout(restore, Math.max(1, attempts[0] + 10000 - now));
+      return;
+    }
+    attempts.push(now);
+    try { outputWindow.setFullScreen(true); }
+    catch (error) { console.warn('[video-output] could not restore fullscreen:', error.message); }
+  };
+  outputWindow.on('leave-full-screen', () => {
+    if (!eligible() || timer !== null) return;
+    timer = setTimeout(restore, 150);
+  });
+  outputWindow.once('closed', () => { closed = true; clearTimeout(timer); timer = null; });
+}
+
 module.exports = {
   canToggleOutputFullscreen,
   claimSoleOutput,
+  displayPixelSize,
+  keepOutputFullscreen,
   isOutputFullscreen,
   keepOutOfFullscreenSpaces,
   physicalOutputWindowOptions,

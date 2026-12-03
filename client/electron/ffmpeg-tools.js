@@ -1,15 +1,10 @@
 'use strict';
 
-// ffmpeg and ffprobe for the YouTube and Spotify importers.
-//
-// The installer used to carry a second copy of FFmpeg (the audio engine has
-// its own) just for these two importers: 145 MB on Windows for a feature that
-// already needs the internet. They are now fetched the first time an import
-// needs them, like yt-dlp, Deno and spotDL.
-//
-// The downloads are the exact npm tarballs the app bundled until now, pinned
-// by the integrity values recorded in package-lock.json. Changing a version
-// means updating its URL and integrity together.
+// ffmpeg and ffprobe for video conversion and the YouTube/Spotify importers.
+// Windows packages carry the pinned tools (scripts/bundle-ffmpeg.js), so local
+// conversion does not require a first-use download. Other platforms and a
+// missing/unusable Windows bundle retain the verified-download/system fallback.
+// Package versions, URLs and integrity values must be updated together.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -19,6 +14,8 @@ const { pipeline } = require('node:stream/promises');
 
 const registry = 'https://registry.npmjs.org/';
 const tarball = (scope, platform, version, integrity) => Object.freeze({
+  packageName: `@${scope}-installer/${platform}`,
+  packageVersion: version,
   url: `${registry}@${scope}-installer/${platform}/-/${platform}-${version}.tgz`,
   integrity,
 });
@@ -51,7 +48,8 @@ const FFMPEG_TOOLS = Object.freeze({
 });
 
 function ffmpegToolsFor(platform, arch) {
-  return FFMPEG_TOOLS[`${platform}:${arch}`] || null;
+  const key = `${platform}:${arch}`;
+  return Object.hasOwn(FFMPEG_TOOLS, key) ? FFMPEG_TOOLS[key] : null;
 }
 
 // Name of a tool's program file, inside its tarball and once installed.
