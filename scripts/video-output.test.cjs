@@ -789,3 +789,105 @@ for (const order of ['native-first', 'electron-first']) for (const ready of [fal
   assert.equal(f.timer.pending, 0);
 });
 
+// Picture framing. Expected sizes are worked by hand from the window and the
+// canvas: fitting scales the canvas by the smaller of the two ratios and
+// leaves bars, covering by the larger.
+const framingModule = import('../client/electron/video-output-framing.mjs');
+const fullHd = scaling => ({ width: 1920, height: 1080, scale: 100, scaling });
+const closeTo = (actual, expected, label) =>
+  assert.ok(Math.abs(actual - expected) < 0.001, `${label}: ${actual} is not ${expected}`);
+
+for (const scaling of ['fit', 'fill']) {
+  for (const [width, height, frameWidth, frameHeight] of [
+    [1920, 1080, 1920, 1080],          // the canvas's own shape
+    [1366, 768, 1366, 768.375],        // strip of 0.33 px left and right
+    [1360, 768, 1365.3333, 768],       // strip of 1.5 px top and bottom
+    [1920, 1079, 1920, 1080],          // one row short: 0.89 px
+    [1918, 1080, 1920, 1080],          // two columns short: 0.56 px
+    [1097, 617, 1097, 617.0625],       // Full HD at 175% Windows scaling: 0.06 px
+    [1920, 1084, 1927.1111, 1084],     // exactly 2 px top and bottom
+    [1924, 1080, 1924, 1082.25],       // exactly 2 px left and right
+  ]) {
+    test(`full size ${scaling}: a sliver beside the canvas is closed on a ${width}x${height} window`, async () => {
+      const { videoFrameLayout, videoFrameCaptureRect } = await framingModule;
+      const frame = videoFrameLayout(width, height, fullHd(scaling), 1);
+      closeTo(frame.width, frameWidth, 'width');
+      closeTo(frame.height, frameHeight, 'height');
+      assert.ok(frame.width >= width && frame.height >= height, 'no side falls short of the window');
+      closeTo(frame.width / frame.height, 16 / 9, 'the canvas keeps its shape');
+      assert.equal(frame.objectFit, scaling === 'fill' ? 'cover' : 'contain');
+      assert.deepEqual(videoFrameCaptureRect(width, height, fullHd(scaling), 1), { x: 0, y: 0, width, height },
+        'a capture takes what the window shows');
+    });
+  }
+
+  for (const [width, height, frameWidth, frameHeight, capture] of [
+    [1920, 1085, 1920, 1080, { x: 0, y: 2, width: 1920, height: 1081 }],     // 2.5 px: just a bar
+    [1925, 1080, 1920, 1080, { x: 2, y: 0, width: 1921, height: 1080 }],     // 2.5 px: just a bar
+    [1920, 1200, 1920, 1080, { x: 0, y: 60, width: 1920, height: 1080 }],    // 16:10
+    [1728, 1117, 1728, 972, { x: 0, y: 72, width: 1728, height: 973 }],      // a MacBook screen
+    [1024, 768, 1024, 576, { x: 0, y: 96, width: 1024, height: 576 }],       // 4:3
+    [2048, 1080, 1920, 1080, { x: 64, y: 0, width: 1920, height: 1080 }],    // wider than the canvas
+    [1080, 1920, 1080, 607.5, { x: 0, y: 656, width: 1080, height: 608 }],   // portrait
+  ]) {
+    test(`full size ${scaling}: a ${width}x${height} window keeps the whole canvas and its bars`, async () => {
+      const { videoFrameLayout, videoFrameCaptureRect } = await framingModule;
+      const frame = videoFrameLayout(width, height, fullHd(scaling), 1);
+      closeTo(frame.width, frameWidth, 'width');
+      closeTo(frame.height, frameHeight, 'height');
+      assert.ok(frame.width <= width && frame.height <= height, 'nothing is cropped');
+      closeTo(frame.width / frame.height, 16 / 9, 'the canvas keeps its shape');
+      assert.deepEqual(videoFrameCaptureRect(width, height, fullHd(scaling), 1), capture);
+    });
+  }
+}
+
+test('full size keeps bars beside a canvas that is not 16:9', async () => {
+  const { videoFrameLayout } = await framingModule;
+  const frame = videoFrameLayout(1920, 1080, { width: 1024, height: 768, scale: 100, scaling: 'fit' }, 1);
+  closeTo(frame.width, 1440, 'width');
+  closeTo(frame.height, 1080, 'height');
+});
+
+test('below full size the whole canvas is fitted, then scaled, and a sliver is not closed', async () => {
+  const { videoFrameLayout, videoFrameCaptureRect } = await framingModule;
+  for (const [width, height, scale, frameWidth, frameHeight] of [
+    [1366, 768, 99, 1351.68, 760.32],
+    [1728, 1117, 99, 1710.72, 962.28],
+    [1728, 1117, 90, 1555.2, 874.8],
+    [1920, 1080, 90, 1728, 972],
+    [1920, 1200, 25, 480, 270],
+  ]) {
+    for (const scaling of ['fit', 'fill']) {
+      const frame = videoFrameLayout(width, height, { ...fullHd(scaling), scale }, 1);
+      closeTo(frame.width, frameWidth, `${width}x${height} at ${scale}% width`);
+      closeTo(frame.height, frameHeight, `${width}x${height} at ${scale}% height`);
+    }
+  }
+  assert.deepEqual(videoFrameCaptureRect(1728, 1117, { ...fullHd('fit'), scale: 90 }, 1),
+    { x: 86, y: 121, width: 1556, height: 875 });
+});
+
+test('a capped canvas is never enlarged, not even to close a sliver, and still shrinks to fit', async () => {
+  const { videoFrameLayout } = await framingModule;
+  for (const [width, height, pixelScale, frameWidth, frameHeight] of [
+    [1920, 1200, 1, 1920, 1080],       // bars stay
+    [2560, 1440, 1, 1920, 1080],       // stays at canvas size on a bigger screen
+    [1024, 768, 1, 1024, 576],         // shrinks into a smaller window
+    [1920, 1079, 1, 1918.2222, 1079],  // a sliver stays: the canvas is not enlarged
+    [1728, 1117, 2, 960, 540],         // canvas pixels are display pixels
+  ]) {
+    const frame = videoFrameLayout(width, height, fullHd('limit'), pixelScale);
+    closeTo(frame.width, frameWidth, `${width}x${height} width`);
+    closeTo(frame.height, frameHeight, `${width}x${height} height`);
+    assert.equal(frame.objectFit, 'contain');
+  }
+});
+
+test('matching the output window is the window, scaled', async () => {
+  const { videoFrameLayout } = await framingModule;
+  const matched = { ...fullHd('fit'), matchOutput: true };
+  assert.deepEqual(videoFrameLayout(1728, 1117, matched, 2), { width: 1728, height: 1117, objectFit: 'contain' });
+  assert.deepEqual(videoFrameLayout(1728, 1117, { ...matched, scale: 50, scaling: 'fill' }, 2),
+    { width: 864, height: 558.5, objectFit: 'cover' });
+});

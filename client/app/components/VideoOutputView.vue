@@ -95,7 +95,8 @@ const frameStyle = computed(() => ({
 const config = computed(() => status.value?.testCardConfig ?? createTestCardConfig());
 const testCardStyle = computed(() => {
   if (!config.value.windowed) return;
-  const box = videoFrameLayout(frame.value.width, frame.value.height,
+  // A fixed-size card fits inside what the window shows of the frame.
+  const box = videoFrameLayout(Math.min(frame.value.width, viewport.value.width), Math.min(frame.value.height, viewport.value.height),
     { ...config.value.window, scale: 100, scaling: 'limit' }, viewport.value.pixelScale);
   return { width: `${box.width}px`, height: `${box.height}px`, margin: 'auto' };
 });
@@ -236,6 +237,9 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
+  /* At full size the frame can be larger than the window: centring the track
+     as well makes it overhang equally on both sides instead of to one side. */
+  place-content: center;
   background: #000;
   cursor: none;
   user-select: none;
