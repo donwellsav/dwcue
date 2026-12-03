@@ -2313,9 +2313,18 @@ async function initializeDeno() {
     console.error('Failed to initialize verified deno:', error.message);
     return false;
   } finally {
-    if (archivePath && fs.existsSync(archivePath)) fs.unlinkSync(archivePath);
-    if (extractDir && fs.existsSync(extractDir)) {
-      fs.rmSync(extractDir, { recursive: true, force: true });
+    // Cleanup must not replace the setup result or prevent the other removal.
+    try {
+      if (archivePath && fs.existsSync(archivePath)) fs.unlinkSync(archivePath);
+    } catch (cleanupError) {
+      console.warn('Could not remove temporary deno archive:', cleanupError);
+    }
+    try {
+      if (extractDir && fs.existsSync(extractDir)) {
+        fs.rmSync(extractDir, { recursive: true, force: true });
+      }
+    } catch (cleanupError) {
+      console.warn('Could not remove temporary deno extraction directory:', cleanupError);
     }
   }
 }
@@ -2397,6 +2406,14 @@ function setupDeno() {
     denoSetupPromise = initializeDeno().then((ready) => {
       if (!ready) denoSetupPromise = null;
       return ready;
+    }, (error) => {
+      // This optional setup is also requested without awaiting it. Never retain
+      // a rejected promise or turn a setup failure into an unhandled rejection.
+      denoReady = false;
+      denoPath = null;
+      denoSetupPromise = null;
+      console.error('Failed to set up optional deno:', error);
+      return false;
     });
   }
   return denoSetupPromise;
@@ -3427,12 +3444,17 @@ function evaluateVideoOutputGeometry(outputWindow) {
   outputWindow.setBounds(plan.bounds);
   setTimeout(() => {
     if (!current()) return;
-    // A move between displays with different scaling needs a second
-    // placement, once the window is on the display, for the size to stick.
-    outputWindow.setBounds(plan.bounds);
-    if (plan.fullscreen) outputWindow.setFullScreen(true);
+    const currentTarget = videoOutputTargetDisplay(outputWindow);
+    const targetUnchanged = currentTarget?.id === target.id &&
+      ['x', 'y', 'width', 'height'].every(key => currentTarget.bounds[key] === plan.bounds[key]);
+    // The display may disappear or change while the first placement settles.
+    // Never reapply its stale rectangle or enter fullscreen on another display.
+    if (targetUnchanged) {
+      outputWindow.setBounds(plan.bounds);
+      if (plan.fullscreen) outputWindow.setFullScreen(true);
+    }
     setTimeout(() => {
-      // The page reports again within two seconds and is judged afresh.
+      // Also release an aborted placement so a fresh report can be evaluated.
       if (current()) geometry.busy = false;
     }, 300);
   }, 120);
@@ -3679,10 +3701,13 @@ function installVideoOutputWatchdog() {
   const onDisplayChange = () => {
     // Hide a lost output at once: the OS moves windows off a vanished
     // display, and the output must not cover the operator screen meanwhile.
-    if (keepsLostOutput && videoOutputSessionEnabled && videoOutputWindow &&
+    if (videoOutputSessionEnabled && videoOutputWindow &&
         !videoOutputWindow.isDestroyed() && videoOutputWindow.videoOutputTargetDisplayId != null &&
-        !resolveVideoOutputDisplay(readVideoOutputConfig())) {
-      parkVideoOutputWindow(videoOutputWindow);
+        (!videoOutputTargetDisplay(videoOutputWindow) || !resolveVideoOutputDisplay(readVideoOutputConfig()))) {
+      // A resolved reconnect can have a new ID while this window still owns the
+      // vanished one. Park/close that owner now; reacquire after the debounce.
+      if (keepsLostOutput) parkVideoOutputWindow(videoOutputWindow);
+      else closeVideoOutputWindow({ preserveSession: true });
     }
     // Display events arrive in bursts; settle before reacting.
     clearTimeout(videoOutputWatchdogTimer);

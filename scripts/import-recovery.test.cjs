@@ -11,6 +11,121 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const yt = () => mainContext({ YOUTUBE_SEARCH_RESULTS: 20 }, ['youtubeLength', 'parseYouTubeSearchResults']);
 const input = mainContext({}, ['requireIpcString']).requireIpcString;
 
+// Independent setup/cleanup outcomes, not simulated network or binary execution.
+function denoFixture({ failExtract = false, cleanup = 'none', installed = false, supported = true } = {}) {
+  const calls = { downloads: 0, extracts: 0, cleanup: [], warnings: [], errors: [], filesystem: 0 };
+  const state = { failExtract, installed };
+  const bin = path.join(__dirname, '../.scratch/deno-fixture/bin');
+  const archive = path.join(bin, 'deno.zip');
+  const extract = path.join(bin, 'deno-extract-fixture');
+  const binary = path.join(bin, 'deno.exe');
+  const ctx = mainContext({
+    console: { log() {}, warn: (...args) => calls.warnings.push(args), error: (...args) => calls.errors.push(args) },
+    path, process: { platform: 'win32', arch: 'x64' },
+    app: { getPath: name => { assert.equal(name, 'userData'); return path.dirname(bin); } },
+    DENO_RELEASE: { version: '1.2.3', tag: 'v1.2.3' },
+    currentReleaseAsset: () => supported ? { name: 'deno.zip', archiveSha256: 'archive-hash', binarySha256: 'binary-hash' } : null,
+    denoReady: false, denoPath: null, denoSetupPromise: null,
+    fs: {
+      mkdirSync: target => assert.equal(target, bin),
+      mkdtempSync: () => extract,
+      existsSync: () => true,
+      unlinkSync(target) {
+        assert.equal(target, archive); calls.cleanup.push('archive');
+        if (cleanup === 'archive' || cleanup === 'both') throw Object.assign(new Error('archive locked'), { code: 'EBUSY' });
+      },
+      rmSync(target, options) {
+        assert.equal(target, extract); assert.equal(options.recursive, true); assert.equal(options.force, true);
+        calls.cleanup.push('directory');
+        if (cleanup === 'directory' || cleanup === 'both') throw Object.assign(new Error('directory locked'), { code: 'EPERM' });
+      },
+    },
+    getBinaryVersion: async target => target === binary && !state.installed ? null : 'deno 1.2.3',
+    hasExpectedSha256: async (_target, hash) => { assert.equal(hash, 'binary-hash'); return true; },
+    downloadVerifiedFile: async (_url, _destination, hash) => { assert.equal(hash, 'archive-hash'); calls.downloads++; return archive; },
+    require: name => {
+      assert.equal(name, 'extract-zip');
+      return async (target, options) => {
+        assert.equal(target, archive); assert.equal(options.dir, extract); calls.extracts++;
+        if (state.failExtract) throw new Error('fixture extraction failed');
+      };
+    },
+    replaceVerifiedFile: (candidate, destination) => {
+      assert.equal(candidate, path.join(extract, 'deno.exe')); assert.equal(destination, binary); state.installed = true;
+    },
+  }, ['initializeDeno', 'setupDeno']);
+  if (!supported) ctx.fs = new Proxy({}, { get() {
+    calls.filesystem++;
+    throw new Error('unsupported Deno target touched the filesystem');
+  } });
+  return { ctx, calls, state, binary };
+}
+
+for (const failExtract of [false, true]) for (const cleanup of ['none', 'archive', 'directory', 'both']) {
+  test(`optional Deno setup preserves install result and attempts all cleanup: failed=${failExtract}, cleanup=${cleanup}`, async () => {
+    const { ctx, calls, state, binary } = denoFixture({ failExtract, cleanup });
+    const first = ctx.setupDeno();
+    assert.equal(ctx.setupDeno(), first, 'one in-flight attempt');
+    assert.equal(await first, !failExtract, 'cleanup must not replace the installation result with rejection');
+    assert.equal(ctx.denoReady, !failExtract);
+    assert.equal(ctx.denoPath, failExtract ? null : binary);
+    assert.deepEqual(calls.cleanup, ['archive', 'directory'], 'independent cleanup, even if the first removal fails');
+    assert.equal(calls.downloads, 1);
+    assert.equal(calls.extracts, 1);
+    assert.equal(calls.errors.length, failExtract ? 1 : 0);
+    assert.equal(calls.warnings.length, cleanup === 'both' ? 2 : cleanup === 'none' ? 0 : 1);
+    if (failExtract) {
+      assert.equal(ctx.denoSetupPromise, null);
+      state.failExtract = false;
+      const retry = ctx.setupDeno();
+      assert.notEqual(retry, first);
+      assert.equal(await retry, true);
+      assert.equal(calls.downloads, 2);
+      assert.equal(ctx.denoReady, true);
+      assert.equal(ctx.denoPath, binary);
+    } else {
+      assert.equal(ctx.setupDeno(), first, 'verified successful setup stays cached');
+      assert.equal(calls.downloads, 1);
+    }
+  });
+}
+
+test('unexpected Deno initializer rejection is contained and forgotten for retry', async () => {
+  const { ctx, calls, binary } = denoFixture();
+  const initialize = ctx.initializeDeno;
+  let reject;
+  ctx.initializeDeno = () => new Promise((_resolve, fail) => { reject = fail; });
+  ctx.denoReady = true;
+  ctx.denoPath = 'stale-unverified-binary';
+  const first = ctx.setupDeno();
+  assert.equal(ctx.setupDeno(), first, 'concurrent callers share the rejecting attempt');
+  reject(new Error('fixture unexpected setup failure'));
+  assert.equal(await first, false);
+  assert.equal(ctx.denoSetupPromise, null);
+  assert.equal(ctx.denoReady, false, 'rejection clears pre-existing ready state');
+  assert.equal(ctx.denoPath, null, 'rejection clears a stale binary path');
+  assert.ok(calls.errors.length + calls.warnings.length > 0, 'failure is reported, not silenced');
+  ctx.initializeDeno = initialize;
+  const retry = ctx.setupDeno();
+  assert.notEqual(retry, first);
+  assert.equal(await retry, true);
+  assert.equal(ctx.denoReady, true);
+  assert.equal(ctx.denoPath, binary);
+  assert.equal(calls.downloads, 1);
+});
+
+for (const supported of [false, true]) test(`Deno avoids staging work when unsupported or already verified: supported=${supported}`, async () => {
+  const { ctx, calls, binary } = denoFixture({ supported, installed: true });
+  assert.equal(await ctx.setupDeno(), supported);
+  assert.equal(ctx.denoReady, supported);
+  assert.equal(ctx.denoPath, supported ? binary : null);
+  assert.equal(calls.downloads, 0);
+  assert.equal(calls.extracts, 0);
+  assert.deepEqual(calls.cleanup, []);
+  if (!supported) assert.equal(calls.filesystem, 0, 'unsupported targets do not even probe or create directories');
+  assert.equal(calls.errors.length, 0, 'unsupported is not a swallowed filesystem exception');
+});
+
 for (const [seconds, expected] of [[0, ''], [-1, ''], [null, ''], ['60', ''], [NaN, ''], [Infinity, ''], [Number.MAX_VALUE, ''], [59.49, '0:59'], [59.5, '1:00'], [3599.5, '1:00:00'], [86401, '24:00:01']]) {
   test(`YouTube duration ${String(seconds)} -> ${JSON.stringify(expected)}`, () => assert.equal(yt().youtubeLength(seconds), expected));
 }

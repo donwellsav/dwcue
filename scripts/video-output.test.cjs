@@ -432,3 +432,360 @@ for (const platform of ['darwin', 'win32']) for (const waiting of [false, true])
   });
 }
 
+// Shared actual-source lifecycle with explicit OS/window seams, not live displays.
+function outputLifecycle(t, platform, { physical = true, enabled = true } = {}) {
+  const timer = clock(t);
+  const screen = new EventEmitter();
+  const control = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
+  let target = { id: 2, bounds: { x: 1920, y: 0, width: 1920, height: 1080 } };
+  const original = new OutputWindow(physical);
+  let bounds = { ...target.bounds };
+  original.getBounds = () => bounds;
+  original.setBounds = value => { original.calls.push(value); bounds = { ...value }; };
+  original.webContents = { getZoomFactor: () => 1 };
+  const events = { hidden: 0, shown: 0, closed: 0, created: 0 };
+  original.hide = () => events.hidden++;
+  original.show = () => events.shown++;
+  screen.getAllDisplays = () => [control, target].filter(Boolean);
+  screen.getDisplayMatching = rect => target && rect.x === target.bounds.x ? target : control;
+  const context = mainContext({
+    process: { platform }, setTimeout, clearTimeout, screen,
+    console: { warn() {}, error() {} },
+    macVideoSignal: null, videoOutputWatchdogInstalled: false, videoOutputWatchdogTimer: null,
+    videoOutputSessionEnabled: enabled, videoOutputWindow: original,
+    videoOutputGeometry: { busy: false, corrections: 0, fullscreenWanted: true, actions: [], uncovered: false,
+      report: { innerWidth: 960, innerHeight: 540, screenWidth: 1920, screenHeight: 1080, pixelScale: 1 } },
+    readVideoOutputConfig: () => ({ displayId: '2' }), resolveVideoOutputDisplay: () => target,
+    usesNativeFullscreen: windowPolicy.usesNativeFullscreen, planGeometryCorrection: geometry.planGeometryCorrection,
+    recordVideoOutputGeometry() {}, broadcastVideoOutputStatus() {},
+    resetVideoOutputGeometry: () => { context.videoOutputGeometry = { busy: false }; },
+    seatPhysicalOutput: (window, _platform, nextBounds) => window.setBounds(nextBounds),
+    closeVideoOutputWindow: options => {
+      assert.equal(options.preserveSession, true);
+      events.closed++; original.destroyed = true; original.emit('closed'); context.videoOutputWindow = null;
+    },
+    createVideoOutputWindow: () => {
+      assert.ok(target); events.created++;
+      context.videoOutputWindow = new OutputWindow();
+      context.videoOutputWindow.videoOutputTargetDisplayId = target.id;
+    },
+  }, ['evaluateVideoOutputGeometry', 'installVideoOutputWatchdog', 'videoOutputTargetDisplay',
+    'parkVideoOutputWindow', 'restoreVideoOutputWindow']);
+  return { context, original, events, timer, screen, get target() { return target; }, setTarget(value) { target = value; } };
+}
+
+for (const platform of ['darwin', 'win32']) for (const invalidation of [
+  'display-lost', 'display-moved', 'display-resized', 'reassigned', 'replacement', 'geometry-reset', 'destroyed', 'none',
+]) {
+  test(`${platform}: geometry second placement respects ${invalidation} and settles its own generation`, t => {
+    const fixture = outputLifecycle(t, platform);
+    const { context, original, timer } = fixture;
+    const oldGeometry = context.videoOutputGeometry;
+    context.evaluateVideoOutputGeometry(original);
+    const initialCalls = original.calls.length;
+    assert.equal(initialCalls, 2, 'leave fullscreen and place once');
+    assert.equal(oldGeometry.busy, true);
+    if (invalidation === 'display-lost') fixture.setTarget(null);
+    if (invalidation === 'display-moved') fixture.setTarget({ ...fixture.target, bounds: { ...fixture.target.bounds, x: -1920 } });
+    if (invalidation === 'display-resized') fixture.setTarget({ ...fixture.target, bounds: { ...fixture.target.bounds, width: 1280, height: 720 } });
+    if (invalidation === 'reassigned') original.videoOutputTargetDisplayId = 3;
+    if (invalidation === 'replacement') context.videoOutputWindow = new OutputWindow(false);
+    if (invalidation === 'geometry-reset') context.videoOutputGeometry = { busy: true };
+    if (invalidation === 'destroyed') original.destroyed = true;
+    timer.tick(119);
+    assert.equal(original.calls.length, initialCalls);
+    timer.tick(1);
+    assert.equal(original.calls.length, initialCalls + (invalidation === 'none' ? platform === 'win32' ? 2 : 1 : 0));
+    if (invalidation === 'none' && platform === 'win32') assert.equal(original.calls.at(-1), true);
+    if (context.videoOutputWindow === original && context.videoOutputGeometry === oldGeometry && !original.destroyed) {
+      timer.tick(299);
+      assert.equal(oldGeometry.busy, true);
+      timer.tick(1);
+      assert.equal(oldGeometry.busy, false, 'aborted stale placement must not leave the surviving generation busy forever');
+    } else {
+      timer.tick(500);
+      if (invalidation === 'geometry-reset') assert.equal(context.videoOutputGeometry.busy, true, 'old timer cannot clear a new generation');
+    }
+    assert.equal(timer.pending, 0);
+  });
+}
+
+for (const platform of ['darwin', 'win32']) for (const scenario of ['lost', 'new-id', 'preview', 'disabled', 'present']) {
+  test(`${platform}: watchdog takes down lost physical output immediately, preserving ${scenario}`, t => {
+    const fixture = outputLifecycle(t, platform, { physical: scenario !== 'preview', enabled: scenario !== 'disabled' });
+    const { context, original, events, timer, screen } = fixture;
+    context.installVideoOutputWatchdog();
+    if (scenario === 'lost' || scenario === 'preview' || scenario === 'disabled') fixture.setTarget(null);
+    if (scenario === 'new-id') fixture.setTarget({ ...fixture.target, id: 3 });
+    screen.emit('display-metrics-changed');
+    const lost = scenario === 'lost' || scenario === 'new-id';
+    assert.equal(events.hidden, lost && platform === 'darwin' ? 1 : 0, 'hide a lost Mac owner at notification time');
+    assert.equal(events.closed, lost && platform === 'win32' ? 1 : 0, 'close a lost Windows owner before debounce');
+    assert.equal(events.created, 0);
+    timer.tick(299);
+    assert.equal(events.created, 0);
+    assert.equal(events.shown, 0);
+    timer.tick(1);
+    if (scenario === 'new-id') {
+      assert.equal(context.videoOutputWindow.videoOutputTargetDisplayId, 3, 'resolved new ID owns the recovered output');
+      assert.equal(events.shown, platform === 'darwin' ? 1 : 0);
+      assert.equal(events.created, platform === 'win32' ? 1 : 0);
+      assert.equal(context.videoOutputWindow === original, platform === 'darwin');
+    } else {
+      assert.equal(events.created, 0);
+      assert.equal(events.shown, 0);
+      assert.equal(original.calls.length, 0, 'no window move or fullscreen mutation');
+    }
+    assert.equal(context.videoOutputSessionEnabled, scenario !== 'disabled');
+    assert.equal(timer.pending, 0);
+  });
+}
+
+for (const phase of ['before-first-restore', 'during-geometry']) test(`Windows unplug cannot revive an old audience window: ${phase}`, t => {
+  const fixture = outputLifecycle(t, 'win32');
+  const { context, original, events, timer, screen } = fixture;
+  context.installVideoOutputWatchdog();
+  windowPolicy.keepOutputFullscreen(original, 'win32', {
+    isCurrent: () => context.videoOutputWindow === original && context.videoOutputSessionEnabled,
+    isBusy: () => context.videoOutputGeometry.busy,
+  });
+  if (phase === 'during-geometry') context.evaluateVideoOutputGeometry(original);
+  else original.setFullScreen(false);
+  const beforeUnplug = original.calls.length;
+  fixture.setTarget(null);
+  screen.emit('display-removed', {}, { id: 2 });
+  assert.equal(events.closed, 1, 'lost output is removed before any pending restore or placement');
+  timer.tick(2000);
+  assert.equal(original.calls.length, beforeUnplug, 'neither pending timer revives or repositions the removed window');
+  assert.equal(events.closed, 1);
+  assert.equal(events.created, 0);
+  assert.equal(context.videoOutputSessionEnabled, true, 'still armed for an actual reconnect');
+  assert.equal(context.videoOutputWindow, null);
+  assert.equal(timer.pending, 0);
+});
+
+// Actual lifecycle/resolution/policy functions; only OS, renderer and process
+// boundaries are fake. No Electron launch, native child or display acquisition.
+function integratedOutput(t, platform, native = false) {
+  const timer = clock(t);
+  const control = { id: 1, internal: true, label: 'Operator', size: { width: 1920, height: 1080 },
+    bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
+  const target = { id: 2, internal: false, label: 'Audience', size: { width: 1280, height: 720 },
+    bounds: { x: 1920, y: 0, width: 1280, height: 720 }, scaleFactor: 1.5 };
+  let displays = [control, target];
+  let context;
+  const windows = [], events = [], writes = [], commands = [], owners = [];
+  const blockers = new Set();
+  let nextBlocker = 0;
+  const cfg = { displayId: '2', displayFingerprint: '1280x720:Audience', displayLookalikes: [], signalFormat: 'current' };
+  const screen = new EventEmitter();
+  screen.getAllDisplays = () => displays;
+  screen.getDisplayMatching = bounds => displays.find(d => d.bounds.x === bounds.x && d.bounds.y === bounds.y) || control;
+  const freshGeometry = (fullscreenWanted = false) => ({ report: null, corrections: 0, fullscreenWanted,
+    busy: false, settleTimer: null, uncovered: false, recorded: null, actions: [] });
+  class BrowserWindow extends OutputWindow {
+    constructor(options) {
+      super(false);
+      this.options = options;
+      this.fullscreen = options.fullscreen === true;
+      this.bounds = { x: options.x ?? 0, y: options.y ?? 0, width: options.width, height: options.height };
+      this.visible = false;
+      this.webContents = new EventEmitter();
+      this.webContents.getZoomFactor = () => 1;
+      this.contentView = { addChildView() {} };
+      windows.push(this);
+    }
+    getBounds() { return { ...this.bounds }; }
+    getContentSize() { return [this.bounds.width, this.bounds.height]; }
+    setBounds(bounds) { this.calls.push({ ...bounds }); this.bounds = { ...bounds }; this.emit('resize'); }
+    setAlwaysOnTop() {}
+    setVisibleOnAllWorkspaces() {}
+    hide() { this.visible = false; events.push({ type: 'hide', window: this }); }
+    show() { this.visible = true; events.push({ type: 'show', window: this }); }
+    destroy() {
+      events.push({ type: 'destroy', window: this, owner: context.videoOutputWindow,
+        geometry: context.videoOutputGeometry, enabled: context.videoOutputSessionEnabled });
+      this.destroyed = true;
+      this.visible = false;
+      this.emit('closed');
+    }
+  }
+  context = mainContext({
+    ...windowPolicy, process: { platform }, path: require('node:path'),
+    __dirname: require('node:path').join(__dirname, '../client/electron'),
+    setTimeout, clearTimeout, console: { warn() {}, error() {} }, screen,
+    powerMonitor: new EventEmitter(), BrowserWindow,
+    View: class { setBackgroundColor() {} setBounds() {} setVisible() {} },
+    mainWindow: { isDestroyed: () => false, getBounds: () => control.bounds },
+    videoOutputWindow: null, videoOutputSessionEnabled: true, videoOutputScreens: cfg,
+    videoOutputLookalikes: new Set(), videoOutputWindowsPreservingSession: new WeakSet(),
+    videoOutputWatchdogInstalled: false, videoOutputWatchdogTimer: null,
+    videoOutputGeometry: freshGeometry(), newVideoOutputGeometry: freshGeometry,
+    videoOutputPowerSaveId: null, videoOutputAutoRestartTimer: null, videoOutputReadyTimer: null,
+    videoOutputTestCardConnection: null, macVideoSignal: null,
+    readVideoOutputConfig: () => ({ ...cfg }),
+    writeVideoOutputConfig: value => { writes.push(value); Object.assign(cfg, value); },
+    claimSoleOutput: window => windowPolicy.claimSoleOutput(window, platform),
+    powerSaveBlocker: {
+      start() { const id = ++nextBlocker; blockers.add(id); return id; },
+      isStarted: id => blockers.has(id), stop: id => blockers.delete(id),
+    },
+    testCardPlayback: { async update() {} }, loadVideoOutputWindow: async () => {},
+    planGeometryCorrection: geometry.planGeometryCorrection,
+    recordVideoOutputGeometry() {}, broadcastVideoOutputStatus() {},
+  }, ['createVideoOutputWindow', 'closeVideoOutputWindow', 'resetVideoOutputGeometry',
+    'resolveVideoOutputDisplay', 'videoOutputFingerprint', 'videoOutputLookalikeIds',
+    'videoOutputTargetDisplay', 'isMacAudienceDisplay', 'syncMacVideoSignal', 'reconcileMacVideoSignal',
+    'parkVideoOutputWindow', 'restoreVideoOutputWindow', 'installVideoOutputWatchdog', 'evaluateVideoOutputGeometry']);
+  let report;
+  if (native) {
+    const { PassThrough } = require('node:stream');
+    const { createMacVideoSignal } = require('../client/electron/mac-video-signal.js');
+    context.macVideoSignal = createMacVideoSignal(() => 'fixture-display-helper', () => context.reconcileMacVideoSignal(), () => {
+      const owner = new EventEmitter();
+      owner.stdout = new PassThrough();
+      owner.stdin = new EventEmitter();
+      const send = (line, done) => { commands.push(JSON.parse(line)); done?.(); };
+      owner.stdin.write = send;
+      owner.stdin.end = send;
+      owner.kill = () => owner.emit('close');
+      owners.push(owner);
+      return owner;
+    });
+    report = fields => owners.at(-1).stdout.write(JSON.stringify({
+      revision: commands.at(-1).revision, uuid: '12345678-1234-1234-1234-123456789abc',
+      phase: 'current', id: '2', canPresent: true, ...fields,
+    }) + '\n');
+    context.syncMacVideoSignal();
+    report({});
+  } else context.createVideoOutputWindow();
+  context.installVideoOutputWatchdog();
+  t.after(() => {
+    context.closeVideoOutputWindow();
+    if (context.macVideoSignal) {
+      context.macVideoSignal.configure({ id: null, control: '1', enabled: false, format: 'current' });
+      for (const owner of owners) { owner.emit('close'); owner.stdout.destroy(); }
+    }
+    for (const window of windows) if (!window.isDestroyed()) window.destroy();
+  });
+  return { context, timer, target, control, cfg, screen, windows, events, writes, blockers, commands, report,
+    setDisplays: value => { displays = value; },
+    stray: () => { const window = new BrowserWindow({ width: 960, height: 540 }); windowPolicy.claimSoleOutput(window, platform); return window; },
+  };
+}
+
+for (const phase of ['before-placement', 'busy-restore']) test(`Windows actual teardown/new-ID creation fences old timers: ${phase}`, t => {
+  const f = integratedOutput(t, 'win32');
+  const { context, timer, target, screen, events, windows, cfg, writes, blockers } = f;
+  const old = context.videoOutputWindow;
+  const generation = context.videoOutputGeometry;
+  old.setFullScreen(false);
+  generation.report = { innerWidth: 640, innerHeight: 360, screenWidth: 1280, screenHeight: 720, pixelScale: 1.5 };
+  context.evaluateVideoOutputGeometry(old);
+  old.setFullScreen(false);
+  if (phase === 'busy-restore') { timer.tick(120); old.setFullScreen(false); timer.tick(30); }
+  const callsBeforeLoss = old.calls.length;
+  const replacement = { ...target, id: 3, bounds: { x: -1280, y: 120, width: 1280, height: 720 } };
+  f.setDisplays([f.control, replacement]);
+  screen.emit('display-removed', {}, target);
+  assert.equal(old.isDestroyed(), true);
+  assert.equal(context.videoOutputWindow, null);
+  const destruction = events.find(e => e.type === 'destroy' && e.window === old);
+  assert.equal(destruction.owner, null, 'release ownership before synchronous closed callback');
+  assert.notEqual(destruction.geometry, generation, 'reset old geometry before destruction');
+  assert.equal(destruction.enabled, true, 'programmatic teardown preserves armed session');
+  assert.equal(blockers.size, 0);
+  old.emit('closed');
+  assert.equal(context.videoOutputSessionEnabled, true, 'late old callback cannot disarm recovery');
+  const stray = f.stray();
+  timer.tick(299);
+  assert.equal(context.videoOutputWindow, null);
+  timer.tick(1);
+  const current = context.videoOutputWindow;
+  assert.notEqual(current, old);
+  assert.equal(current.videoOutputTargetDisplayId, 3);
+  assert.equal(current.isFullScreen(), true);
+  assert.deepEqual(current.getBounds(), replacement.bounds);
+  assert.equal(cfg.displayId, '3');
+  assert.equal(writes.length, 1, 'actual unique fingerprint resolution persists the new ID');
+  assert.equal(stray.isDestroyed(), true, 'actual claimant removes a leftover before showing replacement');
+  assert.equal(events.findIndex(e => e.type === 'destroy' && e.window === stray) < events.findIndex(e => e.type === 'show' && e.window === current), true);
+  timer.tick(1500);
+  assert.equal(old.calls.length, callsBeforeLoss, 'no old placement or fullscreen call after teardown');
+  assert.equal(windows.filter(w => !w.isDestroyed()).length, 1);
+  assert.equal(blockers.size, 1);
+  current.setFullScreen(false);
+  timer.tick(149);
+  assert.equal(current.isFullScreen(), false);
+  timer.tick(1);
+  assert.equal(current.isFullScreen(), true, 'actual create wired recovery on the replacement');
+  old.emit('closed');
+  assert.equal(context.videoOutputWindow, current);
+  assert.equal(context.videoOutputSessionEnabled, true);
+  assert.equal(timer.pending, 0);
+});
+
+for (const exclusion of ['ambiguous', 'control-only', 'known-lookalike']) test(`actual resolver never reacquires an excluded display: ${exclusion}`, t => {
+  const f = integratedOutput(t, 'win32');
+  const candidate = { ...f.target, id: 3 };
+  if (exclusion === 'control-only') { f.control.size = f.target.size; f.control.label = f.target.label; }
+  if (exclusion === 'known-lookalike') f.cfg.displayLookalikes = ['3'];
+  f.setDisplays(exclusion === 'control-only'
+      ? [f.control, { ...candidate, id: 4, label: 'Other', size: { width: 1024, height: 768 } }]
+      : exclusion === 'ambiguous'
+        ? [f.control, candidate, { ...candidate, id: 4 }] : [f.control, candidate]);
+  f.screen.emit('display-removed', {}, f.target);
+  f.timer.tick(300);
+  assert.equal(f.context.videoOutputWindow, null);
+  assert.equal(f.context.videoOutputSessionEnabled, true);
+  assert.equal(f.cfg.displayId, '2');
+  assert.equal(f.writes.length, 0);
+  f.setDisplays([f.control, { ...candidate, id: 5 }]);
+  f.screen.emit('display-added');
+  f.timer.tick(300);
+  assert.equal(f.context.videoOutputWindow.videoOutputTargetDisplayId, 5);
+  assert.equal(f.cfg.displayId, '5');
+  assert.equal(f.windows.filter(w => !w.isDestroyed()).length, 1);
+});
+
+for (const order of ['native-first', 'electron-first']) for (const ready of [false, true]) test(`actual Mac readback/watchdog reacquisition: ${order}, canPresent=${ready}`, t => {
+  const f = integratedOutput(t, 'darwin', true);
+  const old = f.context.videoOutputWindow;
+  const generation = f.context.videoOutputGeometry;
+  const replacement = { ...f.target, id: 3, bounds: { x: -1280, y: 120, width: 1280, height: 720 } };
+  f.setDisplays([f.control, replacement]);
+  if (order === 'native-first') f.report({ id: '3', canPresent: ready });
+  f.screen.emit('display-removed', {}, f.target);
+  if (order === 'electron-first') {
+    assert.equal(f.context.macVideoSignal.state.canPresent, false, 'removal invalidates native readback immediately');
+    assert.equal(old.visible, false);
+    f.report({ id: null, phase: 'missing', canPresent: false });
+    const previousRevision = f.commands.at(-1).revision;
+    f.timer.tick(300);
+    assert.equal(f.commands.at(-1).revision, previousRevision + 1, 'Electron reappearance rechecks a native missing report');
+    assert.equal(f.commands.at(-1).uuid, '12345678-1234-1234-1234-123456789abc');
+    f.report({ revision: previousRevision, id: '3', canPresent: true });
+    assert.equal(old.visible, false, 'stale revision cannot restore output');
+    f.report({ id: '3', canPresent: ready });
+  } else {
+    f.timer.tick(300);
+    assert.equal(f.commands.length, 1, 'late removal of the old numeric ID cannot invalidate confirmed new ownership');
+  }
+  assert.equal(old.visible, ready);
+  if (!ready) {
+    assert.equal(f.context.videoOutputGeometry, generation, 'unconfirmed output is not reseated');
+    f.report({ id: '3', canPresent: true });
+  }
+  assert.equal(f.context.videoOutputWindow, old, 'Mac restores the kept generation, not a new renderer');
+  assert.equal(old.videoOutputTargetDisplayId, 3);
+  assert.equal(old.visible, true);
+  assert.deepEqual(old.getBounds(), replacement.bounds);
+  assert.notEqual(f.context.videoOutputGeometry, generation);
+  assert.deepEqual(old.calls.filter(call => typeof call === 'boolean'), [], 'no native fullscreen Space');
+  assert.equal(f.windows.length, 1);
+  assert.equal(f.blockers.size, 1);
+  assert.equal(f.writes.length, 0, 'native UUID ownership is not replaced by fingerprint guessing');
+  assert.equal(f.context.videoOutputSessionEnabled, true);
+  assert.equal(f.timer.pending, 0);
+});
+
