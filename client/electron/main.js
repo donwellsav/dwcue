@@ -6,7 +6,6 @@ const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
-const youtubesearchapi = require('youtube-search-api');
 const { promisify } = require('util');
 const https = require('https');
 const { fileURLToPath } = require('url');
@@ -43,6 +42,8 @@ const { broadcastFormats, createMacVideoSignal, isSignalFormat } = require('./ma
 const {
   canToggleOutputFullscreen,
   claimSoleOutput,
+  displayPixelSize,
+  keepOutputFullscreen,
   isOutputFullscreen,
   keepOutOfFullscreenSpaces,
   physicalOutputWindowOptions,
@@ -1888,11 +1889,11 @@ ipcMain.handle('liveplay-projects:recent-clear', (event) => {
 // ===========================================================================
 // ffmpeg + ffprobe for the YouTube and Spotify importers
 // ---------------------------------------------------------------------------
-// These are not in the installer. The first import that needs them downloads
-// the builds pinned in ffmpeg-tools.js into userData/bin; nothing is fetched
-// at startup, or ever for a show that does not use the importers. Both
-// programs share one folder because yt-dlp and spotDL look for ffprobe beside
-// ffmpeg. (The audio engine decodes with its own FFmpeg and needs neither.)
+// Windows x64 packages include the pinned ffmpeg/ffprobe pair. Importers try
+// bundled tools first; if absent or unusable, they install the pinned builds
+// from ffmpeg-tools.js into userData/bin, then fall back to system ffmpeg.
+// Both programs share one folder because yt-dlp and spotDL look for ffprobe
+// beside ffmpeg. (The audio engine uses its own FFmpeg libraries, not these tools.)
 // ===========================================================================
 const FFMPEG_TOOL_NAMES = Object.freeze(['ffmpeg', 'ffprobe']);
 
@@ -1983,7 +1984,7 @@ async function installPinnedFfmpeg(pinned) {
   return ffmpegToolPath('ffmpeg');
 }
 
-// Used only when the pinned build cannot be installed.
+// Last resort after bundled and pinned tools are unavailable or unusable.
 async function findSystemFfmpeg() {
   try {
     const locate = process.platform === 'win32' ? 'where.exe' : 'which';
@@ -1995,9 +1996,26 @@ async function findSystemFfmpeg() {
   }
 }
 
+function bundledFfmpegPath() {
+  if (!app.isPackaged) return null;
+  const directory = path.join(process.resourcesPath, 'ffmpeg');
+  return FFMPEG_TOOL_NAMES.every(tool => fs.existsSync(path.join(directory, toolFileName(tool, process.platform))))
+    ? path.join(directory, toolFileName('ffmpeg', process.platform)) : null;
+}
+
 async function initializeFfmpeg() {
   ffmpegPath = null;
   try {
+    const bundled = bundledFfmpegPath();
+    if (bundled) {
+      const probe = path.join(path.dirname(bundled), toolFileName('ffprobe', process.platform));
+      const usable = await Promise.all([ffmpegToolRuns(bundled, 30000), ffmpegToolRuns(probe, 30000)]);
+      if (usable.every(Boolean)) {
+        ffmpegPath = bundled;
+        console.log('Using bundled ffmpeg:', ffmpegPath);
+        return true;
+      }
+    }
     const pinned = ffmpegToolsFor(process.platform, process.arch);
     if (pinned) {
       try {
@@ -2295,9 +2313,18 @@ async function initializeDeno() {
     console.error('Failed to initialize verified deno:', error.message);
     return false;
   } finally {
-    if (archivePath && fs.existsSync(archivePath)) fs.unlinkSync(archivePath);
-    if (extractDir && fs.existsSync(extractDir)) {
-      fs.rmSync(extractDir, { recursive: true, force: true });
+    // Cleanup must not replace the setup result or prevent the other removal.
+    try {
+      if (archivePath && fs.existsSync(archivePath)) fs.unlinkSync(archivePath);
+    } catch (cleanupError) {
+      console.warn('Could not remove temporary deno archive:', cleanupError);
+    }
+    try {
+      if (extractDir && fs.existsSync(extractDir)) {
+        fs.rmSync(extractDir, { recursive: true, force: true });
+      }
+    } catch (cleanupError) {
+      console.warn('Could not remove temporary deno extraction directory:', cleanupError);
     }
   }
 }
@@ -2379,6 +2406,14 @@ function setupDeno() {
     denoSetupPromise = initializeDeno().then((ready) => {
       if (!ready) denoSetupPromise = null;
       return ready;
+    }, (error) => {
+      // This optional setup is also requested without awaiting it. Never retain
+      // a rejected promise or turn a setup failure into an unhandled rejection.
+      denoReady = false;
+      denoPath = null;
+      denoSetupPromise = null;
+      console.error('Failed to set up optional deno:', error);
+      return false;
     });
   }
   return denoSetupPromise;
@@ -2759,7 +2794,6 @@ const newVideoOutputGeometry = (fullscreenWanted = false) => ({
   busy: false,           // a correction is being applied
   settleTimer: null,
   uncovered: false,      // gave up: the operator is warned
-  compensated: false,    // bounds enlarged on purpose: no longer evidence of position
   recorded: null,        // outcome last written to disk
   actions: [],
 });
@@ -2935,14 +2969,14 @@ function isMacAudienceDisplay(display) {
 
 function videoOutputDisplays(audienceOnly = false) {
   const primaryId = screen.getPrimaryDisplay().id;
-  return orderedVideoOutputDisplays().flatMap((d, position) => audienceOnly && macVideoSignal && !isMacAudienceDisplay(d) ? [] : [{
-    id: String(d.id),
-    index: position + 1,
-    label: d.label || `Display ${d.id}`,
-    width: d.size.width,
-    height: d.size.height,
-    primary: d.id === primaryId,
-  }]);
+  return orderedVideoOutputDisplays().flatMap((d, position) => {
+    if (audienceOnly && macVideoSignal && !isMacAudienceDisplay(d)) return [];
+    const size = displayPixelSize(d, process.platform, (...args) => screen.dipToScreenRect(...args));
+    return [{
+      id: String(d.id), index: position + 1, label: d.label || `Display ${d.id}`,
+      width: size.width, height: size.height, primary: d.id === primaryId,
+    }];
+  });
 }
 
 // Screens of the same size and name as the assigned display, seen connected
@@ -2997,7 +3031,8 @@ function videoOutputStatus() {
     } else if (!target) {
       // One logical display can also mean the OS is mirroring — either way the
       // projector is not independently addressable right now.
-      warning = screen.getAllDisplays().length < 2 ? 'single-display' : 'display-missing';
+      warning = screen.getAllDisplays().length < 2 ? 'single-display'
+        : (!cfg.displayId && !cfg.displayFingerprint ? 'display-unassigned' : 'display-missing');
     } else if (mainWindow && !mainWindow.isDestroyed() &&
                screen.getDisplayMatching(mainWindow.getBounds()).id === target.id) {
       // Output and control on the same screen = mirrored displays or a
@@ -3346,6 +3381,7 @@ function recordVideoOutputGeometry(outputWindow, target, outcome) {
       window: {
         bounds: outputWindow.getBounds(),
         contentSize: outputWindow.getContentSize(),
+        zoomFactor: outputWindow.webContents.getZoomFactor(),
         fullscreen: outputWindow.isFullScreen(),
         onDisplayId: screen.getDisplayMatching(outputWindow.getBounds()).id,
       },
@@ -3365,20 +3401,16 @@ function evaluateVideoOutputGeometry(outputWindow) {
   const target = videoOutputTargetDisplay(outputWindow);
   if (!target) return;
   const windowBounds = outputWindow.getBounds();
-  // Bounds this check enlarged on purpose say nothing about where the window
-  // really is; after that only what the page measures is evidence.
-  const positionTrusted = !geometry.compensated;
   const plan = planGeometryCorrection({
     platform: process.platform,
     report: geometry.report,
+    zoomFactor: outputWindow.webContents.getZoomFactor(),
     corrections: geometry.corrections,
     fullscreenWanted: geometry.fullscreenWanted && usesNativeFullscreen(process.platform),
-    onTargetDisplay: !positionTrusted || screen.getDisplayMatching(windowBounds).id === target.id,
+    onTargetDisplay: screen.getDisplayMatching(windowBounds).id === target.id,
     windowBounds,
     targetBounds: target.bounds,
-    otherBounds: positionTrusted
-      ? screen.getAllDisplays().filter(display => display.id !== target.id).map(display => display.bounds)
-      : [],
+    otherBounds: screen.getAllDisplays().filter(display => display.id !== target.id).map(display => display.bounds),
   });
 
   if (plan.action === 'none' || plan.action === 'give-up') {
@@ -3400,7 +3432,6 @@ function evaluateVideoOutputGeometry(outputWindow) {
 
   geometry.corrections += 1;
   geometry.busy = true;
-  geometry.compensated = plan.action === 'compensate';
   geometry.actions.push({
     action: plan.action, bounds: plan.bounds, fullscreen: plan.fullscreen === true,
     viewport: geometry.report, windowBounds, wasFullscreen: outputWindow.isFullScreen(),
@@ -3413,12 +3444,17 @@ function evaluateVideoOutputGeometry(outputWindow) {
   outputWindow.setBounds(plan.bounds);
   setTimeout(() => {
     if (!current()) return;
-    // A move between displays with different scaling needs a second
-    // placement, once the window is on the display, for the size to stick.
-    outputWindow.setBounds(plan.bounds);
-    if (plan.fullscreen) outputWindow.setFullScreen(true);
+    const currentTarget = videoOutputTargetDisplay(outputWindow);
+    const targetUnchanged = currentTarget?.id === target.id &&
+      ['x', 'y', 'width', 'height'].every(key => currentTarget.bounds[key] === plan.bounds[key]);
+    // The display may disappear or change while the first placement settles.
+    // Never reapply its stale rectangle or enter fullscreen on another display.
+    if (targetUnchanged) {
+      outputWindow.setBounds(plan.bounds);
+      if (plan.fullscreen) outputWindow.setFullScreen(true);
+    }
     setTimeout(() => {
-      // The page reports again within two seconds and is judged afresh.
+      // Also release an aborted placement so a fresh report can be evaluated.
       if (current()) geometry.busy = false;
     }, 300);
   }, 120);
@@ -3488,6 +3524,10 @@ function createVideoOutputWindow() {
   // Only a physical output must cover its display; the preview is a normal window.
   resetVideoOutputGeometry(realOutput);
   if (realOutput) outputWindow.videoOutputTargetDisplayId = target.id;
+  keepOutputFullscreen(outputWindow, process.platform, {
+    isCurrent: () => videoOutputWindow === outputWindow && videoOutputSessionEnabled,
+    isBusy: () => videoOutputGeometry.busy,
+  });
   // A preview opened while its assigned display is not connected becomes the
   // output on that display when it returns (installVideoOutputWatchdog).
   if (cfg.displayId && !target) outputWindow.videoOutputWaitingForDisplay = true;
@@ -3571,7 +3611,8 @@ function createVideoOutputWindow() {
   // Remember the operator's own choice. Transitions made while re-seating the
   // window are ours and must not be mistaken for it.
   const rememberFullscreenChoice = (wanted) => {
-    if (videoOutputWindow === outputWindow && !videoOutputGeometry.busy) {
+    if (videoOutputWindow === outputWindow && !videoOutputGeometry.busy &&
+        canToggleOutputFullscreen(outputWindow, process.platform)) {
       videoOutputGeometry.fullscreenWanted = wanted;
     }
     broadcastVideoOutputStatus();
@@ -3660,10 +3701,13 @@ function installVideoOutputWatchdog() {
   const onDisplayChange = () => {
     // Hide a lost output at once: the OS moves windows off a vanished
     // display, and the output must not cover the operator screen meanwhile.
-    if (keepsLostOutput && videoOutputSessionEnabled && videoOutputWindow &&
+    if (videoOutputSessionEnabled && videoOutputWindow &&
         !videoOutputWindow.isDestroyed() && videoOutputWindow.videoOutputTargetDisplayId != null &&
-        !resolveVideoOutputDisplay(readVideoOutputConfig())) {
-      parkVideoOutputWindow(videoOutputWindow);
+        (!videoOutputTargetDisplay(videoOutputWindow) || !resolveVideoOutputDisplay(readVideoOutputConfig()))) {
+      // A resolved reconnect can have a new ID while this window still owns the
+      // vanished one. Park/close that owner now; reacquire after the debounce.
+      if (keepsLostOutput) parkVideoOutputWindow(videoOutputWindow);
+      else closeVideoOutputWindow({ preserveSession: true });
     }
     // Display events arrive in bursts; settle before reacting.
     clearTimeout(videoOutputWatchdogTimer);
@@ -3704,9 +3748,8 @@ function installVideoOutputWatchdog() {
         // in Settings does, instead of moving a window with a title bar there.
         closeVideoOutputWindow({ preserveSession: true });
         createVideoOutputWindow();
-      } else if (videoOutputWindow && target &&
-                 screen.getAllDisplays().length > 1 &&
-                 !videoOutputWindow.isDestroyed()) {
+      } else if (videoOutputWindow && target && videoOutputWindow.videoOutputTargetDisplayId != null &&
+                 screen.getAllDisplays().length > 1 && !videoOutputWindow.isDestroyed()) {
         // Still present but possibly reshuffled: re-assert bounds. Physical
         // output → raw bounds. (Electron can need a delayed second call on
         // Windows for the move to stick.)
@@ -3719,10 +3762,16 @@ function installVideoOutputWatchdog() {
         const seated = process.platform === 'win32' && videoOutputWindow.isFullScreen() &&
           screen.getDisplayMatching(wBounds).id === target.id;
         if (!seated && JSON.stringify(wBounds) !== JSON.stringify(tBounds)) {
-          videoOutputWindow.setBounds(tBounds);
+          const outputWindow = videoOutputWindow;
+          const geometry = videoOutputGeometry;
+          outputWindow.setBounds(tBounds);
           setTimeout(() => {
-            if (videoOutputWindow && !videoOutputWindow.isDestroyed()) {
-              videoOutputWindow.setBounds(tBounds);
+            if (videoOutputWindow !== outputWindow || outputWindow.isDestroyed() ||
+                videoOutputGeometry !== geometry) return;
+            const currentTarget = videoOutputTargetDisplay(outputWindow);
+            if (currentTarget?.id === target.id &&
+                JSON.stringify(currentTarget.bounds) === JSON.stringify(tBounds)) {
+              outputWindow.setBounds(tBounds);
             }
           }, 80);
         }
@@ -6883,6 +6932,45 @@ ipcMain.handle('cancel-youtube-download', async (event, jobId) => {
   return cancelYouTubeDownload(jobId, event.sender.id);
 });
 
+const YOUTUBE_SEARCH_RESULTS = 20;
+
+function youtubeLength(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '';
+  const total = Math.round(seconds);
+  if (!Number.isSafeInteger(total)) return '';
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const tail = String(total % 60).padStart(2, '0');
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${tail}` : `${minutes}:${tail}`;
+}
+
+function parseYouTubeSearchResults(stdout) {
+  const videos = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    let item;
+    try { item = JSON.parse(line); } catch { continue; }
+    if (!item || typeof item !== 'object' || Array.isArray(item)
+        || !Object.hasOwn(item, 'id') || typeof item.id !== 'string'
+        || !/^[A-Za-z0-9_-]{6,32}$/.test(item.id)
+        || !Object.hasOwn(item, 'title') || typeof item.title !== 'string') continue;
+    let thumbnail = typeof item.thumbnail === 'string' && item.thumbnail.startsWith('https://') ? item.thumbnail : '';
+    if (!thumbnail && Array.isArray(item.thumbnails)) {
+      for (const candidate of item.thumbnails) {
+        if (typeof candidate?.url === 'string' && candidate.url.startsWith('https://')) thumbnail = candidate.url;
+      }
+    }
+    const channel = typeof item.channel === 'string' && item.channel ? item.channel
+      : typeof item.uploader === 'string' ? item.uploader : '';
+    videos.push({
+      id: item.id, title: item.title.slice(0, 500), thumbnail,
+      channelTitle: channel.slice(0, 300), length: youtubeLength(item.duration),
+      isLive: item.is_live === true || item.live_status === 'is_live',
+    });
+    if (videos.length >= YOUTUBE_SEARCH_RESULTS) break;
+  }
+  return videos;
+}
+
 async function waitForYtDlp() {
   void setupDeno();   // optional; the download below waits briefly for it
   if (!await setupYtDlp() || !ytDlpPath) {
@@ -6919,32 +7007,33 @@ ipcMain.handle('get-youtube-info', async (event, videoId) => {
     title: info.title.slice(0, 500),
     thumbnail: typeof info.thumbnail === 'string' ? info.thumbnail : '',
     channelTitle: String(info.channel || info.uploader || '').slice(0, 300),
-    length: Number.isFinite(info.duration) ? new Date(info.duration * 1000).toISOString().slice(11, 19).replace(/^00:/, '') : '',
+    length: youtubeLength(info.duration),
     isLive: info.is_live === true || info.live_status === 'is_live',
   };
 });
 
 // YouTube Search Handler
 ipcMain.handle('search-youtube', async (event, query) => {
+  requireTrustedIpc(event);
+  query = requireIpcString(query, 'query', 500).trim();
+  if (!query) throw new TypeError('query must not be empty');
+  await waitForYtDlp();
+  const args = [
+    `ytsearch${YOUTUBE_SEARCH_RESULTS}:${query}`,
+    '--flat-playlist', '--skip-download', '--no-warnings',
+    '--print', '%(.{id,title,thumbnail,thumbnails,channel,uploader,duration,is_live,live_status})j',
+  ];
+  if (denoReady && denoPath) args.push('--js-runtimes', `deno:${denoPath}`);
   try {
-    requireTrustedIpc(event);
-    query = requireIpcString(query, 'query', 500);
-    const result = await youtubesearchapi.GetListByKeyword(query, false, 20, [{ type: 'video' }]);
-    
-    // Format results
-    const videos = result.items.map(item => ({
-      id: item.id,
-      title: item.title,
-      thumbnail: item.thumbnail.thumbnails[item.thumbnail.thumbnails.length - 1].url,
-      channelTitle: item.channelTitle,
-      length: item.length?.simpleText || '',
-      isLive: item.isLive === true,
-    }));
-    
-    return videos;
+    const { stdout } = await execFilePromise(ytDlpPath, args, {
+      windowsHide: true, timeout: 90000, maxBuffer: 1024 * 1024,
+    });
+    return parseYouTubeSearchResults(stdout);
   } catch (error) {
     console.error('YouTube search error:', error);
-    throw new Error('Failed to search YouTube');
+    const detail = (typeof error?.stderr === 'string' && error.stderr.trim())
+      || (typeof error?.message === 'string' && error.message) || 'The search process failed';
+    throw new Error(`YouTube search failed: ${detail.slice(0, 4000)}`);
   }
 });
 

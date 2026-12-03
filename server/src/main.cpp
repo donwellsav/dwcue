@@ -866,9 +866,9 @@ int main(int argc, char** argv) {
 
     // Enumerate devices for the operator's visibility (M3 will expose this
     // over REST so the client can pick).
-    auto devices = engine->enumerate_devices();
+    auto devices = engine->enumerate_devices_fresh(std::chrono::milliseconds{2000});
     if (devices.empty()) {
-        Logger::warn("No audio output devices reported at startup.");
+        Logger::warn("Startup device scan returned no playback devices; the scan may still be initializing or unavailable.");
     } else {
         Logger::info("Detected {} playback device(s):", devices.size());
         for (auto& d : devices) {

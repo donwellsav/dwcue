@@ -1,5 +1,15 @@
 # Video cue handoffs and control reliability
 
+## 2.8.4 display coverage and recovery
+
+Current recovery behavior is in `8bad681` and `0680500`; `7dad493` synchronizes the 2.8.4 code/version baseline. Assigned Windows audience output stays fullscreen; assigned Mac output uses a borderless display-filling surface. Preview fullscreen and internal media framing remain separate controls. Coverage uses the assigned display's full bounds, not its work area.
+
+Display removal immediately parks the Mac surface or destroys the Windows/Linux audience window while preserving reconnect intent. A unique returning-display match may have a new numeric OS ID; ambiguous matches stay unassigned. Delayed geometry/fullscreen/signal callbacks revalidate the current owner and display, so retired callbacks cannot act on a replacement. Deliberate output closure disables reconnect intent. Coverage correction is bounded and a failure remains visible in Settings.
+
+`npm run test:recovery -- --build-dir .scratch/recovery-2.8.4/engine` runs the regression command. The release-preparation check passed 220 JavaScript/contracts and 14 device-free native groups through CTest on macOS arm64. Display tests use fake windows/displays/timers, including loss/reconnect, changed IDs, lookalike exclusions, stale callbacks and Mac signal ordering. They do not prove real Windows fullscreen/taskbar/mixed-DPI behavior, HDMI relock, acoustic sync or packaged offline conversion. The [2.8.4 release notes](release-notes/v2.8.4.md) and [operator manual](operators-manual.md) describe the current operator procedures and remaining checks.
+
+The dated checkpoints below are historical evidence, not claims that every test was rerun for 2.8.4 or that hardware acceptance is complete. Physical display loss and system/GPU/downstream failures can expose the desktop: rehearse an independent venue black/standby path.
+
 ## 2.8.1 HDMI and framing
 
 Cue uses the assigned external display's active HDMI timing when macOS exposes

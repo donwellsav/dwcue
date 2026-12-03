@@ -138,7 +138,7 @@ elseif(UNIX)
     endif()
     target_link_libraries(liveplay_miniaudio PUBLIC ${CMAKE_DL_LIBS} Threads::Threads m)
 elseif(WIN32)
-    target_link_libraries(liveplay_miniaudio PUBLIC ole32 winmm)
+    target_link_libraries(liveplay_miniaudio PUBLIC ole32 winmm avrt)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -236,6 +236,37 @@ target_compile_definitions(liveplay-server PRIVATE
     LIVEPLAY_SERVER_VERSION="${PROJECT_VERSION}"
     LIVEPLAY_SERVER_NAME="dwcue-server"
 )
+
+# Device-free regressions are opt-in and never part of a normal app build.
+# Reuse the executable's actual dependencies/flags, but exclude entry points
+# that start the engine or network services. Each source is freshly compiled.
+option(DWCUE_BUILD_RECOVERY_TESTS "Enable device-free recovery regression target" OFF)
+if(DWCUE_BUILD_RECOVERY_TESTS)
+    get_target_property(DWCUE_RECOVERY_SOURCES liveplay-server SOURCES)
+    list(FILTER DWCUE_RECOVERY_SOURCES EXCLUDE REGEX
+        "(^|/)(main|control_server|discovery)\\.cpp$|\\.(rc|manifest)$")
+    add_executable(dwcue-native-recovery EXCLUDE_FROM_ALL
+        "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/native-recovery.test.cpp"
+        ${DWCUE_RECOVERY_SOURCES})
+    target_include_directories(dwcue-native-recovery PRIVATE
+        $<TARGET_PROPERTY:liveplay-server,INCLUDE_DIRECTORIES>)
+    target_link_directories(dwcue-native-recovery PRIVATE
+        $<TARGET_PROPERTY:liveplay-server,LINK_DIRECTORIES>)
+    target_link_libraries(dwcue-native-recovery PRIVATE
+        "$<TARGET_GENEX_EVAL:liveplay-server,$<TARGET_PROPERTY:liveplay-server,LINK_LIBRARIES>>")
+    target_compile_definitions(dwcue-native-recovery PRIVATE
+        $<TARGET_PROPERTY:liveplay-server,COMPILE_DEFINITIONS>)
+    if(MSVC)
+        target_compile_options(dwcue-native-recovery PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(dwcue-native-recovery PRIVATE -UNDEBUG)
+    endif()
+    # CTest resolves the real target path, including MSVC's Release/*.exe.
+    enable_testing()
+    add_test(NAME dwcue-native-recovery COMMAND dwcue-native-recovery)
+    set_tests_properties(dwcue-native-recovery PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.." TIMEOUT 60)
+endif()
 
 # ---------------------------------------------------------------------------
 # Install rules — used by CI when staging the artifact directory.

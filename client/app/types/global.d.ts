@@ -353,7 +353,7 @@ declare global {
     targetLabel: string | null;
     displays: VideoOutputDisplay[];
     signal?: MacVideoSignalStatus | null;
-    warning: 'single-display' | 'display-missing' | 'display-shared-with-control' | 'display-not-covered' | 'signal-format' | null;
+    warning: 'single-display' | 'display-unassigned' | 'display-missing' | 'display-shared-with-control' | 'display-not-covered' | 'signal-format' | null;
     playbackError: VideoPlaybackError | null;
     rendererReady: boolean;
     rendererResponsive: boolean;

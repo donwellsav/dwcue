@@ -687,6 +687,14 @@ function createClient() {
   function ping()                       { wsSend({ type: 'ping' }); }
 
   // ---- REST helpers -------------------------------------------------
+  function readableErrorBody(text: string): string {
+    try {
+      const body: unknown = JSON.parse(text);
+      if (body && typeof body === 'object' && Object.hasOwn(body, 'error')
+          && 'error' in body && typeof body.error === 'string') return body.error;
+    } catch { /* Plain-text engine/proxy errors remain readable too. */ }
+    return text;
+  }
   async function rest<T = any>(path: string, init?: RequestInit): Promise<T> {
     const url = httpBase.value + path;
     // eslint-disable-next-line no-console
@@ -726,7 +734,7 @@ function createClient() {
     console.log('[liveplay] rest headers:', res.status, res.statusText, 'for', url);
     if (!res.ok) {
       const text = await res.text().catch(() => res.statusText);
-      throw new Error(`${res.status} ${res.statusText} — ${text}`);
+      throw new Error(`${res.status} ${res.statusText} — ${readableErrorBody(text)}`);
     }
     let parsed: T;
     try {

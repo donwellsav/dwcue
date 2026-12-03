@@ -90,6 +90,7 @@ struct PlaybackItemStats {
 
 class PlaybackItem {
     friend class AudioEngine;
+    friend struct PlaybackItemRegressionAccess; // Device-free regression seam; no runtime code.
 public:
     explicit PlaybackItem(PlaybackItemDesc desc);
     ~PlaybackItem();
@@ -110,8 +111,8 @@ public:
     std::string source_revision() const;
     std::uint64_t duration_frames() const noexcept { return duration_frames_.load(std::memory_order_acquire); }
     std::uint64_t end_frame() const noexcept {
-        const auto out = out_point_frames_.load(std::memory_order_acquire), total = duration_frames();
-        return out > 0 && (total == 0 || out < total) ? out : total;
+        const auto out = soft_out_point_frames();
+        return out > 0 ? out : duration_frames();
     }
 
     // Close the decoder and free its memory. Stops playback first.
@@ -272,6 +273,15 @@ public:
                              std::size_t    frame_count) noexcept;
 
 private:
+    // An imported out point at, past, or within one render block of known EOF
+    // is natural EOF, not a trim that schedules a silent fade-out tail.
+    std::uint64_t soft_out_point_frames() const noexcept {
+        const auto out = out_point_frames_.load(std::memory_order_acquire);
+        const auto total = duration_frames();
+        return out > 0 && (total == 0 ||
+            (out < total && total - out > desc_.render_block)) ? out : 0;
+    }
+
     PlaybackItemDesc desc_;
     std::mutex preparation_mutex_;
 

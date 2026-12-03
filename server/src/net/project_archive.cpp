@@ -624,19 +624,42 @@ OperationResult export_project(const fs::path& project_folder,
         return {false, 500, "failed to initialize archive"};
     }
 
-    const auto show_entry = util::path_to_utf8(active_project.filename());
-    const auto packed = pack_linked_media(project_folder, canonical_folder, active_project);
-    bool ok = packed && !packed->linked.empty()
-        ? mz_zip_writer_add_mem(&zip, show_entry.c_str(), packed->document.data(),
-                                packed->document.size(), MZ_DEFAULT_LEVEL) != MZ_FALSE
-        : add_zip_file(zip, active_project, show_entry);
-    if (packed) {
-        for (const auto& media : packed->linked) {
-            if (!ok) break;
-            ok = add_zip_file(zip, media.source, media.entry);
+    // Own the writer immediately: linked-media preparation can throw before
+    // the directory walk begins. All unsuccessful exits must remove the ZIP.
+    struct WriterCleanup {
+        mz_zip_archive& zip;
+        const fs::path& output;
+        bool keep = false;
+        ~WriterCleanup() {
+            mz_zip_writer_end(&zip);
+            if (!keep) {
+                std::error_code ignored;
+                fs::remove(output, ignored);
+            }
         }
-    }
+    } cleanup{zip, output_zip};
+    bool ok = false;
+    std::string failed_entry;
+    std::string failure = "failed to package archive";
+    const auto add_file = [&](const fs::path& source, const std::string& entry) {
+        if (add_zip_file(zip, source, entry)) return true;
+        failed_entry = entry;
+        return false;
+    };
     try {
+        const auto show_entry = util::path_to_utf8(active_project.filename());
+        const auto packed = pack_linked_media(project_folder, canonical_folder, active_project);
+        ok = packed && !packed->linked.empty()
+            ? mz_zip_writer_add_mem(&zip, show_entry.c_str(), packed->document.data(),
+                                    packed->document.size(), MZ_DEFAULT_LEVEL) != MZ_FALSE
+            : add_file(active_project, show_entry);
+        if (!ok) failed_entry = show_entry;
+        if (packed) {
+            for (const auto& media : packed->linked) {
+                if (!ok) break;
+                ok = add_file(media.source, media.entry);
+            }
+        }
         for (fs::recursive_directory_iterator it{project_folder}, end;
              ok && it != end; ++it) {
             const auto status = it->symlink_status(error);
@@ -673,21 +696,28 @@ OperationResult export_project(const fs::path& project_folder,
                  project_file::is_legacy_project(relative))) {
                 continue;
             }
-            ok = add_zip_file(
-                zip, it->path(), util::path_to_utf8(relative));
+            ok = add_file(it->path(), util::path_to_utf8(relative));
         }
     } catch (const std::exception& exception) {
-        Logger::error("project archive walk failed: {}", exception.what());
+        Logger::error("project archive packaging failed: {}", exception.what());
+        failure = std::string{"Failed to package archive: "} + exception.what();
         ok = false;
     }
 
-    if (ok && !mz_zip_writer_finalize_archive(&zip)) ok = false;
-    mz_zip_writer_end(&zip);
-    if (!ok) {
-        std::error_code remove_error;
-        fs::remove(output_zip, remove_error);
-        return {false, 500, "failed to package archive"};
+    if (ok && !mz_zip_writer_finalize_archive(&zip)) {
+        failure = "Failed to finish writing the archive; check the destination and available space.";
+        ok = false;
     }
+    if (!ok) {
+        if (!failed_entry.empty()) {
+            // An add can fail while reading its source OR writing the ZIP.
+            // Do not misdiagnose every failure as a locked/unreadable file.
+            failure = "Failed to package archive entry '" + failed_entry +
+                "': its source could not be read or the archive could not be written.";
+        }
+        return {false, 500, failure};
+    }
+    cleanup.keep = true;
     return {true, 200, {}};
 }
 
