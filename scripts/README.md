@@ -15,7 +15,7 @@ These are the scripts wired into `npm run …` commands at the root. They are th
 | [`build-all.js`](build-all.js)               | `npm run build`              | Unified release build: builds the C++ server, runs `nuxt generate` + `electron-builder`, and copies the installer artefacts (`.exe`, `.dmg`, `.zip`, `.AppImage`, `.deb`, `.rpm`) into `/build/` at the repo root. |
 | [`build-clean.js`](build-clean.js)           | `npm run build:clean`        | Wipes build outputs, then delegates to `build-all.js`. Deliberately **preserves** `server/build/vcpkg_installed/` so the (slow) compiled C++ dependencies are not re-downloaded. |
 | [`build-server.js`](build-server.js)         | `npm run server:build` / CI  | Configures (idempotently) and builds the C++ server using the appropriate CMake preset (`vs2022` on Windows, `default` elsewhere). On macOS, `DWCUE_MAC_ARCH=arm64|x64` selects the matching native server and vcpkg triplet. |
-| [`build-server-app-mac.js`](build-server-app-mac.js) | Manual (macOS only) | Wraps `dwcue-server` as the standalone **DonWells Cue Server** development helper app. Release DMGs use the server embedded in DonWells Cue so every executable is covered by the main packaging and ad-hoc signing flow. |
+| [`build-server-app-mac.js`](build-server-app-mac.js) | Manual (macOS only) | Wraps `dwcue-server` as the standalone **DonWells Cue Server** development helper app. Release DMGs use the server embedded in DonWells Cue so every executable is covered by the release packaging/signing flow. Public website releases require Developer ID signing and the workflow's notarization/package checks; ad-hoc development builds are not a substitute. |
 | [`ensure-server.js`](ensure-server.js)       | `npm run dev` | Pre-flight check before launching the desktop client. If the server binary is already built, this is a no-op; otherwise it triggers configure + build. Electron then owns its managed backend lifecycle. `npm run dev:client` skips this pre-flight check. |
 | [`run-server.js`](run-server.js)             | `npm run server:run`          | Explicit server-only launcher. Locates the compiled `dwcue-server[.exe]` in single- or multi-config CMake output, then execs it with forwarded stdio and CLI arguments. |
 
@@ -25,9 +25,13 @@ Use `npm run dev` for the normal desktop loop with server-build pre-flight, or `
 
 | Script | Invoked by | What it does |
 |--------|-----------|--------------|
-| [`version.js`](version.js) | `npm run version -- 2.1.4` (set) or `npm run bump -- patch|minor|major` (bump) | Updates the version across the app: `package.json`, `client/package.json`, and `server/vcpkg.json` (`version-string`). The standalone website keeps its own public version snapshot. |
+| [`version.js`](version.js) | `npm run version -- 2.8.4` (set) or `npm run bump -- patch|minor|major` (bump) | Updates `package.json`, `client/package.json`, `server/vcpkg.json` (`version-string`), and the About/Welcome UI version fallbacks. It does **not** update `package-lock.json`; synchronize its root and workspace version records separately without upgrading dependencies. The standalone website has separate build/runtime version metadata. |
 
-Bumping the version on `main` is what triggers the [release workflow](../.github/workflows/build-release.yml).
+Version changes, pushes and PR merges do **not** start the [release workflow](../.github/workflows/build-release.yml). It runs only by manual dispatch. `publish_release=false` builds artifacts without publishing; public publication requires an explicit `publish_release=true` dispatch. The matrix builds Windows x64, macOS arm64/Intel x64 and Linux x64. To publish the website in the same run, supply its exact `website_commit`; the app version, release tag, site version and installer URLs must agree. A website-only update uses the separate manual [Publish Website workflow](../.github/workflows/publish-website.yml) with an exact site commit and already published release tag. Do not infer deployment from a green build.
+
+### Recovery verification
+
+Run `npm run repo:check` to establish checkout identity before repository work. `npm run test:repo-safety` checks the safeguards in isolated fixtures. `npm run test:recovery -- --build-dir .scratch/recovery-2.8.4/engine` runs the JavaScript/contract checks and device-free native recovery fixtures using a project-local CMake build directory. It does not certify physical displays, audio devices, Windows file locks or installed packages. Run `npm run typecheck --workspace=client` and `npm run build:client` for the client checks; use the release workflow for the native platform/package matrix. Preserve the recovery fixtures' device-free boundary: they must not start the audio engine or replace a live full document.
 
 ### Show-document maintenance
 

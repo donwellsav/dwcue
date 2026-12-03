@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
-**Version:** 2.8.1
-**Source revision:** b2ff02f
-**Native engine baseline:** d831de7
-**Edition:** 21 November 2026 · English · Operator edition
+**Version:** 2.8.4
+**Source revision:** 7dad493
+**Native engine baseline:** 8bad681
+**Edition:** 3 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition covers Mac HDMI timing, Video Output framing, playlist Loop and live sample-over indicators, the larger elapsed-time readout, and the new locate and fullscreen shortcuts.
+This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. Version 2.8.3 is intentionally skipped.
 
 The interface captures use generated practice media. The updated macOS captures use silent media with the local audio engine. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
@@ -41,7 +41,7 @@ This manual uses the English labels. Change language through **Settings → User
 | Term | Meaning in this manual |
 | --- | --- |
 | Show / project | The cue document saved natively as a `.dwcue` file, together with its media and related assets. |
-| Cue | An audio item, including an item whose media also contains video. |
+| Cue | An audio/video item or a playlist card operated through the playlist transport. |
 | Selected | The item you are inspecting or editing; selection alone is not a play command. |
 | Up Next | The displayed target for the next GO, chosen automatically or by an explicit Set As Next override. |
 | GO | The **Play Next** action; Space is its default shortcut. |
@@ -211,11 +211,13 @@ Choose any preparation explicitly in **Properties → Playback**. The normalizat
 
 Wait for the source copy/download to finish and for media readiness before taking the cue. Missing, changed or provably incomplete files can be refused; resolve the reported file before one deliberate retry. A generated waveform is an analysis result, not a guarantee that an unfamiliar file will decode throughout the show. Recheck media after replacing or editing a file outside the app.
 
+Windows media reading permits shared access, including replacement/deletion by compatible processes. This is not permission to change media during playback. Stop affected playback and Preview before deliberate replacement, preserve the original, then recheck readiness and rehearse. Other software's locks, permissions or storage faults can still prevent access.
+
 ### Online imports
 
 YouTube and Spotify import controls are available in Edit Mode. They depend on external services and downloader availability. Prepare and verify these imports before the show, not on a live cue call. Use only material you are authorized to obtain and perform; an import feature does not supply a public-performance licence. Once imported, rehearse from the local show media rather than relying on a working internet connection at the venue.
 
-Choose **Import** on the playlist bar, then **Import from YouTube** or **Spotify**; each opens in the lower panel. The first online import on a computer downloads the converter it needs once, and later imports reuse it. Do that first import before the show, while the computer is online. Close the panel or switch to Settings or Properties to make room for the playlist during a job. Reopen the same import to check its progress, results, or retry actions. Use the job’s **Cancel** button to stop the import. **Stop All Cues** controls playback independently.
+Choose **Import** on the playlist bar, then **Import from YouTube** or **Spotify**; each opens in the lower panel. Online imports still need network access and external services. Downloader tools are prepared on demand and reused when available. Windows x64 packages include FFmpeg and FFprobe for local conversion; other platforms, or an unusable bundled pair, use the verified-download and system-tool fallback. Deno is an optional JavaScript runtime for some YouTube extraction: its setup failure does not block local playback or conversion, but some online videos may not import. Complete setup before the show. Correct network, permissions or setup failures and retry; a failed preparation attempt is not a permanent session failure. Close the panel or switch to Settings or Properties to make room for the playlist during a job. Reopen the same import to check its progress, results, or retry actions. Use the job’s **Cancel** button to stop the import. **Stop All Cues** controls playback independently.
 
 Paste a Spotify link or short share link, then choose **Review tracks** to retrieve usable tracks in playlist order. The review counts entries with missing or invalid Spotify track IDs. Large playlists can take several minutes to review. Use **Select all** or **Select none** above the track list, then **Download & Add** below it. Use **Change Link** to return to the URL field. During a download, the panel shows the current phase, count, and **Cancel**. Resolve unavailable, unmatched or failed entries before taking the cues. **Technical details** shows the downloader's message if review fails.
 
@@ -410,7 +412,7 @@ If Preview is not configured, its cue-row control opens Project Settings. Previe
 
 ### Respond to an audio-output warning
 
-A missing, stalled or lost audio output shows a red header warning even while cue controls remain available. A lost output, such as an interface that was unplugged, reads **audio output lost — reconnecting by itself**: the app reopens it within about two seconds of its return. Confirm the intended interface and cable, then use the header's **Reconnect audio output** button if it does not come back. The button remains available after the warning text expires. Reconnecting restarts the device stream in place and retains its routes and cue identities. Wait for the recovery indicator to clear after callbacks return, then verify the physical destination before another GO. Explicit Stop and current recovery choices still take precedence over pending playback recovery.
+A missing, stalled or lost audio output shows a red header warning even while cue controls remain available. A lost output, such as an interface that was unplugged, reads **audio output lost — reconnecting by itself**: the engine retries approximately every two seconds, one attempt at a time. Recovery can take longer or fail while the interface or driver is unavailable. Confirm the intended interface and cable, then use the header's **Reconnect audio output** button if it does not come back. The button remains available after the warning text expires. Reconnecting restarts the device stream in place and retains its routes and cue identities. Wait for the recovery indicator to clear after callbacks return, then verify the physical destination before another GO. **Queued** or **Starting** means recovery is pending, not that sound has returned. Recovery can resume still-active cues: use **Stop All** and the venue's independent mute procedure when silence is required. Explicit Stop and current recovery choices still take precedence over pending playback recovery.
 
 Secondary devices follow the master clock using continuous correction. Their queue absorbs callback bursts and adds around 11 ms of buffering at 48 kHz compared with the previous software. The master queue stays at three blocks. Check recurring buffer warnings and align independently clocked outputs through the actual line-level destinations during rehearsal.
 
@@ -695,7 +697,7 @@ While nothing is playing, the app checks every video cue by itself: when a show 
 H.264, HEVC (H.265), VP8, VP9 and AV1 play as they are. A video whose picture this computer cannot show is converted automatically, for example ProRes, DNxHD and DNxHR, MPEG-2, Xvid or DivX AVI, Motion JPEG, camera AVCHD (.mts) and WMV. HEVC depends on the computer; where it cannot be shown it is converted too.
 
 - The app makes an H.264 copy beside the original, named with **(converted)**, points the cue at the copy and checks the copy. The original file is never changed. The cue keeps its name, level and trim, and the top bar names each cue as it is converted.
-- The first conversion downloads the converter, the same one the online imports use, so the computer needs the internet once.
+- Windows x64 packages include FFmpeg and FFprobe for local conversion; a usable bundled pair needs no first-use tool download. Other platforms, or a missing/unusable bundled pair, use the verified-download and system-tool fallback. Prepare and verify conversion tools before the show.
 - A conversion works at low priority and stops the moment a cue or Preview starts. It starts again by itself when the show is idle. A long film takes minutes: let it finish before doors.
 - The copy takes disk space beside the original, and a picture with a transparent background loses its transparency.
 - Conversion needs the files on this computer. When the audio engine runs on another computer, nothing is converted and the cue stays marked.
@@ -721,7 +723,7 @@ In **Settings → Video Output → Picture framing**, click the current **Canvas
 | Portrait signage | 1080 × 1920 | 9:16 |
 | Custom dimensions | 64–16384 px for each side | Width divided by height |
 
-**Fit entire picture** preserves the full image and adds black bars where the aspect ratios differ. **Fill canvas (crop)** fills the canvas while preserving picture proportions, cropping the edges when needed. With a fixed canvas, **Fit without enlarging the canvas** caps the canvas at its selected pixel size and shrinks it to fit a smaller window. **Frame size** scales the centered frame from 25% to 100%. Use custom dimensions for the active raster supplied by the LED or signage technician. Fullscreen controls the window’s coverage. These settings control the picture inside it.
+**Fit entire picture** preserves the full image and adds black bars where the aspect ratios differ. **Fill canvas (crop)** fills the canvas while preserving picture proportions, cropping the edges when needed. With a fixed canvas, **Fit without enlarging the canvas** caps the canvas at its selected pixel size and shrinks it to fit a smaller window. **Frame size** scales the centered frame from 25% to 100%. Use custom dimensions for the active raster supplied by the LED or signage technician. Fullscreen controls the window’s coverage. These settings control the picture inside it. If desktop is visible around the output window, check display assignment and output status first. Canvas, Scaling and Frame size do not repair window placement or select an HDMI signal format.
 
 On macOS, choose the HDMI timing in **Advanced signal settings**. On other platforms, set the display timing in the operating system. Confirm the received signal at the switcher or display. For a standard projector or TV, rehearse at Full HD with Fit entire picture at 100%. Check that the corner markers and edges of a framing pattern are visible and its circle is round.
 
@@ -756,7 +758,7 @@ Gallery choices insert before the selected playlist item, or append when nothing
 
 **Card properties panel**
 
-Select a card, or click its gear, to open its controls in the bottom **Properties** panel; in Show Mode, clicking a card opens it. **Cards page** in the panel header opens the full designer workspace. Every change saves the show but does not by itself change output.
+Select a card, or click its gear, to open its controls in the bottom **Properties** panel; in Show Mode, clicking a card opens it. **Cards page** in the panel header opens the full designer workspace. Changes update the open show and attempt to save it. If saving fails after the engine accepts a change, correct the storage problem and save again to retain it. Changing settings does not by itself select this card for output.
 
 - **Clock** (top strip): the live time with Set, Start/Pause, Reset and −/+ buttons for the card on output. Choose the step: 5, 10, 15 or 30 seconds, or 1, 5, 10 or 15 minutes. Under the time, **Ends at** shows when the countdown reaches zero ("Would end at … if started now" while stopped).
 - **Preview**: draws the card the way Video Output does, including the slideshow, and the running clock and warning colours while it is on air. **Duplicate** copies the card into the playlist with its own identity; **Save look** stores it in your card library.
@@ -770,7 +772,7 @@ Settings are per card and saved with the show. Older cards look and behave as be
 **Operate a playlist card**
 
 - **Play Next**, Enter/Space, F1 and MIDI activate the card and start its timers. There is no separate ON button.
-- When a video reaches its natural end with a card selected as Play Next, the card starts even if the video has no automatic end behavior.
+- With the card's **Auto-start** enabled (the default), a video reaching its natural end can hand over to the card selected as Play Next even without an automatic video end behavior. Turn Auto-start off when the card must wait for a deliberate GO; rehearse the preceding cue's authored end behavior too.
 - A previous video's held final frame yields to the card. Actively playing video suppresses it, and starting the next valid media item stops the card and its timers. If the next item is not ready, the current card remains active.
 - The next item follows normal playlist order, including out of nested groups. Play Next also advances away from a card when automatic cueing without end behavior is disabled.
 - Return to cue picture, Stop All, project reset, or deleting the card/group stops the card and restores ordinary cue/assigned-card routing.
@@ -794,7 +796,7 @@ Saving a preset, applying a design, selecting it for output and operating its ti
 
 ### Recover a frozen or failed video output
 
-Use **Settings → Video Output** to read output status. Renderer crashes and hangs latch a native black cover over the existing audience window while the operator controls remain available. The output then restarts by itself: at once after a crash, and as soon as a hung output answers again. One that keeps crashing restarts every 10 seconds. **Restart Output** in the header or in Video Output settings does the same at any time. The cover stays until the replacement view is ready. The replacement follows the current native cue state. Check the active cue before another GO. **Copy diagnostics** captures current output information for investigation.
+Use **Settings → Video Output** to read output status. Renderer crashes and hangs latch a native black cover over the existing audience window while the operator controls remain available. The app automatically attempts to restart a crashed or hung output behind that cover, without waiting for a hung renderer to answer. After several restarts within one minute, repeated failures retry less often, with about ten seconds between attempts. **Restart Output** in the header or in Video Output settings does the same at any time. The cover stays until the replacement view is ready. The replacement follows the current native cue state. Check the active cue before another GO. **Copy diagnostics** captures current output information for investigation.
 
 **Waiting for cue details** appears in the operator status area while Video Output retries. If the details arrive during the cue, picture starts at its current playhead. The playlist, GO, and Stop All remain available.
 
@@ -806,11 +808,11 @@ The video status in the header comes from the output itself: the frames it prese
 
 ### Fullscreen, keyboard focus, and blackout
 
-The output assigned to a display covers that display and no other screen. On a Mac it does this without macOS full screen, so the control screen is left alone whatever the Mac's **Displays have separate Spaces** setting, and the assigned output has no fullscreen choice to make. On Windows and Linux, and on the preview window everywhere, double-click or use the output window's context menu to change fullscreen; a Mac preview window in fullscreen covers only the screen it is on. For the same reason no DonWells Cue window uses macOS full screen: on a Mac the control window fills its screen with **View > Zoom** or the green window button.
+The output assigned to a display covers that display and no other screen. On a Mac it does this without macOS full screen, so the control screen is left alone whatever the Mac's **Displays have separate Spaces** setting, and the assigned output has no fullscreen choice to make. An assigned Windows audience output stays fullscreen: double-click and fullscreen controls do not turn it into a window. Preview windows can toggle fullscreen; Linux retains its fullscreen controls. A Mac preview window in fullscreen covers only the screen it is on. For the same reason no DonWells Cue window uses macOS full screen: on a Mac the control window fills its screen with **View > Zoom** or the green window button.
 
-If the assigned display disappears, Cue parks the picture on macOS or closes the audience window on other platforms. The session remains enabled, so Cue can reacquire the assigned display when it returns. Cue keeps the audience feed off the control display while it waits. If the assignment is ambiguous, choose the intended output in Settings. Confirm the picture and input timing at the destination after a reconnect.
+If the assigned display disappears, Cue hides the Mac audience window or destroys the Windows/Linux audience window while retaining the session's output intent. It attempts to reacquire the assigned display when it returns, including a uniquely matched display whose numeric OS ID changed. An ambiguous match stays unassigned. Cue keeps the audience feed off the control display while it waits. Deliberately closing Video Output disables that intent; reconnecting a display does not by itself reopen a deliberately closed output. Identify and assign the intended destination again if needed, then confirm the actual picture and input timing there. Use the venue's independent black/standby source before closing or reassigning the output; physical display loss is not the same as renderer recovery under a native black cover.
 
-While the output is on, the app keeps checking that the picture sits exactly on the assigned display: filling it, and reaching onto no other screen. An output that comes out too small, too large, shifted, or on the wrong screen is put back by itself. If it cannot be put right, the Video Output settings show a warning that the output is not sitting exactly on its display. There is only ever one output window.
+While the output is on, the app checks that the window fills exactly its assigned display and reaches onto no other screen. Cue makes bounded attempts to correct an undersized, oversized, shifted or misplaced output, rechecking the current display before delayed work. If correction cannot establish coverage, Video Output settings show a warning: verify the destination and use the venue's standby procedure rather than assuming repair succeeded. There is only ever one output window.
 
 Eligible playback keys from the focused Video Output are forwarded to the controller. **With the default shortcut mapping, Escape invokes Stop All. On an assigned display the picture stays full screen; on the preview window Escape also leaves fullscreen**, and still does if Stop All is remapped. Rehearse this distinction before giving the output window focus during a show.
 
@@ -910,6 +912,8 @@ Tick the files to remove and choose **Move … to the Trash** (the **Recycle Bin
 
 > **CAUTION — Export packages the project folder.** Keep the show in a dedicated folder. Do not choose a folder containing credentials, unrelated documents, personal media, or application data and assume export will include only the files shown in the playlist. Media the show links from outside the folder, such as a music drive, is copied into the archive's `media` folder, and the archived show points at those copies; the show on this computer is not changed. A linked file that is missing when you export cannot be included: check the imported copy.
 
+If export fails, inspect the named archive entry and destination. Failure can mean a source could not be read or the archive could not be written; it does not by itself prove a locked media file. Correct access, destination or free-space problems, retry, and wait for successful completion. Unsuccessful exports remove their incomplete output rather than reporting it as a usable archive. The archive includes the active root show, not other root show documents or the root Backups history.
+
 Device assignments, physical patching, local MIDI mappings, and video display identity need checking on the destination machine. A successful archive extraction is not a substitute for that check.
 
 The playlist, **GO**, and **Stop All Cues** stay available during browsing and transfers. **Escape** runs Stop All while the panel is open. Closing the lower panel leaves the job running. Reopen the same File menu action to see progress or the saved path.
@@ -949,7 +953,7 @@ Use **Choose Another Show** to open the standard show picker from the load-error
 
 ### Connection loss is not proof that sound stopped
 
-The **Connection lost** panel opens below the playlist in the main window. It also opens when the engine stays silent for 8 seconds with its connection still open, which means it has stopped answering; the app keeps connecting again. In Local mode, if the engine has stopped for good, the app starts it again by itself and then offers to reopen the show. The last verified playlist stays visible for reference while cue starts and edits wait. **Retry now** retries the same server. Its **Restart** action relaunches the client. The engine and Program can continue running. **Exit** closes the client. Before restart or exit, the desktop removes client-owned AV resources. If cleanup fails, the diagnostic remains visible and the client stays open so you can correct the cause and retry. Verify the destination and credential before retrying a failed connection.
+The **Connection lost** panel opens below the playlist in the main window. It also opens after 8 seconds without received control messages even if the connection is still open. This indicates an unhealthy control link, not proof that the engine or sound has stopped; the app keeps trying to reconnect. In Local mode, if the engine has stopped for good, the app starts it again by itself and then offers to reopen the show. The last verified playlist stays visible for reference while cue starts and edits wait. **Retry now** retries the same server. Its **Restart** action relaunches the client. The engine and Program can continue running. **Exit** closes the client. Before restart or exit, the desktop removes client-owned AV resources. If cleanup fails, the diagnostic remains visible and the client stays open so you can correct the cause and retry. Verify the destination and credential before retrying a failed connection.
 
 In a detached QuickPlays window, the reconnect notice opens below the tiles. **Stop All** remains available in the header, and **Escape** runs Stop All while the notice is open even if you remapped the shortcut. QuickPlay starts wait for the active show to be verified. If the engine has no show or a different show is active, detached QuickPlays wait for a fresh, verified show from the main window. **Stop All** and **Escape** stay available while waiting.
 
@@ -1156,7 +1160,7 @@ These are source defaults, not a promise about a project's customized assignment
 | Shift+S | Toggle Properties for the selected cue in Edit Mode or while that cue is in Preview |
 | L | Toggle the target cue's saved End Behavior between Loop and Nothing |
 | V | Open or close the Video Output window |
-| F | Open Video Output fullscreen or toggle fullscreen where available |
+| F | Open Video Output fullscreen or toggle where available; assigned Windows/Mac output remains display-filling |
 | / | Locate the playing playlist cue |
 | ? | Locate the playlist cue that is Up Next |
 | G | Capture Video Output as the standby picture |
@@ -1188,7 +1192,11 @@ The default **Escape** Stop All shortcut works while editing, including in the l
 
 ### About this edition
 
-This edition covers **2.8.1**, based on application source **b2ff02f**. The 2.8.1 captures use a packaged macOS build, an isolated profile, and generated silent media. Earlier illustrations retain their own capture provenance. Each capture's source revision is recorded in **docs/manual-assets/captures.json**.
+This edition covers **2.8.4**, using code/version baseline **7dad493**, production-recovery behavior **0680500**, and native-engine behavior **8bad681**. These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
+
+The 2.8.4 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
+
+**Historical checkpoints — not 2.8.4 certification**
 
 Earlier checkpoints passed 13 native suites, 74 API checks, client checks, type checking, and renderer generation. Held storage tests exercised late Open, Save ordering, and direct cue registration. Chromium exercised Stop All during field editing, deletion, and imports with a software output and simulated online providers.
 
