@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
-**Version:** 2.8.4
-**Source revision:** 7dad493
-**Native engine baseline:** 8bad681
-**Edition:** 3 December 2026 · English · Operator edition
+**Version:** 2.8.5
+**Source revision:** 39926d4
+**Native engine baseline:** 39926d4
+**Edition:** 6 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. Version 2.8.3 is intentionally skipped.
+This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. Version 2.8.3 is intentionally skipped.
 
 The interface captures use generated practice media. The updated macOS captures use silent media with the local audio engine. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
@@ -1194,11 +1194,11 @@ The default **Escape** Stop All shortcut works while editing, including in the l
 
 ### About this edition
 
-This edition covers **2.8.4**, using code/version baseline **7dad493**, production-recovery behavior **0680500**, and native-engine behavior **8bad681**. These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
+This edition covers **2.8.5**, using code/version baseline **39926d4** (2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music engine change). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
 
-The 2.8.4 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
+The 2.8.5 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
 
-**Historical checkpoints — not 2.8.4 certification**
+**Historical checkpoints — not 2.8.5 certification**
 
 Earlier checkpoints passed 13 native suites, 74 API checks, client checks, type checking, and renderer generation. Held storage tests exercised late Open, Save ordering, and direct cue registration. Chromium exercised Stop All during field editing, deletion, and imports with a software output and simulated online providers.
 
