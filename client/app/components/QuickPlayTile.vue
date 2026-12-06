@@ -127,7 +127,7 @@
 
         <label class="popover-field popover-field--range">
           <span>{{ t('quickPlays.gain') }} <output>{{ volumeDb.toFixed(1) }} dB</output></span>
-          <input class="app-range" type="range" min="-60" max="12" step="0.5" :value="volumeDb" @input="onVolumeInput" @change="persist({ volume: item.volume })" />
+          <input class="app-range" type="range" min="-60" max="10" step="0.5" :value="volumeDb" @input="onVolumeInput" @change="persist({ volume: item.volume })" />
         </label>
 
         <div class="popover-pair">

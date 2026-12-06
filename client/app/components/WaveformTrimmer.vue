@@ -12,7 +12,7 @@
           orient="vertical"
           class="volume-slider-vertical"
           :min="-60"
-          :max="12"
+          :max="10"
           step="0.1"
           :value="volumeDB"
           :aria-label="t('properties.volume')"
@@ -21,7 +21,7 @@
           :style="{ '--volume-handle-color': trackColor }"
         />
         <div class="volume-markers">
-          <span>+12</span>
+          <span>+10</span>
           <span>0</span>
           <span>-12</span>
           <span>-24</span>

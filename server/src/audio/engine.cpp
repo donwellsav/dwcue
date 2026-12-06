@@ -1707,7 +1707,7 @@ void AudioEngine::set_limiter_enabled(bool enabled) noexcept {
 }
 
 void AudioEngine::set_master_gain_db(float db) {
-    const float clamped = std::clamp(db, -120.0f, 12.0f);
+    const float clamped = std::clamp(db, -120.0f, 10.0f);
     const float lin = (clamped <= -120.0f) ? 0.0f
                                             : std::pow(10.0f, clamped / 20.0f);
     master_gain_linear_.store(lin, std::memory_order_release);
@@ -1720,10 +1720,9 @@ float AudioEngine::master_gain_db() const noexcept {
 }
 
 void AudioEngine::set_output_channel_gain_db(MasterChannelIndex ch, float db) {
-    // Pre-limiter output trim. Allows substantial boost (up to +40 dB) so the
-    // operator can drive quiet material hard; the master limiter (when enabled)
-    // still catches the resulting peaks.
-    const float clamped = std::clamp(db, -120.0f, 40.0f);
+    // Pre-limiter output trim, up to +10 dB like a standard mixing desk fader;
+    // the master limiter (when enabled) still catches the resulting peaks.
+    const float clamped = std::clamp(db, -120.0f, 10.0f);
     const float lin = (clamped <= -120.0f) ? 0.0f
                                            : std::pow(10.0f, clamped / 20.0f);
     if (ch < cfg_.master_channels) {

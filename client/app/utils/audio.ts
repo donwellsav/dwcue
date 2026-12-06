@@ -7,7 +7,7 @@
  * - 3 dB increase = doubles power (2x energy)
  * 
  * Howler.js uses linear volume 0.0 to 1.0 (can go above 1.0 with Web Audio API)
- * We use -60 dB to +12 dB range in UI (-∞ to 0 dB in Howler, with +12dB headroom)
+ * Level controls run -60 dB (off) to +10 dB, like a mixing-desk fader
  */
 
 export const MEDIA_FILE_ACCEPT = [
@@ -20,7 +20,7 @@ export const MEDIA_FILE_ACCEPT = [
  * Convert decibels to linear volume
  * Formula: linear = 10^(dB/20)
  * 
- * @param db - Volume in decibels (-60 to +12)
+ * @param db - Volume in decibels (-60 to +10)
  * @returns Linear volume (0.0 to ~3.98)
  */
 export function dbToLinear(db: number): number {
@@ -33,7 +33,7 @@ export function dbToLinear(db: number): number {
  * Formula: dB = 20 * log10(linear)
  * 
  * @param linear - Linear volume (0.0 to ~3.98)
- * @returns Volume in decibels (-60 to +12)
+ * @returns Volume in decibels (-60 to +10)
  */
 export function linearToDb(linear: number): number {
   if (linear <= 0) return -60;
@@ -41,7 +41,7 @@ export function linearToDb(linear: number): number {
 }
 
 // A smooth console-style taper gives most of the physical travel to the
-// useful range around unity while retaining the server's full +40 dB boost.
+// useful range around unity; output faders top out at +10 dB, like a mixing desk.
 // ponytail: fixed taper; make it profile-driven only if hardware fader
 // calibration is added.
 const consoleTaperRaw = (db: number) =>
@@ -53,6 +53,35 @@ const consoleTaperInverse = (value: number) =>
   value <= 0
     ? 6 * (1 - Math.exp(-value))
     : 6 * Math.expm1(value / 0.3);
+
+// Standard mixing-desk fader law (the Behringer X32 / Midas M32 law): four
+// straight segments, +10 dB at the top, 0 dB at 75% of the travel, -10 at 50%,
+// -30 at 25%, -60 at 6.25%, and off at the bottom.
+const DESK_FADER_LAW: Array<[position: number, db: number]> = [
+  [0.0625, -60], [0.25, -30], [0.5, -10], [0.75, 0], [1, 10],
+];
+
+/** Desk fader travel (0 bottom .. 1 top) for a level in dB; off (-60 or below) is 0. */
+export function dbToDeskFaderPosition(db: number): number {
+  if (!Number.isFinite(db) || db <= -60) return 0;
+  if (db >= 10) return 1;
+  for (let i = 1; i < DESK_FADER_LAW.length; i++) {
+    const [p0, d0] = DESK_FADER_LAW[i - 1]!; const [p1, d1] = DESK_FADER_LAW[i]!;
+    if (db <= d1) return p0 + (db - d0) / (d1 - d0) * (p1 - p0);
+  }
+  return 1;
+}
+
+/** Level in dB for desk fader travel; the bottom 6.25% is off (-60). */
+export function deskFaderPositionToDb(position: number): number {
+  if (!Number.isFinite(position) || position <= DESK_FADER_LAW[0]![0]) return -60;
+  if (position >= 1) return 10;
+  for (let i = 1; i < DESK_FADER_LAW.length; i++) {
+    const [p0, d0] = DESK_FADER_LAW[i - 1]!; const [p1, d1] = DESK_FADER_LAW[i]!;
+    if (position <= p1) return d0 + (position - p0) / (p1 - p0) * (d1 - d0);
+  }
+  return 10;
+}
 
 /** Map dB to bottom-to-top console travel. */
 export function dbToConsolePosition(

@@ -6028,8 +6028,8 @@ void ProjectState::reap_card_music() {
 namespace {
 double card_music_linear(double volume_db) {
     if (!std::isfinite(volume_db)) volume_db = 0.0;
-    // Same range as an audio cue's Volume, so the playlist row reads alike.
-    volume_db = std::clamp(volume_db, -60.0, 12.0);
+    // Same range as a desk fader: -60 (off) to +10 dB.
+    volume_db = std::clamp(volume_db, -60.0, 10.0);
     return volume_db <= -60.0 ? 0.0 : std::pow(10.0, volume_db / 20.0);
 }
 }

@@ -39,6 +39,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
   consolePositionToDb,
   dbToConsolePosition,
+  dbToDeskFaderPosition,
+  deskFaderPositionToDb,
 } from '~/utils/audio';
 
 const props = withDefaults(defineProps<{
@@ -66,12 +68,16 @@ const ariaValueText = computed(() =>
     : `${props.db > 0 ? 'plus ' : ''}${props.db} decibels`,
 );
 
-// Use the shared console taper while preserving this control's caller-supplied
-// gain range; StereoMeter keeps signal level on its distinct -60..0 range.
-const dbToNorm = (db: number) =>
-  dbToConsolePosition(db, props.minDb, props.maxDb);
-const normToDb = (n: number) =>
-  consolePositionToDb(n, props.minDb, props.maxDb);
+// A -60..+10 fader moves like a standard mixing desk (X32/M32 law); other
+// ranges keep the shared console taper. StereoMeter keeps signal level on its
+// own -60..0 range.
+const deskRange = computed(() => props.minDb === -60 && props.maxDb === 10);
+const dbToNorm = (db: number) => deskRange.value
+  ? dbToDeskFaderPosition(db)
+  : dbToConsolePosition(db, props.minDb, props.maxDb);
+const normToDb = (n: number) => deskRange.value
+  ? deskFaderPositionToDb(n)
+  : consolePositionToDb(n, props.minDb, props.maxDb);
 
 function readCssVar(name: string, fallback: string): string {
   const host = hostRef.value;

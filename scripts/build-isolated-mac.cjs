@@ -57,19 +57,19 @@ function build() {
     ], options);
   run('cmake', ['--build', 'server/build', '--parallel', '4'], options);
   run('npm', ['run', 'build:nuxt'], options);
-  (() => {
-      const record = require('./dev-build-record.cjs').reserveDevBuild(root, require('../client/package.json').version);
-      try {
-        run(process.execPath, [path.join(root, 'node_modules/electron-builder/cli.js'), '--mac',
-          process.arch === 'x64' ? '--x64' : '--arm64', '--dir', '--config', 'electron-builder.local.cjs', '--publish', 'never'],
-          { ...options, env: { ...env, DWCUE_DEV_BUILD_NUMBER: String(record.number) }, cwd: path.join(root, 'client') });
-        record.finish('built');
-        console.log(`Dev${record.number}: ${record.output}`);
-      } catch (error) {
-        record.finish('failed');
-        throw error;
-      }
-    })();
+  // A version is built once. A second build needs the next version first.
+  const version = require('../client/package.json').version;
+  const devName = `${version}dev`;
+  const devDir = path.join(root, 'client/dist-electron', devName);
+  if (fs.existsSync(devDir)) {
+    throw new Error(`${devName} was already built. Versions are used once: run "npm run bump -- patch" before building again.`);
+  }
+  const tag = spawnSync('git', ['tag', '--list', `v${version}`], { cwd: root, encoding: 'utf8' });
+  if (tag.stdout.trim()) throw new Error(`v${version} is already released. Run "npm run bump -- patch" before building.`);
+  run(process.execPath, [path.join(root, 'node_modules/electron-builder/cli.js'), '--mac',
+    process.arch === 'x64' ? '--x64' : '--arm64', '--dir', '--config', 'electron-builder.local.cjs', '--publish', 'never'],
+    { ...options, cwd: path.join(root, 'client') });
+  console.log(`${devName}: client/dist-electron/${devName}`);
 }
 
 if (require.main === module) {

@@ -599,6 +599,7 @@ function integratedOutput(t, platform, native = false) {
     getContentSize() { return [this.bounds.width, this.bounds.height]; }
     setBounds(bounds) { this.calls.push({ ...bounds }); this.bounds = { ...bounds }; this.emit('resize'); }
     setAlwaysOnTop() {}
+    moveTop() {}
     setVisibleOnAllWorkspaces() {}
     hide() { this.visible = false; events.push({ type: 'hide', window: this }); }
     show() { this.visible = true; events.push({ type: 'show', window: this }); }
