@@ -49,7 +49,7 @@ import { cardMusicSelection } from '~/composables/useCardMusic';
 const props = defineProps<{ item: CardItem }>();
 const { active, outputSelected, snapshot } = useCardStudio();
 // Same warning colours the output uses.
-const { currentProject } = useProject();
+const { currentProject, findItemByUuid } = useProject();
 const projectBands = computed(() => normalizeCountdownColorBands(currentProject.value?.settings?.countdownColorBands));
 const { effectiveNextUuid } = useAudioEngine();
 const { uiMode } = useUiMode();
@@ -57,7 +57,8 @@ const showMode = computed(() => uiMode.value === 'playback');
 const isOn = computed(() => outputSelected.value && active.value?.id === props.item.card.id);
 const queued = computed(() => effectiveNextUuid.value === props.item.uuid);
 const timerDefinition = computed(() => props.item.card.timers[0]);
-const musicCount = computed(() => cardMusicSelection(props.item).length);
+// Ticked entries still in the show; a deleted song is not counted.
+const musicCount = computed(() => cardMusicSelection(props.item).filter(uuid => findItemByUuid(uuid)).length);
 const { duplicateItems } = useProject();
 const saving = ref(false); const savedNote = ref('');
 async function saveLook() {

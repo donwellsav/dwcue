@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start}δ και πάνω",
     "countdownRangeBetween": "{start}–{end}δ",
     "countdownThresholdInvalid": "Χρησιμοποιήστε μοναδικό ακέραιο αριθμό 1 δευτερολέπτου ή περισσότερο.",
-    "countdownSaveFailed": "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων χρωμάτων αντίστροφης μέτρησης."
+    "countdownSaveFailed": "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων χρωμάτων αντίστροφης μέτρησης.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Τύπος κάρτας δοκιμής",

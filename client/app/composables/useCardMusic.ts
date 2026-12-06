@@ -126,9 +126,11 @@ export function useCardMusic() {
     if (ownerUuid.value !== card.uuid || !queue.value.length) return play(card);
     return advance();
   }
-  /** Change the card music level live (only when this card owns the player). */
+  /** Change the card music level live. The engine applies it only when this
+   *  card's music is the one playing, so it also works after a window reload
+   *  that lost track of which card started the music. */
   function setVolume(card: CardItem, volumeDb: number) {
-    if (ownerUuid.value === card.uuid) void engine({ action: 'volume', volumeDb }).catch(() => {});
+    void engine({ action: 'volume', volumeDb, ownerUuid: card.uuid }).catch(() => {});
   }
   function seek(seconds: number) {
     position.value = seconds;

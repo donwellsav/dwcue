@@ -6028,17 +6028,20 @@ void ProjectState::reap_card_music() {
 namespace {
 double card_music_linear(double volume_db) {
     if (!std::isfinite(volume_db)) volume_db = 0.0;
-    volume_db = std::clamp(volume_db, -60.0, 6.0);
+    // Same range as an audio cue's Volume, so the playlist row reads alike.
+    volume_db = std::clamp(volume_db, -60.0, 12.0);
     return volume_db <= -60.0 ? 0.0 : std::pow(10.0, volume_db / 20.0);
 }
 }
 
-bool ProjectState::set_card_music_volume(double volume_db) {
+bool ProjectState::set_card_music_volume(double volume_db, const std::string& owner_uuid) {
     const auto linear = card_music_linear(volume_db);
     audio::CueId id; std::string item;
     double group = 1.0;
     {
         std::lock_guard lock{mutex_};
+        // A level for another card's music leaves the playing music alone.
+        if (!owner_uuid.empty() && owner_uuid != card_music_owner_uuid_) return false;
         card_music_volume_linear_ = linear;
         id = card_music_cue_; item = card_music_item_uuid_;
         if (!item.empty()) group = group_gain_locked(item);

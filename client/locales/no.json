@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start} s og over",
     "countdownRangeBetween": "{start}–{end} s",
     "countdownThresholdInvalid": "Bruk et unikt heltall på 1 sekund eller mer.",
-    "countdownSaveFailed": "Innstillingene for nedtellingsfarger kunne ikke lagres."
+    "countdownSaveFailed": "Innstillingene for nedtellingsfarger kunne ikke lagres.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Testbildetype",

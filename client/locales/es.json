@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start} s o más",
     "countdownRangeBetween": "{start}–{end} s",
     "countdownThresholdInvalid": "Use un número entero único de 1 segundo o más.",
-    "countdownSaveFailed": "No se pudieron guardar los ajustes de color de la cuenta atrás."
+    "countdownSaveFailed": "No se pudieron guardar los ajustes de color de la cuenta atrás.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Tipo de carta de ajuste",

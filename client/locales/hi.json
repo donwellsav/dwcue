@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start}s और अधिक",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "1 सेकंड या अधिक की अद्वितीय पूर्ण संख्या दर्ज करें।",
-    "countdownSaveFailed": "काउंटडाउन रंग सेटिंग्स सहेजी नहीं जा सकीं।"
+    "countdownSaveFailed": "काउंटडाउन रंग सेटिंग्स सहेजी नहीं जा सकीं।",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "परीक्षण कार्ड का प्रकार",

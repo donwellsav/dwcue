@@ -550,8 +550,8 @@ public:
     // the cue system. It is never a playing cue, never moves Up Next and never
     // runs end behaviours. At most one card-music song plays at a time.
     bool start_card_music(const std::string& item_uuid, const std::string& owner_uuid, std::string* error = nullptr, double volume_db = 0.0);
-    /// Card music level (dB, -60..+6) multiplied with the song's group gain.
-    bool set_card_music_volume(double volume_db);
+    /// Card music level (dB, -60..+12) multiplied with the song's group gain.
+    bool set_card_music_volume(double volume_db, const std::string& owner_uuid = {});
     void stop_card_music(bool fade = true);
     bool pause_card_music(bool paused);
     bool seek_card_music(double seconds);

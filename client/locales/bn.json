@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start}s ও তার বেশি",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "১ সেকেন্ড বা তার বেশি একটি অনন্য পূর্ণসংখ্যা দিন।",
-    "countdownSaveFailed": "কাউন্টডাউনের রঙের সেটিংস সংরক্ষণ করা যায়নি।"
+    "countdownSaveFailed": "কাউন্টডাউনের রঙের সেটিংস সংরক্ষণ করা যায়নি।",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "টেস্ট কার্ডের ধরন",

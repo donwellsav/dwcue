@@ -1,18 +1,19 @@
 <template>
-  <!-- One level control for a cue, a group or a QuickPlay. It edits the values
-       Properties already owns, nothing new: a cue's `volume` (stored linear,
-       shown in dB, -60 to +12 like the Volume field) and a group's
-       `groupGainDb` (-60 to 0 like the Group level slider). -->
+  <!-- One level control for a cue, a group, a QuickPlay or a card's music. It
+       edits the values Properties already owns, nothing new: a cue's `volume`
+       (stored linear, shown in dB, -60 to +12 like the Volume field), a group's
+       `groupGainDb` (-60 to 0 like the Group level slider) and a card's
+       `musicVolumeDb` (-60 to +12, like a cue's Volume). -->
   <span class="item-level" draggable="false"
     @click.stop @dblclick.stop @pointerdown.stop @mousedown.stop>
     <!-- Read-only is Show Mode: a number that is not a text field, so nothing
          here can take the keyboard from GO. -->
     <output v-if="readOnly" class="item-level__value item-level__value--readout"
-      :aria-label="t(label, { name: item.displayName })">{{ level.toFixed(1) }}</output>
+      :aria-label="t(labels.level, { name: item.displayName })">{{ level.toFixed(1) }}</output>
     <input v-else class="item-level__value" type="number" inputmode="decimal" draggable="false"
       :min="range.min" :max="range.max" :step="STEP_DB" :value="level.toFixed(1)"
-      :aria-label="t(label, { name: item.displayName })"
-      :title="t(label, { name: item.displayName })"
+      :aria-label="t(labels.level, { name: item.displayName })"
+      :title="t(labels.level, { name: item.displayName })"
       :disabled="disabled"
       @keydown.stop @keyup.stop @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
       @change="setLevel(($event.target as HTMLInputElement).valueAsNumber, $event)" />
@@ -20,13 +21,13 @@
     <!-- Stacked up and down arrows, half a dB a press. -->
     <span class="item-level__spin">
       <button type="button" class="item-level__nudge" draggable="false" tabindex="-1"
-        :aria-label="t('playlist.groupLevelUp', { name: item.displayName })"
-        :title="t('playlist.groupLevelUp', { name: item.displayName })"
+        :aria-label="t(labels.up, { name: item.displayName })"
+        :title="t(labels.up, { name: item.displayName })"
         :disabled="disabled || level >= range.max"
         @click.stop="nudge(1, $event)"><span class="material-symbols-rounded" aria-hidden="true">arrow_drop_up</span></button>
       <button type="button" class="item-level__nudge" draggable="false" tabindex="-1"
-        :aria-label="t('playlist.groupLevelDown', { name: item.displayName })"
-        :title="t('playlist.groupLevelDown', { name: item.displayName })"
+        :aria-label="t(labels.down, { name: item.displayName })"
+        :title="t(labels.down, { name: item.displayName })"
         :disabled="disabled || level <= range.min"
         @click.stop="nudge(-1, $event)"><span class="material-symbols-rounded" aria-hidden="true">arrow_drop_down</span></button>
     </span>
@@ -34,11 +35,12 @@
 </template>
 
 <script setup lang="ts">
-import type { AudioItem, GroupItem } from '~/types/project';
+import type { AudioItem, CardItem, GroupItem } from '~/types/project';
 import { dbToLinear, linearToDb } from '~/utils/audio';
+import { useCardMusic } from '~/composables/useCardMusic';
 
 const props = defineProps<{
-  item: AudioItem | GroupItem;
+  item: AudioItem | GroupItem | CardItem;
   readOnly?: boolean;   // Show Mode: display the number instead of a field
   disabled?: boolean;
   maxDb?: number;       // a QuickPlay's gain goes to +12 dB, as in its settings
@@ -49,16 +51,27 @@ const props = defineProps<{
 
 const { t } = useLocalization();
 const { saveProject } = useProject();
+// A card's level is the level of its music; music that is playing follows it.
+const cardMusic = props.item.type === 'card' ? useCardMusic() : null;
 
 // One press of an arrow: to the next half dB in that direction.
 const STEP_DB = 0.5;
 const range = computed(() => props.item.type === 'group'
   ? { min: -60, max: 0, step: 0.5 }
-  : { min: -60, max: props.maxDb ?? 12, step: 0.1 });
-const label = computed(() => props.item.type === 'group' ? 'playlist.groupLevelFor' : 'playlist.cueLevelFor');
+  : props.item.type === 'card'
+    ? { min: -60, max: 12, step: 0.1 }
+    : { min: -60, max: props.maxDb ?? 12, step: 0.1 });
+const labels = computed(() => props.item.type === 'card'
+  ? { level: 'playlist.cardMusicLevelFor', up: 'playlist.cardMusicLevelUp', down: 'playlist.cardMusicLevelDown' }
+  : {
+      level: props.item.type === 'group' ? 'playlist.groupLevelFor' : 'playlist.cueLevelFor',
+      up: 'playlist.groupLevelUp', down: 'playlist.groupLevelDown',
+    });
 const level = computed(() => {
   const { min, max } = range.value;
-  const db = props.item.type === 'group' ? props.item.groupGainDb : linearToDb(props.item.volume ?? 1);
+  const db = props.item.type === 'group' ? props.item.groupGainDb
+    : props.item.type === 'card' ? props.item.musicVolumeDb
+    : linearToDb(props.item.volume ?? 1);
   return typeof db === 'number' && Number.isFinite(db) ? Math.min(max, Math.max(min, db)) : 0;
 });
 
@@ -66,16 +79,22 @@ let pendingSave: ReturnType<typeof setTimeout> | undefined;
 function setLevel(value: number, event?: Event) {
   if (props.disabled) return;
   const { min, max, step } = range.value;
-  const next = Number.isFinite(value)
+  let next = Number.isFinite(value)
     ? Math.min(max, Math.max(min, Math.round(value / step) * step))
     : level.value;
+  // A card's level is stored in dB as shown, so it is kept to the tenth it shows.
+  if (props.item.type === 'card') next = Math.round(next * 10) / 10;
   // Show what was accepted, even when it equals the old value (out-of-range entry).
   const field = event?.target as HTMLInputElement | undefined;
   if (field?.tagName === 'INPUT') field.value = next.toFixed(1);
   if (Math.abs(next - level.value) < 0.001) return;
   // Reaches the engine at once, like the same edit made in Properties.
   if (props.item.type === 'group') props.item.groupGainDb = next;
-  else props.item.volume = dbToLinear(next);
+  else if (props.item.type === 'card') {
+    props.item.musicVolumeDb = next;
+    // Only this card's own playing music changes; otherwise the next start uses it.
+    cardMusic?.setVolume(props.item, next);
+  } else props.item.volume = dbToLinear(next);
   // Several presses in a row become one save of the show file.
   clearTimeout(pendingSave);
   pendingSave = setTimeout(() => { if (props.persist) props.persist(); else void saveProject(); }, 400);

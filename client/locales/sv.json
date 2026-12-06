@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start} s och över",
     "countdownRangeBetween": "{start}–{end} s",
     "countdownThresholdInvalid": "Använd ett unikt heltal på 1 sekund eller mer.",
-    "countdownSaveFailed": "Inställningarna för nedräkningsfärger kunde inte sparas."
+    "countdownSaveFailed": "Inställningarna för nedräkningsfärger kunde inte sparas.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Typ av testbild",
