@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start} s et plus",
     "countdownRangeBetween": "{start}–{end} s",
     "countdownThresholdInvalid": "Utilisez un nombre entier unique d’au moins 1 seconde.",
-    "countdownSaveFailed": "Les réglages de couleur du compte à rebours n’ont pas pu être enregistrés."
+    "countdownSaveFailed": "Les réglages de couleur du compte à rebours n’ont pas pu être enregistrés.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Type de mire",

@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start} s und mehr",
     "countdownRangeBetween": "{start}–{end} s",
     "countdownThresholdInvalid": "Verwenden Sie eine eindeutige ganze Zahl ab 1 Sekunde.",
-    "countdownSaveFailed": "Die Einstellungen für die Countdown-Farben konnten nicht gespeichert werden."
+    "countdownSaveFailed": "Die Einstellungen für die Countdown-Farben konnten nicht gespeichert werden.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Testbildtyp",

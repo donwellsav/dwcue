@@ -23,8 +23,10 @@
     <div class="card-music__row card-music__options">
       <label class="card-music__volume" :title="`Card music level ${volumeLabel}`">
         <span class="material-symbols-rounded" aria-hidden="true">volume_down</span>
-        <input type="range" min="-40" max="6" step="1" :value="item.musicVolumeDb ?? 0" aria-label="Card music volume" :disabled="busy"
-          @mousedown="keepPlayNextKeys" @input="previewVolume" @change="commitVolume">
+        <!-- Never disabled, and it shows the level being dragged: a re-render while
+             dragging would otherwise snap it back to the saved level. -->
+        <input type="range" min="-60" max="12" step="0.5" :value="liveVolume ?? item.musicVolumeDb ?? 0" aria-label="Card music volume"
+          @input="previewVolume" @change="commitVolume">
         <output>{{ volumeLabel }}</output>
       </label>
       <button type="button" class="card-music__toggle" role="switch" :aria-checked="!!item.musicShuffle" :class="{ on: item.musicShuffle }" :disabled="busy"
@@ -90,16 +92,21 @@ function formatTime(seconds: number) {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
 const liveVolume = ref<number | null>(null);
-const volumeLabel = computed(() => { const db = liveVolume.value ?? props.item.musicVolumeDb ?? 0; return db <= -40 ? 'Off' : `${db > 0 ? '+' : ''}${db} dB`; });
+// Same range as the card's playlist row: -60 (off) to +12 dB.
+const volumeLabel = computed(() => {
+  const db = liveVolume.value ?? props.item.musicVolumeDb ?? 0;
+  return db <= -60 ? 'Off' : `${db > 0 ? '+' : ''}${Number(db.toFixed(1))} dB`;
+});
+const sliderLevel = (event: Event) => Math.min(12, Math.max(-60, Number((event.target as HTMLInputElement).value)));
 function previewVolume(event: Event) {
-  const db = Number((event.target as HTMLInputElement).value);
-  liveVolume.value = db;
-  music.setVolume(props.item, db <= -40 ? -60 : db);
+  liveVolume.value = sliderLevel(event);
+  music.setVolume(props.item, liveVolume.value);
 }
 function commitVolume(event: Event) {
-  const db = Number((event.target as HTMLInputElement).value);
   liveVolume.value = null;
-  void save(card => { card.musicVolumeDb = db <= -40 ? -60 : db; });
+  // Not through save(): that drops a change made while another save is in flight.
+  props.item.musicVolumeDb = sliderLevel(event);
+  void saveProject();
   (event.target as HTMLElement).blur();
 }
 async function save(update: (card: CardItem) => void) {
@@ -112,6 +119,9 @@ async function save(update: (card: CardItem) => void) {
 // Space/Enter stay Play Next shortcuts: card controls never keep keyboard focus after a click.
 function keepPlayNextKeys(event: MouseEvent) {
   const target = event.target as HTMLElement;
+  // Never a slider: cancelling its mousedown stops it from being dragged at
+  // all (the "locked" volume). The slider gives the keyboard back on release.
+  if (target.closest('input[type="range"]')) return;
   if (target.closest('button, input[type="checkbox"], label')) event.preventDefault();
 }
 function toggle(uuid: string) {

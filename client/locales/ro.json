@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start}s și peste",
     "countdownRangeBetween": "{start}–{end}s",
     "countdownThresholdInvalid": "Folosește un număr întreg unic de cel puțin 1 secundă.",
-    "countdownSaveFailed": "Setările de culoare ale numărătorii inverse nu au putut fi salvate."
+    "countdownSaveFailed": "Setările de culoare ale numărătorii inverse nu au putut fi salvate.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "Tip de miră de test",

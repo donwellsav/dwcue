@@ -1,7 +1,7 @@
 # Cards usability — researched workplan and todo list
 
 Status: **implementation and native review in progress**. Dev58 includes the natural video-end card handoff, active-card API identity, playlist origin correction and independent Assigned audio subplayer. A copied real show verified the full unmodified video-to-card transition, running card timer/output, next-media stopping, and independent assigned-audio controls. Earlier Dev copies are retained but outdated. No phase is accepted as complete; source changes, packaged observations and remaining acceptance are tracked separately.
-Prepared 2026-11-25 for the existing `dwcue-2.8.2` working copy.
+Prepared 2026-11-25 in the working copy then named `dwcue-2.8.2`, which is now the Git root of `donwellsav/dwcue`.
 
 ## 1. Goal and scope
 

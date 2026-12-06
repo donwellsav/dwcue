@@ -236,7 +236,8 @@
     "countdownRangeAndAbove": "{start}초 이상",
     "countdownRangeBetween": "{start}–{end}초",
     "countdownThresholdInvalid": "1초 이상의 고유한 정수를 입력하세요.",
-    "countdownSaveFailed": "카운트다운 색상 설정을 저장할 수 없습니다."
+    "countdownSaveFailed": "카운트다운 색상 설정을 저장할 수 없습니다.",
+    "videoOutputWarnUnassigned": "No audience display is assigned. Choose an audience display, or use the preview window."
   },
   "testCard": {
     "cardType": "테스트 카드 유형",

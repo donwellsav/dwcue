@@ -15,7 +15,7 @@ The user is still reporting that manual Play Next into the card does not activat
 
 ## Repository and build state
 
-- Work only in `dwcue-2.8.2` on branch `tech/2.8.2`. The `dwcue` and `dwcue-streamlined` directories are separate clones; do not merge or edit them for this task.
+- This note was written in a working copy then named `dwcue-2.8.2`, on branch `tech/2.8.2`. That folder no longer exists: the working copy is now the Git root of `donwellsav/dwcue`, and the older clones are under `.archive/`. Run `npm run repo:check` for the current folder, branch and version.
 - Latest application-code commit: `474cc4e` — **Fix card handoff and add assigned audio player**.
 - Latest build-record commit: `7d551ed` — **Record Dev59 review build**.
 - Dev59 is built from `474cc4e` and revealed in Finder. Dev58 contains the same application implementation and was used for copied-show verification.

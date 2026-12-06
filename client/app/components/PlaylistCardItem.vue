@@ -8,8 +8,16 @@
       <strong>{{ item.displayName }}</strong>
       <small>{{ musicCount ? `Card · music (${musicCount})` : 'Card' }}</small>
     </span>
-    <span class="playlist-card-item__timing" :class="{ 'is-on': isOn }">
-      <strong>{{ timingDisplay }}</strong><small>{{ timingLabel }}</small>
+    <span class="playlist-card-item__side">
+      <!-- The card's music level, only while it has music ticked: the control
+           audio and group rows carry, so it is at hand whenever the row is. -->
+      <span v-if="musicCount" class="playlist-card-item__music" :title="`Music level of ${item.displayName}`">
+        <span class="material-symbols-rounded" aria-hidden="true">music_note</span>
+        <ItemLevel :item="item" :read-only="showMode" :disabled="!projectControlsReady" />
+      </span>
+      <span class="playlist-card-item__timing" :class="{ 'is-on': isOn }">
+        <strong>{{ timingDisplay }}</strong><small>{{ timingLabel }}</small>
+      </span>
     </span>
     <span class="playlist-card-item__actions" @click.stop>
       <Btn type="button" icon="fast_forward" text="" :class="{ 'is-queued': queued }" title="Set this card as Up Next" aria-label="Set card as Up Next" :disabled="setNextItemPending" @click="setNextItem(item.uuid)" />
@@ -28,21 +36,25 @@ import CardQuickEdit from './CardQuickEdit.vue';
 import CardLinkedMediaPlayer from './CardLinkedMediaPlayer.vue';
 import CardPlaylistTimerControls from './cards/CardPlaylistTimerControls.vue';
 import Btn from './Btn.vue';
-import { cardMusicSelection } from '~/composables/useCardMusic';
+import ItemLevel from './ItemLevel.vue';
+import { useCardMusic } from '~/composables/useCardMusic';
 import { useManualPlaylistPlayback } from '~/composables/useManualPlaylistPlayback';
 
 const props = defineProps<{ item: CardItem; depth: number }>();
-const { selectedItem, selectedItems, currentProject, findItemByUuid, findItemByIndex, removeItem, updateIndices, saveProject, toggleItemSelection, openItemProperties, requestDeleteFromButton, formatItemIndex } = useProject();
+const { selectedItem, selectedItems, currentProject, projectHydrationStatus, findItemByUuid, findItemByIndex, removeItem, updateIndices, saveProject, toggleItemSelection, openItemProperties, requestDeleteFromButton, formatItemIndex } = useProject();
 const { effectiveNextUuid, setNextItem, setNextItemPending } = useAudioEngine();
 const { playNext: playNextPlaylistItem } = useManualPlaylistPlayback();
 const { active, snapshot, outputSelected } = useCardStudio();
 const { uiMode } = useUiMode();
 const showMode = computed(() => uiMode.value === 'playback');
 const selected = computed(() => selectedItem.value?.uuid === props.item.uuid);
+const projectControlsReady = computed(() => projectHydrationStatus.value === 'ready');
 const expandedCardUuid = useState<string>('playlist-card-accordion', () => '');
 const expanded = computed(() => expandedCardUuid.value === props.item.uuid);
 function toggleExpanded() { expandedCardUuid.value = expanded.value ? '' : props.item.uuid; }
-const musicCount = computed(() => cardMusicSelection(props.item).length);
+// Songs that can actually play: a ticked song deleted from the show does not count.
+const { tracksFor } = useCardMusic();
+const musicCount = computed(() => tracksFor(props.item).length);
 const queued = computed(() => effectiveNextUuid.value === props.item.uuid);
 const dragging = ref(false);
 const dragPosition = ref<'top' | 'bottom' | null>(null);
@@ -162,7 +174,7 @@ watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clea
 </script>
 
 <style scoped>
-.playlist-card-item { position: relative; display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; margin: 3px 0 3px calc(var(--item-depth) * 18px); padding: 5px 8px 5px 0; overflow: hidden; color: var(--color-text-primary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: default; }
+.playlist-card-item { container-type: inline-size; position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; min-height: 44px; margin: 3px 0 3px calc(var(--item-depth) * 18px); padding: 5px 8px 5px 0; overflow: hidden; color: var(--color-text-primary); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: default; }
 .playlist-card-item.is-selected { border-color: var(--color-accent); background: var(--color-surface-selected); }
 .playlist-card-item[draggable="true"] { cursor: grab; }
 .playlist-card-item.is-dragging { opacity: .45; }
@@ -192,6 +204,17 @@ watch(isOn, on => { if (!on) { advancing.value = false; previousTimerValues.clea
 .playlist-card-item__identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playlist-card-item__identity small { color: var(--color-text-secondary); }
 .playlist-card-item__error { grid-column: 1 / -1; max-width: none; color: var(--color-danger); font-size: 12px; }
+/* The name takes the room that is left, so the level and the time keep theirs. */
+.playlist-card-item__side { display: flex; align-items: center; gap: 10px; }
+.playlist-card-item__music { display: flex; align-items: center; gap: 2px; color: var(--color-text-secondary); }
+.playlist-card-item__music > .material-symbols-rounded { font-size: 16px; }
+/* A narrow playlist keeps room for the name: the time drops its caption. */
+@container (max-width: 620px) {
+  .playlist-card-item .playlist-card-item__timing { min-width: 0; }
+  .playlist-card-item .playlist-card-item__side { gap: 6px; }
+  .playlist-card-item__timing small { display: none; }
+  .playlist-card-item__music > .material-symbols-rounded { display: none; }
+}
 .playlist-card-item__timing { display: flex; min-width: 82px; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
 .playlist-card-item__timing strong { font-size: 16px; line-height: 1.1; white-space: nowrap; }
 .playlist-card-item__timing small { color: var(--color-text-secondary); white-space: nowrap; }

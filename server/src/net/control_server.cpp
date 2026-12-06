@@ -4624,7 +4624,7 @@ void ControlServer::install_routes() {
                 } else if (action == "pause" || action == "resume") {
                     if (!state_.pause_card_music(action == "pause")) return json_err(409, "no card music playing");
                 } else if (action == "volume") {
-                    state_.set_card_music_volume(j.value("volumeDb", 0.0));
+                    state_.set_card_music_volume(j.value("volumeDb", 0.0), j.value("ownerUuid", std::string{}));
                 } else if (action == "seek") {
                     if (!state_.seek_card_music(j.value("seconds", -1.0))) return json_err(409, "card music could not seek");
                 } else return json_err(400, "unknown card music action");
