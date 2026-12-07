@@ -245,6 +245,8 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
     }
     const alternate = bindings.value.pauseAlternate;
     if (alternate && bindingsMatch(alternate, pressed)) return 'pause-resume';
+    // Shift+Escape: Stop All and close the Video Output (see dispatch).
+    if (isShiftEscape(pressed)) return 'stop-all';
     return null;
   };
 
@@ -330,6 +332,10 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
     }
   };
 
+  // Shift+Escape is Stop All that also closes the Video Output window. It works
+  // only when no other action has been assigned to that key.
+  const isShiftEscape = (b: QuickPlaySlotKeyBinding) =>
+    b.key === 'Escape' && b.shiftKey && !b.ctrlKey && !b.altKey;
   const handleKeydown = (e: KeyboardEvent) => {
     if (e.defaultPrevented || (!isForwardedFromVideoOutput(e) && isTextInputFocused())) return;
 
@@ -355,6 +361,9 @@ export const useQuickPlayHotkeys = (workspace?: Record<WorkspaceAction, () => vo
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat && playbackAction !== 'select-up' && playbackAction !== 'select-down') return;
+      if (playbackAction === 'stop-all' && isShiftEscape(eventToBinding(e))) {
+        void window.electronAPI?.videoOutput?.close().catch(() => {});
+      }
       void dispatchPlaybackAction(playbackAction).catch(cause => {
         useHeaderWarnings().showHeaderWarning(cause instanceof Error ? cause.message : String(cause));
       });

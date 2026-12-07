@@ -100,7 +100,7 @@
 import { computed, useSlots } from 'vue';
 import { useMasterMeter, useCueMeters, usePeakHold, lufsFromKwMs } from '~/composables/useLiveMeters';
 import { useOutputTarget, METER_COLORS } from '~/composables/useOutputTarget';
-import { dbToConsolePosition } from '~/utils/audio';
+import { dbToConsolePosition, dbToDeskFaderPosition } from '~/utils/audio';
 
 const props = withDefaults(defineProps<{
   leftIndex?: number | null;
@@ -134,7 +134,7 @@ const rightStream = useMasterMeter(() => props.rightIndex);
 // Server-reported output-target levels and meter mode.
 const { levels, meterMode, colorForLevel, textColorForLevel } = useOutputTarget();
 
-// A meter measures signal level, not fader gain. Keep the fader's +40…−60
+// A meter measures signal level, not fader gain. Keep the fader's +10…−60
 // scale untouched while giving every signal bar its own standard dBFS range.
 const meterMinDb = -60;
 const meterMaxDb = 0;
@@ -311,15 +311,16 @@ const peakReadoutColor = computed(() =>
 // output target. Ticks use the zone colour for their position.
 const scaleMarks = computed(() => {
   const { minDb, maxDb } = props;
+  // Standard mixing-desk fader marks.
   const candidates = [
     maxDb,
-    20,
     10,
     5,
     0,
     -5,
     -10,
     -20,
+    -30,
     -40,
     minDb,
   ];
@@ -328,8 +329,11 @@ const scaleMarks = computed(() => {
     .sort((a, b) => b - a)
     .map(db => ({
       db,
-      pct: dbToConsolePosition(db, minDb, maxDb) * 100,
-      label: db > 0 ? `+${Math.round(db)}` : String(Math.round(db)).replace('-', '−'),
+      // Marks line up with the fader beside them: desk law for a -60..+10 fader.
+      pct: (minDb === -60 && maxDb === 10 ? dbToDeskFaderPosition(db) : dbToConsolePosition(db, minDb, maxDb)) * 100,
+      // The bottom of a desk fader is off, marked −∞.
+      label: minDb === -60 && maxDb === 10 && db === minDb ? '−∞'
+        : db > 0 ? `+${Math.round(db)}` : String(Math.round(db)).replace('-', '−'),
       labelColor: textColorForLevel(db),
       color: colorForLevel(db),
     }));
@@ -492,7 +496,7 @@ const shortTermLabel = computed(() => {
   }
 
   // Stereo signal pair has its own fixed -60..0 dBFS travel. It is visibly
-  // separated from the +40..-60 gain control so neither rail implies the
+  // separated from the +10..-60 gain control so neither rail implies the
   // other's numeric range.
   &__bars {
     grid-column: 1;

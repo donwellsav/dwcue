@@ -534,7 +534,7 @@ const { mount: mountHotkeys, unmount: unmountHotkeys, playbackMappings } = useQu
 });
 const { stopAllCues } = useAudioEngine();
 const outputConsoleMinDb = -60;
-const outputConsoleMaxDb = 40;
+const outputConsoleMaxDb = 10; // like a standard mixing desk
 const limiterCeilingDragPixelsPerStep = 6;
 const limiterChangePending = ref(false);
 const limiterCeilingInput = ref<HTMLInputElement | null>(null);

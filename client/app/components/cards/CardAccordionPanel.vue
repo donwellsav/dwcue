@@ -11,6 +11,12 @@
         <div class="playlist-card-item__preview card-col__live">
           <CardScene :document="item.card" :snapshot="isOn ? snapshot : null" :live="isOn" :project-bands="projectBands" />
         </div>
+        <!-- Apply changes here, without opening the designer. On air it updates
+             the output; off air it loads the card, unless another card is on air. -->
+        <div class="card-col__actions">
+          <Btn type="button" :icon="isOn ? 'cast' : 'check'" :text="updateNote || (isOn ? 'Update on output' : 'Apply changes')"
+            :title="applyTitle" :disabled="updating || otherOnAir" @click="updateOnOutput" />
+        </div>
         <div v-if="!showMode" class="card-col__actions">
           <Btn type="button" icon="content_copy" text="Duplicate" title="Duplicate this card in the playlist" @click="duplicateItems([item.uuid])" />
           <Btn type="button" icon="save" :text="savedNote || 'Save look'" title="Save this card's look to your card library" :disabled="saving" @click="saveLook" />
@@ -45,6 +51,7 @@ import CardPlaylistTimerControls from './CardPlaylistTimerControls.vue';
 import CardQuickEdit from '../CardQuickEdit.vue';
 import CardLinkedMediaPlayer from '../CardLinkedMediaPlayer.vue';
 import { cardMusicSelection } from '~/composables/useCardMusic';
+import { prepareCardForOutput } from '~/utils/cardOutput';
 
 const props = defineProps<{ item: CardItem }>();
 const { active, outputSelected, snapshot } = useCardStudio();
@@ -69,6 +76,27 @@ async function saveLook() {
     savedNote.value = 'Saved ✓';
   } catch { savedNote.value = 'Save failed'; }
   finally { saving.value = false; setTimeout(() => { savedNote.value = ''; }, 2500); }
+}
+// Applying while a different card is on air would replace it on the output.
+const otherOnAir = computed(() => outputSelected.value && !!active.value && active.value.id !== props.item.card.id);
+const applyTitle = computed(() => otherOnAir.value
+  ? 'Another card is on air; take it off before applying this card'
+  : isOn.value ? 'Show this card\'s current changes on the video output' : 'Apply this card\'s changes');
+const updating = ref(false); const updateNote = ref('');
+async function updateOnOutput() {
+  if (!window.cardStudio || otherOnAir.value) return;
+  updating.value = true;
+  try {
+    const card = await prepareCardForOutput(props.item.card, currentProject.value?.settings.countdownColorBands);
+    // Another card went on air meanwhile: never replace it.
+    if (otherOnAir.value) return;
+    // Keep it a playlist card on air: running timers carry on.
+    await window.cardStudio.apply(card, 'playlist');
+    updateNote.value = 'Updated ✓';
+  } catch (cause) {
+    updateNote.value = 'Update failed';
+    console.warn('[card] update on output failed', cause);
+  } finally { updating.value = false; setTimeout(() => { updateNote.value = ''; }, 2500); }
 }
 function editCard() { useCardEditRequest().open(`card-item:${props.item.uuid}`, false); }
 </script>

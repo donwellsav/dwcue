@@ -1,15 +1,13 @@
-// Release runtime behavior, numbered Dev title, separate output, local signing.
-// Use scripts/build-isolated-mac.cjs so the number is reserved before packaging.
+// Release runtime behavior with a dev title, separate output, local signing.
+// The dev copy is named after the source version plus "dev" (e.g. 2.8.6dev);
+// each version is built once. Use scripts/build-isolated-mac.cjs.
 const base = require('./electron-builder.config.js');
-const number = process.env.DWCUE_DEV_BUILD_NUMBER;
-if (!/^[1-9][0-9]{0,5}$/.test(number || '')) {
-  throw new Error('A reserved DWCUE_DEV_BUILD_NUMBER is required; use build:isolated:mac.');
-}
-const developmentTitle = `DonWells Cue ${require('./package.json').version} Dev${number}`;
+const devName = `${require('./package.json').version}dev`;
+const developmentTitle = `DonWells Cue ${devName}`;
 module.exports = {
   ...base,
   productName: developmentTitle,
-  directories: { ...base.directories, output: `dist-electron/Dev${number}` },
+  directories: { ...base.directories, output: `dist-electron/${devName}` },
   extraMetadata: {
     ...base.extraMetadata,
     dwcueDevelopmentTitle: developmentTitle,

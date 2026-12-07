@@ -1,6 +1,12 @@
-# Local numbered application builds
+# Local dev builds
 
-## Current delivery state
+`npm run build:isolated:mac` builds one dev copy per version, named after the
+source version plus `dev` (for example **DonWells Cue 2.8.6dev** in
+`client/dist-electron/2.8.6dev/`). A version is built once: the build refuses a
+version that already has a dev copy or a release tag, so bump first.
+The numbered DevN copies below are history from before this change.
+
+## Earlier numbered builds (history)
 
 - Current packaged copy: **DonWells Cue 2.8.2 Dev92.app** at `client/dist-electron/Dev92/mac-arm64/DonWells Cue 2.8.2 Dev92.app`. All 12 card panel ideas (batches 1–3). Dev87–Dev91 were intermediate checks.
 - Previous packaged copy: **DonWells Cue 2.8.2 Dev86.app** at `client/dist-electron/Dev86/mac-arm64/DonWells Cue 2.8.2 Dev86.app`. More timer presets and ± steps; includes Dev85.

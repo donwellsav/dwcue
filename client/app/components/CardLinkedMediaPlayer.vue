@@ -25,7 +25,7 @@
         <span class="material-symbols-rounded" aria-hidden="true">volume_down</span>
         <!-- Never disabled, and it shows the level being dragged: a re-render while
              dragging would otherwise snap it back to the saved level. -->
-        <input type="range" min="-60" max="12" step="0.5" :value="liveVolume ?? item.musicVolumeDb ?? 0" aria-label="Card music volume"
+        <input type="range" min="-60" max="10" step="0.5" :value="liveVolume ?? item.musicVolumeDb ?? 0" aria-label="Card music volume"
           @input="previewVolume" @change="commitVolume">
         <output>{{ volumeLabel }}</output>
       </label>
@@ -92,12 +92,12 @@ function formatTime(seconds: number) {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }
 const liveVolume = ref<number | null>(null);
-// Same range as the card's playlist row: -60 (off) to +12 dB.
+// Same range as a desk fader: -60 (off) to +10 dB.
 const volumeLabel = computed(() => {
   const db = liveVolume.value ?? props.item.musicVolumeDb ?? 0;
   return db <= -60 ? 'Off' : `${db > 0 ? '+' : ''}${Number(db.toFixed(1))} dB`;
 });
-const sliderLevel = (event: Event) => Math.min(12, Math.max(-60, Number((event.target as HTMLInputElement).value)));
+const sliderLevel = (event: Event) => Math.min(10, Math.max(-60, Number((event.target as HTMLInputElement).value)));
 function previewVolume(event: Event) {
   liveVolume.value = sliderLevel(event);
   music.setVolume(props.item, liveVolume.value);

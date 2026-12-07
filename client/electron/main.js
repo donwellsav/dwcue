@@ -3633,7 +3633,12 @@ function createVideoOutputWindow() {
   if (videoOutputPowerSaveId === null || !powerSaveBlocker.isStarted(videoOutputPowerSaveId)) {
     videoOutputPowerSaveId = powerSaveBlocker.start('prevent-display-sleep');
   }
+  // The output always opens in front of the operator window, never behind it.
+  // A preview window (no audience display assigned) stays above the operator
+  // window too; an audience display is already kept on top when seated.
+  if (outputWindow.videoOutputTargetDisplayId == null) outputWindow.setAlwaysOnTop(true, 'floating');
   outputWindow.show();
+  outputWindow.moveTop();
   void loadVideoOutputWindow(outputWindow).catch(error => {
     failVideoOutputRenderer(outputWindow, `Video Output could not load: ${error.message}`);
   });

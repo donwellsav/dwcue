@@ -1,9 +1,9 @@
 <template>
   <!-- One level control for a cue, a group, a QuickPlay or a card's music. It
        edits the values Properties already owns, nothing new: a cue's `volume`
-       (stored linear, shown in dB, -60 to +12 like the Volume field), a group's
+       (stored linear, shown in dB, -60 to +10 like a desk fader), a group's
        `groupGainDb` (-60 to 0 like the Group level slider) and a card's
-       `musicVolumeDb` (-60 to +12, like a cue's Volume). -->
+       `musicVolumeDb` (-60 to +10, like a desk fader). -->
   <span class="item-level" draggable="false"
     @click.stop @dblclick.stop @pointerdown.stop @mousedown.stop>
     <!-- Read-only is Show Mode: a number that is not a text field, so nothing
@@ -43,7 +43,7 @@ const props = defineProps<{
   item: AudioItem | GroupItem | CardItem;
   readOnly?: boolean;   // Show Mode: display the number instead of a field
   disabled?: boolean;
-  maxDb?: number;       // a QuickPlay's gain goes to +12 dB, as in its settings
+  maxDb?: number;       // a QuickPlay gain, up to +10 dB like a desk fader
   // How the change is stored. The default saves the show; a QuickPlay tile
   // passes its own, which also works from the detached QuickPlays window.
   persist?: () => void;
@@ -59,8 +59,8 @@ const STEP_DB = 0.5;
 const range = computed(() => props.item.type === 'group'
   ? { min: -60, max: 0, step: 0.5 }
   : props.item.type === 'card'
-    ? { min: -60, max: 12, step: 0.1 }
-    : { min: -60, max: props.maxDb ?? 12, step: 0.1 });
+    ? { min: -60, max: 10, step: 0.1 }
+    : { min: -60, max: props.maxDb ?? 10, step: 0.1 });
 const labels = computed(() => props.item.type === 'card'
   ? { level: 'playlist.cardMusicLevelFor', up: 'playlist.cardMusicLevelUp', down: 'playlist.cardMusicLevelDown' }
   : {
