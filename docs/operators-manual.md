@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
-**Version:** 2.8.5
-**Source revision:** 39926d4
-**Native engine baseline:** 39926d4
-**Edition:** 6 December 2026 · English · Operator edition
+**Version:** 2.8.10
+**Source revision:** b1ae692
+**Native engine baseline:** b1ae692
+**Edition:** 7 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. Version 2.8.3 is intentionally skipped.
+This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 were internal test versions.
 
 The interface captures use generated practice media. The updated macOS captures use silent media with the local audio engine. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
@@ -30,7 +30,7 @@ The Video Output window is a separate picture renderer on the desktop computer. 
 3. **Treat Preview as a real output.** Choose a separate headphone or monitor output. Sending Preview to the same physical speakers as Main makes it audible to the audience even though its device ownership is safely shared.
 4. **Preserve a known-good show.** Save a rehearsal copy, keep the media with it, and test the exported copy before travel. Autosave is not a versioned backup. The automatic **Show backups** hold recent copies of the show file only, not its media.
 
-> **CAUTION — Stop is not necessarily instant.** The **Stop All Cues** button and the default **Escape** shortcut use the project's Stop All fade. The default is 1 second; 0 means immediate. Rehearse the configured behavior and know the venue's independent console mute or other emergency-silence procedure.
+> **CAUTION — Stop is not necessarily instant.** The **Stop All Cues** button and the default **Escape** shortcut use the project's Stop All fade. The default is 1 second; 0 means immediate. Rehearse the configured behavior and know the venue's independent console mute or other emergency-silence procedure. **Shift+Escape** does the same Stop All and also closes the Video Output window, unless you have assigned Shift+Escape to another action.
 
 ### Language and terminology
 
@@ -301,7 +301,7 @@ Do not use a loop as a substitute for rehearsing the loop boundary. Check for cl
 
 Open the group's **Edit** control to see **Start Behavior**, **End Behavior**, and the **Continue with** backup selector together under **Cueing**. **Play First** follows the first-child path and honors each nested group’s Start Behavior. It requires the first child to be ready. A nested **Play All** on that path can start several cues. **Play All** owns the selected descendant subtree and starts each selected playable descendant exactly once, including nested groups. For **Play All**, set each child's ducking for simultaneous playback.
 
-Use the **Group Level** fader in group Properties to lower all audio inside the group, including the soundtrack of video cues. The fader runs from −60 to 0 dB and shows the exact setting beside it. The same level appears at the right of the group's row in the playlist, beside **Shuffle**. Every audio cue has the same control on its row for its own **Volume** (−60 to +10 dB). The control is kept small so the title has the row. It is the same in Edit Mode and Show Mode: the level with two stacked arrows, each press moving it half a dB. QuickPlay tiles carry the same control for the QuickPlay's own level (the **Gain** in its settings, up to +12 dB). A playlist card that has music ticked carries it too, for the card's music level (−60 to +12 dB, with a music note beside it); a card with no songs ticked, or whose ticked songs were all deleted, has no level control. In Edit Mode you can also type a value; in Show Mode the number is display-only. The row and Properties set one value, and the change is heard at once.
+Use the **Group Level** fader in group Properties to lower all audio inside the group, including the soundtrack of video cues. The fader runs from −60 to 0 dB and shows the exact setting beside it. The same level appears at the right of the group's row in the playlist, beside **Shuffle**. Every audio cue has the same control on its row for its own **Volume** (−60 to +10 dB). The control is kept small so the title has the row. It is the same in Edit Mode and Show Mode: the level with two stacked arrows, each press moving it half a dB. QuickPlay tiles carry the same control for the QuickPlay's own level (the **Gain** in its settings, up to +12 dB). A playlist card that has music ticked carries it too, for the card's music level (−∞ to +10 dB, with a music note beside it); a card with no songs ticked, or whose ticked songs were all deleted, has no level control. In Edit Mode you can also type a value; in Show Mode the number is display-only. The row and Properties set one value, and the change is heard at once.
 
 ### Cue sheet
 
@@ -421,6 +421,8 @@ Secondary devices follow the master clock using continuous correction. Their que
 <!-- diagram:gain-stages -->
 
 The gain-stages chart separates cue gain, ducking, engine/MIDI internal global gain, output faders/trims, and the final device stage. That final stage sums all logical routes sharing each physical channel, adapts secondary device clocks, then applies the true-peak limiter. The Preview route joins its selected device and shares the same final-channel protection when it uses Main’s hardware. **Preview is also affected by the internal global-gain stage.** That internal stage has no separate UI control or readout; the visible main **Master** fader remains an output control. The chart is a logical map, not a calibrated measurement of the interface, console, amplifier, or room; limiter behavior is described below.
+
+Every level control works like a standard mixing desk: from −∞ (off) up to **+10 dB**. This covers the output faders, cue and QuickPlay levels, and card music. The output faders follow standard desk travel: **0 dB** sits three-quarters of the way up, **−10** halfway, **−30** a quarter of the way up, and the bottom is off. They are marked +10, +5, 0, −5, −10, −20, −30, −40 and −∞. A show saved with a level above +10 opens at +10.
 
 Balance cues at their own level controls first, then use the main output level for the overall show. Leave practical headroom for overlapping cues. A large positive gain setting can make a quiet source unexpectedly loud; changing the output target is not a replacement for a listening check.
 
@@ -761,7 +763,7 @@ Gallery choices insert before the selected playlist item, or append when nothing
 Select a card, or click its gear, to open its controls in the bottom **Properties** panel; in Show Mode, clicking a card opens it. **Cards page** in the panel header opens the full designer workspace. Changes update the open show and attempt to save it. If saving fails after the engine accepts a change, correct the storage problem and save again to retain it. Changing settings does not by itself select this card for output.
 
 - **Clock** (top strip): the live time with Set, Start/Pause, Reset and −/+ buttons for the card on output. Choose the step: 5, 10, 15 or 30 seconds, or 1, 5, 10 or 15 minutes. Under the time, **Ends at** shows when the countdown reaches zero ("Would end at … if started now" while stopped).
-- **Preview**: draws the card the way Video Output does, including the slideshow, and the running clock and warning colours while it is on air. **Duplicate** copies the card into the playlist with its own identity; **Save look** stores it in your card library.
+- **Preview**: draws the card the way Video Output does, including the slideshow, and the running clock and warning colours while it is on air. **Apply changes** applies what you changed in this panel without opening the card designer; while the card is on air the button reads **Update on output** and puts the changes on Video Output straight away, with running timers carrying on. It is greyed out while a different card is on air. **Duplicate** copies the card into the playlist with its own identity; **Save look** stores it in your card library.
 - **Playback**: **Auto-start**, what happens when the timer ends (**Wait for Play Next** or **Next item**), and **Fade in / out** on Video Output: Cut (default), 0.5, 1 or 2 seconds.
 - **Timer setup**: mode, duration (type it, or pick 30s, 1m, 2m, 3m, 5m, 10m, 15m, 20m, 30m, 45m, 1h or 90m) or target time. **Warning colours** makes the countdown follow the show's countdown colour bands. **At zero** chooses **Stop** (hold 0:00), **Overtime** (keep counting past zero) or **Flash** (hold 0:00 and flash).
 - **Look**: **Card font** (each name is shown in its own typeface) and **Text color** for all text, timer and clock parts; **Text size** A−/A+ for all of them together; a **Message line** for a short note such as "Back at 8:45", placed in empty space on the card and hidden when cleared; **Background image** (Choose…, Add for more, the close button to remove), with a **Slideshow** of 5, 10, 20 or 30 seconds when there are two or more images; **Background** colour; card name and text. The colour pickers have swatches (including Midnight, Black, White, Slate, Chroma green and Chroma blue), a fine-tune square and hue slider, and a hex box. Chroma colours are options, never defaults. **Open in designer** opens the full editor.
@@ -782,9 +784,9 @@ Native owns activation, trigger order and the next target. Late preparation, sta
 
 **Card music and QuickPlay**
 
-**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. It plays through the normal outputs, faders, meters and limiter like any song. The player has Play/Pause, Stop, Next song and a seek bar, plus a card **music volume** (on top of each song's own level, −60 to +12 dB; far left is off; it can be set whether or not the music is playing), **Shuffle** (random order) and **Loop** (start the list again while the card stays on). It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
+**Music** gives each playlist card its own music player. Tick songs or whole groups from this show; they play in playlist order with each song's own in/out points, level and fades. With **Auto-play music** on (the default) the ticked songs start when the card goes on. The music always stops when that card is no longer on: Play Next, the timer, Stop All or another cue. It plays through the normal outputs, faders, meters and limiter like any song. The player has Play/Pause, Stop, Next song and a seek bar, plus a card **music volume** (on top of each song's own level, −∞ to +10 dB; far left is off; it can be set whether or not the music is playing), **Shuffle** (random order) and **Loop** (start the list again while the card stays on). It is separate from cues and the playlist: it never shows as playing, never changes Play Next and never starts cues.
 
-The card's music level can be changed at any time, whether or not its music is playing, in Edit Mode and Show Mode. Once a card has at least one song or group ticked, its playlist row shows the same level control as an audio row: the level in dB with two stacked arrows, half a dB a press, from −60 (off) to +12 dB. The row and the **music volume** slider set one value. Music that is playing for that card follows the change at once; otherwise the level is used the next time the card's music starts. Untick every song and the control leaves the row.
+The card's music level can be changed at any time, whether or not its music is playing, in Edit Mode and Show Mode. Once a card has at least one song or group ticked, its playlist row shows the same level control as an audio row: the level in dB with two stacked arrows, half a dB a press, from −∞ (off) to +10 dB. The row and the **music volume** slider set one value. Music that is playing for that card follows the change at once; otherwise the level is used the next time the card's music starts. Untick every song and the control leaves the row.
 
 Drag a card to reorder it or drop it into QuickPlay. A QuickPlay tile or hotkey shows the card without audio, and removing the tile leaves the playlist card intact. **Edit** opens the full designer; **Replace assigned card** updates that playlist item. Open, Save, Copy and Export remain explicit Cards-page actions. Opening Cards never opens a file dialog. Cards can contain text, timers, clocks, images, shapes and groups, and parts can be renamed.
 
@@ -1161,7 +1163,8 @@ These are source defaults, not a promise about a project's customized assignment
 | S | Toggle Settings |
 | Shift+S | Toggle Properties for the selected cue in Edit Mode or while that cue is in Preview |
 | L | Toggle the target cue's saved End Behavior between Loop and Nothing |
-| V | Open or close the Video Output window |
+| V | Open or close the Video Output window; it opens in front of the main window |
+| Shift+Escape | Stop All, like Escape, and close the Video Output window |
 | F | Open Video Output fullscreen or toggle where available; assigned Windows/Mac output remains display-filling |
 | / | Locate the playing playlist cue |
 | ? | Locate the playlist cue that is Up Next |
@@ -1194,11 +1197,11 @@ The default **Escape** Stop All shortcut works while editing, including in the l
 
 ### About this edition
 
-This edition covers **2.8.5**, using code/version baseline **39926d4** (2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music engine change). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
+This edition covers **2.8.10**, using code/version baseline **b1ae692** (2.8.5 baseline **39926d4**, 2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music and 2.8.10 level-range engine changes). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
 
-The 2.8.5 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
+The 2.8.10 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
 
-**Historical checkpoints — not 2.8.5 certification**
+**Historical checkpoints — not 2.8.10 certification**
 
 Earlier checkpoints passed 13 native suites, 74 API checks, client checks, type checking, and renderer generation. Held storage tests exercised late Open, Save ordering, and direct cue registration. Chromium exercised Stop All during field editing, deletion, and imports with a software output and simulated online providers.
 
