@@ -344,8 +344,13 @@ export const useProject = () => {
   function applyPreviewState(state: any, fromSnapshot = false) {
     const session = typeof state?.project_session_id === 'string' ? state.project_session_id : '';
     const revision = Number.isSafeInteger(state?.revision) && state.revision >= 0 ? state.revision : 0;
-    if (!fromSnapshot && session && (previewStateSession.value && session !== previewStateSession.value
-      || serverProjectSessionId.value && session !== serverProjectSessionId.value)) return;
+    // A reply from the show that is open now always counts. The connect
+    // snapshot can carry the session from before the show was opened; holding
+    // on to that one rejected every later reply, so the UI never saw a preview
+    // as playing and its button started it again instead of stopping it.
+    const current = serverProjectSessionId.value;
+    if (!fromSnapshot && session && current && session !== current) return;
+    if (!fromSnapshot && session && !current && previewStateSession.value && session !== previewStateSession.value) return;
     if ((!session || session === previewStateSession.value) && revision < previewStateRevision.value) return;
     previewStateSession.value = session;
     previewStateRevision.value = revision;
@@ -353,13 +358,26 @@ export const useProject = () => {
     previewCueId.value = state?.cueId || '';
   }
 
+  // The preview being started, before the engine confirms it. A Stop pressed
+  // in that moment is held and sent once the start lands, so the press stops
+  // the preview instead of starting it again.
+  const previewStartingUuid = useState<string>('useProject.previewStartingUuid', () => '');
+  let stopAfterStart = false;
   async function startPreview(itemUuid: string) {
     if (!itemUuid) return;
+    if (previewStartingUuid.value === itemUuid) { stopAfterStart = true; return; }
     const server = useLiveplayServer();
     const session = serverProjectSessionId.value;
+    previewStartingUuid.value = itemUuid;
+    stopAfterStart = false;
     try {
       const res = await server.startPreview(itemUuid);
       if (session === serverProjectSessionId.value) applyPreviewState(res);
+      if (stopAfterStart) {
+        stopAfterStart = false;
+        previewStartingUuid.value = '';
+        await stopPreview();
+      }
     } catch (e) {
       console.warn('[useProject] startPreview failed:', e);
       // Refresh authoritative state from the server.
@@ -368,9 +386,12 @@ export const useProject = () => {
         if (session === serverProjectSessionId.value) applyPreviewState(s);
       }
       catch { /* ignore */ }
+    } finally {
+      if (previewStartingUuid.value === itemUuid) previewStartingUuid.value = '';
     }
   }
   async function stopPreview() {
+    if (previewStartingUuid.value) { stopAfterStart = true; return; }
     const server = useLiveplayServer();
     const session = serverProjectSessionId.value;
     try {
@@ -2409,6 +2430,7 @@ export const useProject = () => {
     projectLoad,
     audioLoadingProgress,
     previewItemUuid,
+    previewStartingUuid,
     previewCueId,
     startPreview,
     stopPreview,
