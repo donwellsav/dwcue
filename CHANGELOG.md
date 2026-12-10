@@ -2,6 +2,21 @@
 
 This file records changes relative to the previous release. Keep unreleased work separate from released versions; do not count inherited features as new work. Update the relevant section as changes land. A successful build or automated check does not establish live-show readiness.
 
+## Unreleased — 2.8.22 (since v2.8.10)
+
+Baseline: `v2.8.10`. Versions 2.8.11 to 2.8.21 were internal test builds. Version 2.8.22 publishes the preserved application changes after the unmerged 2.8.21 branch was closed; no prior version is rebuilt. Feature commits `c4af964` and `816f763`.
+
+- **Preview button stops preview.** Pressing a playlist row's preview button again stops the preview instead of starting it over, including a press while it is still starting. Cause: after a show was opened, the app ignored the engine's preview replies, so it never knew a preview was playing. While previewing, the button shows the yellow-and-black Stop look. Normal playback is unchanged.
+- **One background per card.** Each card has a Background colour (matte) that fills the whole card behind every part, so the screen edges are visible while editing, and the same colour shows on Video Output. It is chosen with the shared colour control (presets, picker, fine tuning, hex) on the Cards page and in the card's Properties panel. Starter cards use it instead of a locked "Background" part. An existing card's plain full-card "Background" shape at the bottom becomes the background colour when the card is loaded; other shapes named Background are left as parts. Stored as an optional `background`; missing means black.
+- **Cards page layout.** Canvas settings wrap so Background is always visible. Wide windows show parts, canvas and a full-height column for the selected part's settings, with the card library along the bottom. Closed panels give their space back; narrow windows scroll instead of squeezing.
+- **Parts palette.** Grouped buttons with icons replace the "+ Part" pull-down. New parts: Title + subtitle, Lower third, Badge, Box, Rounded box, Circle, Box outline, Circle outline, Line and Vertical line, plus Clock 12 h / 24 h buttons. They are built from existing part types, so output needs nothing new.
+- **Solid / Outline** switch for shapes.
+- **Built-in cards view.** A Design | Built-in cards switch gives built-in cards their own view: a grouped card list, a large live preview with Show on output and Edit a copy in designer, and that card's settings in one column.
+- **Cards page button** in a card's Properties pane opens that card in the designer for editing.
+- Checked locally: engine build, client typecheck and build, recovery suite 254/254 JavaScript and 14/14 native, repository-safety 9/9, new-part and one-background checks, and screenshots of a test copy at 960 to 1440 wide. Not checked: Windows, a physical audience display, or the Grid built-in card's thin lines in the small preview (grid lines were missing in the preview; the cause and physical output remain unverified).
+
+The 2.8.4, 2.8.5 and 2.8.10 releases are described in `docs/release-notes/` and their GitHub releases, not in this file.
+
 ## 2.8.2 — 2026-12-01
 
 Baseline: `v2.8.1`, commit `076cb0e1675f60ee30c01abe2338ed25e05ed20d`.

@@ -96,13 +96,15 @@
         </div>
         <!-- Without a preview device the headphones button has nothing to do;
              it is left out and the title takes its lane. -->
+        <!-- One button starts and stops Preview. While this row previews it
+             turns into the yellow-and-black Stop, like other Stop buttons. -->
         <ActionButton
           v-if="item.type === 'audio' && hasPreviewDevice"
           class="preview-action"
-          symbol="preview"
+          :symbol="isPreviewing ? undefined : 'preview'"
+          :icon="isPreviewing ? 'stop' : undefined"
           highlight-color="var(--state-preview)"
-          :is-active="isPreviewing"
-          :class="{ 'no-device': !hasPreviewDevice }"
+          :class="{ 'no-device': !hasPreviewDevice, 'preview-action--stop': isPreviewing }"
           context="Playlist"
           @click.stop="isPreviewing ? handleStopPreview() : handleStartPreview()"
           :title="isPreviewing ? t('actions.stopPreview') : (hasPreviewDevice ? t('actions.preview') : t('actions.previewNoDevice'))"
@@ -750,9 +752,10 @@ const handleEdit = () => {
 // headphones) without disturbing main project playback. The previewing
 // state is owned by the server (only one preview at a time); the client
 // reads it from useProject().previewItemUuid.
-const { previewItemUuid, startPreview, stopPreview } = useProject();
+const { previewItemUuid, previewStartingUuid, startPreview, stopPreview } = useProject();
+// Starting counts as previewing: a second press always stops, never restarts.
 const isPreviewing = computed(() =>
-  previewItemUuid.value === props.item.uuid,
+  previewItemUuid.value === props.item.uuid || previewStartingUuid.value === props.item.uuid,
 );
 const hasPreviewDevice = computed(() => !!(currentProject.value as any)?.settings?.previewDevice);
 const showProjectSettings = useState('showProjectSettings', () => false);
@@ -1615,6 +1618,14 @@ button.item-name {
 }
 
 .preview-action { grid-area: expand; }
+/* Previewing: the same yellow-and-black Stop look as the other Stop buttons.
+   Written to outrank ActionButton's own playlist-button colours, hover included. */
+.preview-action.preview-action--stop.action-btn--playlist:not(.action-btn--active),
+.preview-action.preview-action--stop.action-btn--playlist:not(.action-btn--active):hover:not(:disabled) {
+  border: var(--stop-button-border);
+  background: var(--stop-button-background);
+  color: var(--stop-edge);
+}
 
 /* The leading lane stays in the grid (groups keep their arrow there); a cue
    with no headphones button lets its number and title slide into it. */

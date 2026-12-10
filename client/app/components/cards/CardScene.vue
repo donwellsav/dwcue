@@ -204,7 +204,10 @@ function canvasKey(event: KeyboardEvent) {
 }
 watch(() => [props.document, props.live, props.editable, size.value], cancelDrag);
 watch(() => props.selectedId, id => { if ((drag.value && drag.value.module.id !== id) || (resizeDrag.value && resizeDrag.value.module.id !== id)) cancelDrag(); });
+// The card's background (matte) fills the whole screen area, so the edges of
+// the screen are always visible while editing and the colour shows on output.
 const designStyle = computed(() => ({ width: `${props.document.width}px`, height: `${props.document.height}px`,
+  backgroundColor: props.document.background || '#000000',
   left: `${(size.value.width - props.document.width * scale.value) / 2}px`, top: `${(size.value.height - props.document.height * scale.value) / 2}px`, transform: `scale(${scale.value})` }));
 const fontKey = computed(() => {
   const fonts: unknown[] = [];

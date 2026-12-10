@@ -99,9 +99,9 @@
             :class="{ chosen: slideshowSeconds === seconds }" :disabled="busy" @click="change(item => { item.card.slideshowSeconds = seconds; })">{{ seconds }}s</button>
         </span>
       </div>
-      <div v-if="background" class="card-quick-edit__name"><span>Background</span>
+      <div class="card-quick-edit__name"><span>Background</span>
         <InlineColorPicker label="Background" hide-label opaque fine-tune :extra-presets="backgroundColorPresets.map(preset => preset.color)"
-          :value="background.fill" @change="color => change(() => { background!.fill = color; })" />
+          :value="item.card.background || '#000000'" @change="color => change(item => { item.card.background = color; })" />
       </div>
       <label v-for="part in textParts" :key="part.id" class="card-quick-edit__text">{{ part.name }}
         <textarea rows="2" maxlength="1000" :value="part.text" :disabled="busy" @change="change(() => { part.text = value($event); })" />
@@ -148,11 +148,6 @@ const textParts = computed(() => {
   const parts: CardModule[] = [];
   walk(props.item.card.modules, module => { if (module.kind === 'text' && !module.runs.length && module.name !== 'Message') parts.push(module); });
   return parts.slice(0, 4);
-});
-const background = computed(() => {
-  let found: CardModule | undefined;
-  walk(props.item.card.modules, module => { if (!found && module.kind === 'shape') found = module; });
-  return found;
 });
 const timer = computed(() => props.item.card.timers[0]);
 const clock = computed(() => {
