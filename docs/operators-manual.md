@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
-**Version:** 2.8.10
-**Source revision:** b1ae692
+**Version:** 2.8.20
+**Source revision:** 798a23c
 **Native engine baseline:** b1ae692
-**Edition:** 7 December 2026 · English · Operator edition
+**Edition:** 10 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 were internal test versions.
+This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. 2.8.20 makes the playlist preview button stop the preview when pressed again, gives each card one background colour, and reworks the Cards page: a parts palette with new parts, Solid/Outline shapes, and a Built-in cards view. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 and 2.8.11 to 2.8.19 were internal test versions.
 
 The interface captures use generated practice media. The updated macOS captures use silent media with the local audio engine. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
@@ -309,7 +309,7 @@ Choose **File → Export Cue Sheet (PDF)…** to save a printable summary of the
 
 ### More room for titles
 
-The headphones (preview) button appears on cue rows only when a **Preview Device** is chosen in **Settings → Audio Routing**; without one, the title uses that space. The output meters on the right can be folded to a slim rail with the arrow beside **TP Limiter** and brought back with the arrow on the rail; the limiter keeps working while they are folded, and the choice is remembered.
+Press the headphones (preview) button on an audio row to hear that cue on the Preview device; while it plays the button turns into the yellow-and-black **Stop**, and pressing it again stops the preview. Normal playback buttons are not affected. The headphones button appears on cue rows only when a **Preview Device** is chosen in **Settings → Audio Routing**; without one, the title uses that space. The output meters on the right can be folded to a slim rail with the arrow beside **TP Limiter** and brought back with the arrow on the rail; the limiter keeps working while they are folded, and the choice is remembered.
 
 ### Red is live, green is next
 
@@ -760,7 +760,7 @@ Gallery choices insert before the selected playlist item, or append when nothing
 
 **Card properties panel**
 
-Select a card, or click its gear, to open its controls in the bottom **Properties** panel; in Show Mode, clicking a card opens it. **Cards page** in the panel header opens the full designer workspace. Changes update the open show and attempt to save it. If saving fails after the engine accepts a change, correct the storage problem and save again to retain it. Changing settings does not by itself select this card for output.
+Select a card, or click its gear, to open its controls in the bottom **Properties** panel; in Show Mode, clicking a card opens it. **Cards page** in the panel header opens this card in the designer on the Cards page, ready to edit; if the designer holds unsaved changes to another card, it asks before replacing them. Changes update the open show and attempt to save it. If saving fails after the engine accepts a change, correct the storage problem and save again to retain it. Changing settings does not by itself select this card for output.
 
 - **Clock** (top strip): the live time with Set, Start/Pause, Reset and −/+ buttons for the card on output. Choose the step: 5, 10, 15 or 30 seconds, or 1, 5, 10 or 15 minutes. Under the time, **Ends at** shows when the countdown reaches zero ("Would end at … if started now" while stopped).
 - **Preview**: draws the card the way Video Output does, including the slideshow, and the running clock and warning colours while it is on air. **Apply changes** applies what you changed in this panel without opening the card designer; while the card is on air the button reads **Update on output** and puts the changes on Video Output straight away, with running timers carrying on. It is greyed out while a different card is on air. **Duplicate** copies the card into the playlist with its own identity; **Save look** stores it in your card library.
@@ -770,6 +770,16 @@ Select a card, or click its gear, to open its controls in the bottom **Propertie
 - **Music** (right column): see *Card music* below.
 
 Settings are per card and saved with the show. Older cards look and behave as before until you change them.
+
+**The Cards page**
+
+The switch at the top chooses **Design** (the card designer) or **Built-in cards**.
+
+- **Design**: parts on the left, the card canvas in the middle, and the selected part's settings on the right; your card library runs along the bottom. Above the canvas are the size preset, width and height, **Output** fit and **Background**.
+- **Background**: each card has one background colour, filling the whole card behind every part. The filled area shows exactly where the screen is; the dotted area around it is off screen. It is the same setting as **Background** in the card's Properties panel. A card from an earlier version that drew its background as a full-card "Background" part has it turned into this colour when opened; save the show to keep the change.
+- **Add a part**: click a button in the palette: **Text**, **Title + subtitle**, **Lower third**, **Badge**; **Countdown**, **Stopwatch**, **Count to time**, **Progress bar**, **Progress ring**, **Clock 24 h**, **Clock 12 h**, **Analog clock**; **Box**, **Rounded box**, **Circle**, **Box outline**, **Circle outline**, **Line**, **Vertical line**; **Image / video** and **Group**. Your saved parts and **From file…** follow. New parts go in the middle of the card.
+- **Shapes** have a **Solid / Outline** switch: Outline draws only the border and leaves the inside see-through.
+- **Built-in cards**: choose a card from the grouped list on the left, see it large in the middle, and change its settings on the right. **Show on output** puts it on Video Output; **Edit a copy in designer** opens it as an editable card without changing the output. The middle picture is a reduced copy; very thin lines, such as the Grid card's, may not show in it although the output draws them.
 
 **Operate a playlist card**
 
@@ -1197,11 +1207,11 @@ The default **Escape** Stop All shortcut works while editing, including in the l
 
 ### About this edition
 
-This edition covers **2.8.10**, using code/version baseline **b1ae692** (2.8.5 baseline **39926d4**, 2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music and 2.8.10 level-range engine changes). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
+This edition covers **2.8.20**, using code/version baseline **798a23c** (2.8.10 baseline **b1ae692**, 2.8.5 baseline **39926d4**, 2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music and 2.8.10 level-range engine changes). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
 
-The 2.8.10 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
+The 2.8.20 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
 
-**Historical checkpoints — not 2.8.10 certification**
+**Historical checkpoints — not 2.8.20 certification**
 
 Earlier checkpoints passed 13 native suites, 74 API checks, client checks, type checking, and renderer generation. Held storage tests exercised late Open, Save ordering, and direct cue registration. Chromium exercised Stop All during field editing, deletion, and imports with a software output and simulated online providers.
 
