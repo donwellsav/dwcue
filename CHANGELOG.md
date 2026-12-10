@@ -2,9 +2,9 @@
 
 This file records changes relative to the previous release. Keep unreleased work separate from released versions; do not count inherited features as new work. Update the relevant section as changes land. A successful build or automated check does not establish live-show readiness.
 
-## Unreleased — 2.8.21 (since v2.8.10)
+## Unreleased — 2.8.22 (since v2.8.10)
 
-Baseline: `v2.8.10`. Versions 2.8.11 to 2.8.20 were internal test builds. Version 2.8.21 advances the build version without rebuilding 2.8.20, and updates release metadata, the website and manual. Commits `c4af964` and `816f763` on `feat/card-update-on-output`.
+Baseline: `v2.8.10`. Versions 2.8.11 to 2.8.21 were internal test builds. Version 2.8.22 publishes the preserved application changes after the unmerged 2.8.21 branch was closed; no prior version is rebuilt. Feature commits `c4af964` and `816f763`.
 
 - **Preview button stops preview.** Pressing a playlist row's preview button again stops the preview instead of starting it over, including a press while it is still starting. Cause: after a show was opened, the app ignored the engine's preview replies, so it never knew a preview was playing. While previewing, the button shows the yellow-and-black Stop look. Normal playback is unchanged.
 - **One background per card.** Each card has a Background colour (matte) that fills the whole card behind every part, so the screen edges are visible while editing, and the same colour shows on Video Output. It is chosen with the shared colour control (presets, picker, fine tuning, hex) on the Cards page and in the card's Properties panel. Starter cards use it instead of a locked "Background" part. An existing card's plain full-card "Background" shape at the bottom becomes the background colour when the card is loaded; other shapes named Background are left as parts. Stored as an optional `background`; missing means black.

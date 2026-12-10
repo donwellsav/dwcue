@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
-**Version:** 2.8.21
-**Source revision:** 2d06784
-**Native engine baseline:** b1ae692
+**Version:** 2.8.22
+**Source revision:** 838ec92
+**Native engine baseline:** b1ae692 (version metadata updated to 2.8.22)
 **Edition:** 10 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. 2.8.21 makes the playlist preview button stop the preview when pressed again, gives each card one background colour, and reworks the Cards page: a parts palette with new parts, Solid/Outline shapes, and a Built-in cards view. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 and 2.8.11 to 2.8.20 were internal test versions.
+This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. 2.8.21 introduced these changes in an internal build; 2.8.22 publishes that preserved work and does not claim a new fullscreen repair. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 and 2.8.11 to 2.8.21 were internal test versions.
 
 The interface captures use generated practice media. The updated macOS captures use silent media with the local audio engine. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
