@@ -1,13 +1,13 @@
 # DonWells Cue — Operator's Manual
 
-**Version:** 2.8.20
-**Source revision:** 798a23c
+**Version:** 2.8.21
+**Source revision:** 2d06784
 **Native engine baseline:** b1ae692
 **Edition:** 10 December 2026 · English · Operator edition
 
 A practical handbook for the person preparing and running audio cues in a live show. Includes same-machine video output, remote control, recovery procedures, and printable checklists.
 
-This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. 2.8.20 makes the playlist preview button stop the preview when pressed again, gives each card one background colour, and reworks the Cards page: a parts palette with new parts, Solid/Outline shapes, and a Built-in cards view. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 and 2.8.11 to 2.8.19 were internal test versions.
+This edition retains the playlist-card, countdown, card-music and Properties workflows from 2.8.2, and updates fullscreen/display recovery, audio recovery, Windows media tools and file access, online-import setup, and portable-export guidance for 2.8.4. 2.8.5 adds the card music level on the card's playlist row, a card music volume that can be set without playing, and a full-size video frame that closes thin edge slivers without stretching. 2.8.10 adds an **Apply changes / Update on output** button on every card's panel, opens Video Output in front of the main window, adds **Shift+Escape** (Stop All and close Video Output), and makes every level control behave like a standard mixing desk: −∞ to +10 dB, with desk fader travel and marks. 2.8.21 makes the playlist preview button stop the preview when pressed again, gives each card one background colour, and reworks the Cards page: a parts palette with new parts, Solid/Outline shapes, and a Built-in cards view. Version 2.8.3 is intentionally skipped; 2.8.6 to 2.8.9 and 2.8.11 to 2.8.20 were internal test versions.
 
 The interface captures use generated practice media. The updated macOS captures use silent media with the local audio engine. **docs/manual-assets/captures.json** records each capture's date, source revision and hash. Equipment photographs remain illustrative.
 
@@ -779,7 +779,7 @@ The switch at the top chooses **Design** (the card designer) or **Built-in cards
 - **Background**: each card has one background colour, filling the whole card behind every part. The filled area shows exactly where the screen is; the dotted area around it is off screen. It is the same setting as **Background** in the card's Properties panel. A card from an earlier version that drew its background as a full-card "Background" part has it turned into this colour when opened; save the show to keep the change.
 - **Add a part**: click a button in the palette: **Text**, **Title + subtitle**, **Lower third**, **Badge**; **Countdown**, **Stopwatch**, **Count to time**, **Progress bar**, **Progress ring**, **Clock 24 h**, **Clock 12 h**, **Analog clock**; **Box**, **Rounded box**, **Circle**, **Box outline**, **Circle outline**, **Line**, **Vertical line**; **Image / video** and **Group**. Your saved parts and **From file…** follow. New parts go in the middle of the card.
 - **Shapes** have a **Solid / Outline** switch: Outline draws only the border and leaves the inside see-through.
-- **Built-in cards**: choose a card from the grouped list on the left, see it large in the middle, and change its settings on the right. **Show on output** puts it on Video Output; **Edit a copy in designer** opens it as an editable card without changing the output. The middle picture is a reduced copy; very thin lines, such as the Grid card's, may not show in it although the output draws them.
+- **Built-in cards**: choose a card from the grouped list on the left, see it large in the middle, and change its settings on the right. **Show on output** puts it on Video Output; **Edit a copy in designer** opens it as an editable card without changing the output. The middle picture is a scaled 1920 × 1080 preview, not a capture of Video Output. The Grid preview has been observed to omit its grid lines; its cause and behaviour on a physical output have not been verified.
 
 **Operate a playlist card**
 
@@ -1207,11 +1207,11 @@ The default **Escape** Stop All shortcut works while editing, including in the l
 
 ### About this edition
 
-This edition covers **2.8.20**, using code/version baseline **798a23c** (2.8.10 baseline **b1ae692**, 2.8.5 baseline **39926d4**, 2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music and 2.8.10 level-range engine changes). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
+This edition covers **2.8.21**, using code/version baseline **2d06784** (2.8.10 baseline **b1ae692**, 2.8.5 baseline **39926d4**, 2.8.4 baseline **7dad493**, production-recovery behavior **0680500**, native-engine behavior **8bad681**, plus the 2.8.5 card-music and 2.8.10 level-range engine changes). These identify source, not a separately inspected installed app or engine. Existing 2.8.1 and earlier captures retain their real revisions, dates and hashes in **docs/manual-assets/captures.json**; they are not new 2.8.4 captures. Version labels and recovery messages can differ from these illustrations.
 
-The 2.8.20 recovery check passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
+The checks recorded for 2.8.20 passed cross-host JavaScript/contracts and 14 device-free native fixture groups on macOS arm64, plus client typecheck/static generation and repository-safety checks. Fake displays, mocked import tools and this host's fixtures do not establish native Windows behavior, mixed-DPI/fullscreen coverage, HDMI hot-plug/relock, physical audio recovery or packaged offline conversion. Rehearse those on the actual installation.
 
-**Historical checkpoints — not 2.8.20 certification**
+**Historical checkpoints — not 2.8.21 certification**
 
 Earlier checkpoints passed 13 native suites, 74 API checks, client checks, type checking, and renderer generation. Held storage tests exercised late Open, Save ordering, and direct cue registration. Chromium exercised Stop All during field editing, deletion, and imports with a software output and simulated online providers.
 
