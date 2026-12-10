@@ -12,17 +12,27 @@
           <Btn v-if="!detachedHost" type="button" icon="close" text="" aria-label="Hide Cards" title="Hide Cards" @click="emit('hide')" />
         </div>
       </template>
-      <template #built-in-cards="{ edit }">
-        <section class="builtin-cards" aria-label="Built-in cards">
-          <header class="builtin-cards__header">
-            <label><input type="checkbox" :checked="voStatus?.testCard === true" :disabled="!voStatus?.open" @change="onVideoOutputTestCardChange">Show built-in card</label>
-          </header>
-          <p class="cards-workspace__help">{{ voStatus?.testCard ? 'Live on output · edits update its picture.' : 'Output stays unchanged until Show is enabled.' }}</p>
-          <p v-if="settingsError || voStatus?.testCardError" class="cards-workspace__error" role="alert">{{ settingsError || voStatus?.testCardError }}</p>
-          <Btn v-if="canRetryTestCardConfig" type="button" text="Retry saving card settings" @click="retryVideoOutputTestCardConfig" />
-          <Btn v-if="voTestCardConfig.cardType !== 'audioSync'" type="button" text="Edit a copy in designer" :disabled="!voStatus" title="Open these visual settings as an editable draft; output remains unchanged" @click="edit(voTestCardConfig)" />
-          <TestCardControls :config="voTestCardConfig" :disabled="!voStatus" @change="onVideoOutputTestCardConfigChange" />
-        </section>
+      <template #built-in-view="{ edit }">
+        <!-- Built-in cards: pick on the left, see it large in the middle, set it up on the right. -->
+        <div class="builtin-view">
+          <aside class="builtin-view__list" aria-label="Choose a built-in card">
+            <TestCardControls part="picker" :config="voTestCardConfig" :disabled="!voStatus" @change="onVideoOutputTestCardConfigChange" />
+          </aside>
+          <section class="builtin-view__stage" aria-label="Built-in card preview">
+            <header class="builtin-view__bar">
+              <strong>{{ t(`testCard.presets.${chosenPresetId}`) }}</strong>
+              <span class="builtin-view__state" :class="{ live: voStatus?.testCard }">{{ voStatus?.testCard ? 'On output' : voStatus?.open ? 'Not on output' : 'Video Output is closed' }}</span>
+              <label class="builtin-view__toggle"><input type="checkbox" :checked="voStatus?.testCard === true" :disabled="!voStatus?.open" @change="onVideoOutputTestCardChange">Show on output</label>
+              <Btn v-if="voTestCardConfig.cardType !== 'audioSync'" type="button" icon="edit" text="Edit a copy in designer" :disabled="!voStatus" title="Open these visual settings as an editable card; output stays unchanged" @click="edit(voTestCardConfig)" />
+            </header>
+            <p v-if="settingsError || voStatus?.testCardError" class="cards-workspace__error" role="alert">{{ settingsError || voStatus?.testCardError }}</p>
+            <Btn v-if="canRetryTestCardConfig" type="button" text="Retry saving card settings" @click="retryVideoOutputTestCardConfig" />
+            <div class="builtin-view__picture"><BuiltInCardPreview :config="voTestCardConfig" /></div>
+          </section>
+          <aside class="builtin-view__settings" aria-label="Built-in card settings">
+            <TestCardControls part="settings" :config="voTestCardConfig" :disabled="!voStatus" @change="onVideoOutputTestCardConfigChange" />
+          </aside>
+        </div>
       </template>
     </CardEditor>
   </section>
@@ -33,6 +43,8 @@
 import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef } from 'vue';
 import CardEditor from './CardEditor.vue';
 import TestCardControls from '../TestCardControls.vue';
+import BuiltInCardPreview from './BuiltInCardPreview.vue';
+import { TEST_CARD_PRESETS, type TestCardConfig } from '../../../electron/test-card-config.mjs';
 import Btn from '../Btn.vue';
 import { operatorDocumentKey } from '~/utils/operatorDocument';
 import { useBuiltInCardOutput } from '~/composables/useBuiltInCardOutput';
@@ -110,6 +122,12 @@ const showProjectSettings = useState('showProjectSettings', () => false);
 const settingsTab = useState('projectSettingsTab', () => 'audio');
 function openOutputSettings() { settingsTab.value = 'video'; showProjectSettings.value = true; }
 const settingsError = ref('');
+const { t } = useLocalization();
+// The built-in card currently set up, for the preview heading.
+const chosenPresetId = computed(() => {
+  const config = voTestCardConfig.value;
+  return (TEST_CARD_PRESETS.find(preset => preset.cardType === config.cardType && (!preset.barsType || preset.barsType === config.bars?.type)) ?? TEST_CARD_PRESETS[0])!.id;
+});
 const {
   status: voStatus, config: voTestCardConfig, canRetry: canRetryTestCardConfig,
   setEnabledFromEvent: onVideoOutputTestCardChange,
@@ -128,6 +146,19 @@ onBeforeUnmount(() => { clearInterval(closeWatch); themeObserver?.disconnect(); 
 .cards-detached-placeholder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-md); color: var(--color-text-secondary); }
 .cards-detached-placeholder h2 { margin: 0; font-size: var(--type-panel-title-size); }
 .cards-detached-placeholder > div { display: flex; gap: var(--spacing-sm); }
+.builtin-view { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr) minmax(300px, 380px); gap: var(--spacing-xs); }
+.builtin-view > * { min-height: 0; overflow-x: hidden; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--control-radius); background: var(--color-surface); padding: var(--spacing-xs); }
+.builtin-view__stage { display: flex; flex-direction: column; gap: var(--spacing-xs); overflow: hidden; }
+.builtin-view__bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.builtin-view__bar strong { font-size: 14px; }
+.builtin-view__state { font-size: 11.5px; color: var(--color-text-secondary); margin-inline-end: auto; }
+.builtin-view__state.live { color: var(--state-playing, var(--color-accent)); font-weight: 600; }
+.builtin-view__toggle { display: flex; align-items: center; gap: 5px; font-size: 12.5px; }
+.builtin-view__picture { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+@container cards-editor (max-width: 999px) {
+  .builtin-view { grid-template-columns: 170px minmax(0, 1fr); grid-template-rows: minmax(220px, 1fr) auto; }
+  .builtin-view__settings { grid-column: 1 / -1; max-height: 45cqh; }
+}
 .builtin-cards { padding: var(--spacing-xs); min-width: 0; }
 .builtin-cards__header { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .builtin-cards__header h3 { margin: 0 auto 0 0; font-size: 12px; font-weight: 600; }

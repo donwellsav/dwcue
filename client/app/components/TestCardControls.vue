@@ -1,9 +1,21 @@
 <template>
-  <div class="test-card-controls">
+  <!-- part="picker": only the grouped list of built-in cards (Cards screen left column). -->
+  <div v-if="part === 'picker'" class="builtin-picker" role="group" aria-label="Built-in cards">
+    <section v-for="group in presetGroups" :key="group.label" class="builtin-picker__group">
+      <h5>{{ group.label }}</h5>
+      <button v-for="id in group.ids" :key="id" type="button" class="builtin-picker__card" :class="{ chosen: selectedPresetId === id }"
+        :aria-pressed="selectedPresetId === id" :disabled="disabled" @click="onPresetChange(id)">{{ t(`testCard.presets.${id}`) }}</button>
+    </section>
+    <div class="builtin-picker__order">
+      <Btn type="button" text="" icon="arrow_upward" title="Move the chosen card earlier in the cycling order" aria-label="Move the chosen card earlier" :disabled="disabled || presetOrder.indexOf(selectedPresetId) === 0" @click="stepPreset(selectedPresetId, -1)" />
+      <Btn type="button" text="" icon="arrow_downward" title="Move the chosen card later in the cycling order" aria-label="Move the chosen card later" :disabled="disabled || presetOrder.indexOf(selectedPresetId) === presetOrder.length - 1" @click="stepPreset(selectedPresetId, 1)" />
+    </div>
+  </div>
+  <div v-else class="test-card-controls" :class="{ 'test-card-controls--settings': part === 'settings' }">
     <fieldset class="test-card-fieldset" :disabled="disabled">
       <legend>{{ t('testCard.cardType') }}</legend>
       <div class="test-card-grid test-card-grid--two test-card-preset-row">
-        <div class="builtin-preset-choice"><InlineChoicePicker class="test-card-preset" :label="t('testCard.preset')" :value="selectedPresetId"
+        <div v-if="part !== 'settings'" class="builtin-preset-choice"><InlineChoicePicker class="test-card-preset" :label="t('testCard.preset')" :value="selectedPresetId"
           :options="presetOptions" :disabled="disabled" @change="onPresetChange" />
           <Btn v-if="!visualOnly" type="button" text="" icon="arrow_back" title="Move this card earlier in the list" aria-label="Move this card earlier in the list" :disabled="disabled || presetOrder.indexOf(selectedPresetId) === 0" @click="stepPreset(selectedPresetId, -1)" />
           <Btn v-if="!visualOnly" type="button" text="" icon="arrow_forward" title="Move this card later in the list" aria-label="Move this card later in the list" :disabled="disabled || presetOrder.indexOf(selectedPresetId) === presetOrder.length - 1" @click="stepPreset(selectedPresetId, 1)" />
@@ -12,6 +24,17 @@
           <span>{{ t('testCard.name') }}</span>
           <input :value="config.name" type="text" maxlength="120" @input="updateName">
         </label>
+      </div>
+      <!-- Built-in cards sorted into groups, one button per card, instead of a
+           single long list. The pull-down above still holds the custom order. -->
+      <div v-if="part !== 'settings'" class="builtin-groups" role="group" aria-label="Built-in cards by type">
+        <section v-for="group in presetGroups" :key="group.label" class="builtin-group">
+          <h5>{{ group.label }}</h5>
+          <div class="builtin-group__cards">
+            <button v-for="id in group.ids" :key="id" type="button" class="builtin-group__card" :class="{ chosen: selectedPresetId === id }"
+              :aria-pressed="selectedPresetId === id" :disabled="disabled" @click="onPresetChange(id)">{{ t(`testCard.presets.${id}`) }}</button>
+          </div>
+        </section>
       </div>
       <div class="test-card-checks">
         <CheckControl :label="t('testCard.showInfo')" :checked="config.showInfo" @change="update({ showInfo: $event })" />
@@ -198,8 +221,8 @@
       <p class="test-card-help">{{ t('testCard.ledSize', { width: ledWidth, height: ledHeight }) }}</p>
     </fieldset>
 
+    <details class="test-card-fold"><summary>{{ t('testCard.cardLayout') }}</summary>
     <fieldset class="test-card-fieldset" :disabled="disabled">
-      <legend>{{ t('testCard.cardLayout') }}</legend>
       <div class="test-card-checks">
         <CheckControl v-if="!visualOnly" :label="t('testCard.fixedCardSize')" :checked="config.windowed" @change="setWindowed" />
         <CheckControl
@@ -244,9 +267,10 @@
         </div>
       </template>
     </fieldset>
+    </details>
 
+    <details class="test-card-fold"><summary>{{ t('testCard.mask') }}</summary>
     <fieldset class="test-card-fieldset" :disabled="disabled">
-      <legend>{{ t('testCard.mask') }}</legend>
       <div class="test-card-image-row">
         <CheckControl :label="t('testCard.enableMask')" :checked="config.mask.enabled" :disabled="!config.mask.image" @change="updateMask({ enabled: $event })" />
         <CheckControl
@@ -268,6 +292,7 @@
       <p v-if="imageStatus.mask === 'reading'" class="test-card-help" role="status">{{ t('testCard.checkingImage') }}</p>
       <p v-if="imageStatus.mask === 'invalid'" class="test-card-error" role="alert">{{ t('testCard.imageRejected') }}</p>
     </fieldset>
+    </details>
   </div>
 </template>
 
@@ -343,7 +368,10 @@ const props = withDefaults(defineProps<{
   config: TestCardConfig;
   disabled?: boolean;
   visualOnly?: boolean;
+  /** 'picker' = only the card list; 'settings' = everything but the list; default both. */
+  part?: 'all' | 'picker' | 'settings';
 }>(), {
+  part: 'all',
   disabled: false,
 });
 const emit = defineEmits<{
@@ -389,6 +417,15 @@ const DEGHOST_SPEEDS = [
 ] as const;
 
 const { ordered: presetOrder, step: stepPreset } = useCardOrder('video-card-built-in-order', computed(() => TEST_CARD_PRESETS.map(preset => preset.id)));
+const presetGroupDefs = [
+  { label: 'Show cards', ids: ['alteka', 'placeholder'] },
+  { label: 'Colour bars', ids: ['bars-smpte', 'bars-simple', 'bars-arib', 'bars-hdr', 'bars-sdi', 'bars-single'] },
+  { label: 'Alignment and test', ids: ['grid', 'ramp', 'deghost', 'led'] },
+  { label: 'Sync', ids: ['audio-sync'] },
+];
+const presetGroups = computed(() => presetGroupDefs
+  .map(group => ({ label: group.label, ids: group.ids.filter(id => TEST_CARD_PRESETS.some(preset => preset.id === id) && (!props.visualOnly || id !== 'audio-sync')) }))
+  .filter(group => group.ids.length));
 const presetOptions = computed(() => presetOrder.value.filter(id => !props.visualOnly || id !== 'audio-sync').map(id => ({ value: id, label: t(`testCard.presets.${id}`) })));
 const selectedPresetId = computed(() => {
   const match = TEST_CARD_PRESETS.find((preset) => preset.cardType === props.config.cardType
@@ -585,6 +622,29 @@ async function pickImage(files: FileList | undefined, target: ImageTarget): Prom
 
 
 <style>
+.builtin-picker { display: flex; flex-direction: column; gap: 8px; }
+.builtin-picker__group { display: flex; flex-direction: column; gap: 2px; }
+.builtin-picker__group h5 { margin: 0 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--color-text-secondary); }
+.builtin-picker__card { text-align: start; padding: 5px 8px; min-height: 28px; font-size: 12.5px; border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; color: var(--color-text-primary); cursor: pointer; }
+.builtin-picker__card:hover:not(:disabled) { background: var(--color-surface-hover); }
+.builtin-picker__card.chosen { border-color: var(--color-accent); background: var(--color-accent-bg); font-weight: 600; }
+.builtin-picker__order :deep(.btn) { flex: 1; min-width: 0; }
+.builtin-picker__order { display: flex; gap: 4px; padding-top: 4px; border-top: 1px solid var(--color-border); }
+.test-card-controls.test-card-controls--settings { display: flex; flex-direction: column; gap: 0; grid-template-columns: none; }
+.test-card-controls--settings .test-card-fieldset { border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; margin: 0; padding: 6px 2px 8px; }
+.test-card-controls--settings legend { float: left; width: 100%; padding: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-text-secondary); }
+.test-card-controls--settings legend + * { clear: both; }
+.test-card-controls--settings .test-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.test-card-controls--settings .test-card-preset-row { grid-template-columns: minmax(0, 1fr); }
+.test-card-controls--settings .test-card-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+.builtin-groups { display: grid; gap: 6px; margin-block: 4px 8px; }
+.builtin-group h5 { margin: 0 0 3px; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--color-text-secondary); }
+.builtin-group__cards { display: flex; flex-wrap: wrap; gap: 4px; }
+.builtin-group__card { padding: 4px 10px; min-height: 28px; font-size: 12px; border: 1px solid var(--color-border); border-radius: var(--control-radius); background: var(--color-control); color: var(--color-text-primary); cursor: pointer; }
+.builtin-group__card:hover:not(:disabled) { border-color: var(--color-border-strong); }
+.builtin-group__card.chosen { border-color: var(--color-accent); background: var(--color-accent-bg); }
+.test-card-fold { border-top: 1px solid var(--color-border); }
+.test-card-fold > summary { padding: 6px 2px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .builtin-preset-choice { display: flex; align-items: center; gap: var(--spacing-xs); min-width: 0; }
 .builtin-preset-choice > .test-card-preset { flex: 1; min-width: 0; }
 .builtin-preset-choice > .btn { flex: none; }

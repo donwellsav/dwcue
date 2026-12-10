@@ -3,7 +3,12 @@
     <p v-if="error || nativeError" role="alert">{{ error || nativeError }}</p>
     <p v-if="message" role="status">{{ message }}</p>
     <div class="design-workspace">
-    <div class="design-toolbar toolbar">
+    <div class="cards-mode-switch" role="tablist" aria-label="Cards screen">
+      <button type="button" role="tab" :aria-selected="screenMode === 'design'" :class="{ chosen: screenMode === 'design' }" @click="screenMode = 'design'">Design</button>
+      <button type="button" role="tab" :aria-selected="screenMode === 'builtin'" :class="{ chosen: screenMode === 'builtin' }" @click="screenMode = 'builtin'">Built-in cards</button>
+    </div>
+    <div v-if="screenMode === 'builtin'" class="builtin-workspace"><slot name="built-in-view" :edit="editBuiltInAndDesign" /></div>
+    <div v-show="screenMode === 'design'" class="design-toolbar toolbar">
       <button class="new-card" :disabled="busy" @click="newCard('blank')">New blank card</button>
       <button :disabled="busy || !connected" @click="importCard(false)">Open…</button>
       <button :disabled="busy || !connected" title="Export a portable card file" @click="exportCard">Export…</button>
@@ -23,11 +28,33 @@
       <button @click="attempt(() => replace(pending!, pendingPresetKey, pendingDestination))">Replace draft</button><button @click="pending = null; pendingDestination = null">Keep editing</button></div>
     <ul v-if="diagnostics.length" role="alert"><li v-for="item in diagnostics" :key="item">{{ item }}</li></ul>
     <details v-if="warnings.length"><summary>Font portability/style notes</summary><p v-for="warning in warnings" :key="warning">{{ warning }}</p></details>
-    <div class="workspace" :class="{ 'has-selection': selected }">
+    <div v-show="screenMode === 'design'" class="workspace" :class="{ 'has-selection': selected }">
       <aside class="layers" aria-label="Card parts">
         <section class="parts-list" aria-label="Card parts">
         <h4 class="workspace-panel-header">Parts <span>{{ layers.length }}</span></h4>
-        <div class="part-tools" aria-label="Add a part"><select aria-label="Add a part" value="" :disabled="busy" @change="addPartChoice"><option value="">+ Part</option><optgroup label="Time tools"><option value="timer">Countdown timer</option><option value="stopwatch">Stopwatch</option><option value="target">Countdown to time</option><option value="timer-bar">Timer progress bar</option><option value="timer-ring">Timer progress ring</option><option value="clock-24">Time of day · 24 hour</option><option value="clock-12">Time of day · 12 hour</option><option value="clock-analog">Analog clock</option></optgroup><optgroup label="Other parts"><option v-for="kind in ['text', 'shape', 'group'] as const" :key="kind" :value="kind">{{ kind }}</option></optgroup><optgroup v-if="presets.length" label="Insert saved parts"><option v-for="preset in presets" :key="preset.key" :value="`preset:${preset.key}`" :disabled="!connected || !!preset.error">{{ preset.name }}{{ preset.error ? ' — unreadable' : '' }}</option></optgroup><option value="import" :disabled="!connected">Insert .dwcard…</option></select><button :disabled="busy || !connected" @click="media">+ Media</button></div>
+        <!-- A real parts palette instead of a pull-down: one button per part,
+             grouped, added to the middle of the card (or into the selected group). -->
+        <div class="part-palette" aria-label="Add a part">
+          <section v-for="group in partPalette" :key="group.label" class="part-palette__group">
+            <h5>{{ group.label }}</h5>
+            <div class="part-palette__grid">
+              <button v-for="part in group.parts" :key="part.id" type="button" class="part-palette__button" :disabled="busy || (part.id === 'media' && !connected)" :title="part.title" @click="addPalettePart(part.id)">
+                <span class="material-symbols-rounded" aria-hidden="true">{{ part.icon }}</span><span>{{ part.label }}</span>
+              </button>
+            </div>
+          </section>
+          <section class="part-palette__group">
+            <h5>Saved parts</h5>
+            <div class="part-palette__grid">
+              <button v-for="preset in presets" :key="preset.key" type="button" class="part-palette__button" :disabled="busy || !connected || !!preset.error" :title="preset.error ? `${preset.name} — unreadable` : `Insert ${preset.name}`" @click="recall(preset.key, true)">
+                <span class="material-symbols-rounded" aria-hidden="true">bookmark</span><span>{{ preset.name }}</span>
+              </button>
+              <button type="button" class="part-palette__button" :disabled="busy || !connected" title="Insert parts from a .dwcard file" @click="importCard(true)">
+                <span class="material-symbols-rounded" aria-hidden="true">file_open</span><span>From file…</span>
+              </button>
+            </div>
+          </section>
+        </div>
         <div class="layer-items" role="group" aria-label="Parts in canvas">
         <template v-for="entry in layers" :key="entry.module.id">
         <div v-if="editingLayerId === entry.module.id" class="layer-button layer-rename" :style="{ paddingLeft: `${8 + entry.depth * 14}px` }"><input :data-layer-rename="entry.module.id" v-model="editingLayerName" maxlength="200" aria-label="Part name" @keydown.enter.prevent="commitLayerRename(entry.module)" @keydown.esc.prevent="cancelLayerRename" @blur="commitLayerRename(entry.module)"></div>
@@ -43,6 +70,10 @@
         <select aria-label="Canvas size preset" title="Canvas size preset" value="" @change="canvasPreset(takeChoice($event))"><option value="">Size preset…</option><option v-for="size in canvasSizes" :key="size.id" :value="size.id">{{ size.label }}</option></select>
         <label>W <input aria-label="Canvas width in pixels" type="number" min="1" max="16384" step="any" v-model.number="canvasWidth"></label><label>H <input aria-label="Canvas height in pixels" type="number" min="1" max="16384" step="any" v-model.number="canvasHeight"></label><button title="Resize canvas; existing parts keep their positions and sizes" @click="resizeCanvas">Resize</button>
         <label>Output <select aria-label="Card output sizing" title="Match height scales proportionally; narrow outputs can crop the sides. Whole card fits without cropping. Apply sends this setting to output." :value="document.outputFit" @change="edit(card => { card.outputFit = value($event) as CardDocument['outputFit']; })"><option value="height">Fit height</option><option value="contain">Whole card</option></select></label><span>Draft preview</span>
+        <InlineColorPicker label="Background" :value="document.background || '#000000'" fine-tune opaque
+          :extra-presets="backgroundColorPresets.map(preset => preset.color)"
+          title="Background (matte) colour behind every part; it fills the whole screen on output"
+          @change="edit(card => { card.background = $event; })" />
       </div>
       <CardScene :document="document" :font-document="fontDocument" :editable="props.active !== false" :selected-id="selectedId" :project-bands="projectBands"
         @select="selectedId = $event" @move="moveLayer" @resize="resizeLayer" @diagnostics="diagnostics = $event" @warnings="warnings = $event" /></div>
@@ -113,7 +144,7 @@
             <button class="plain-text" title="Keep words and use the base text style" @click="update(module => { module.text = module.runs.map(run => run.text).join(''); module.runs = []; })">Use plain text</button>
           </template>
         </section>
-        <div v-if="selected.kind === 'shape'" class="background-fill text-field"><label>Fill <input type="color" :value="selected.fill" @input="update(module => { module.fill = value($event); })"></label>
+        <div v-if="selected.kind === 'shape'" class="background-fill text-field"><div class="shape-style-toggle" role="group" aria-label="Shape style"><button type="button" :class="{ chosen: !shapeIsOutline(selected) }" :aria-pressed="!shapeIsOutline(selected)" title="Filled with the fill colour" @click="setShapeStyle('solid')">Solid</button><button type="button" :class="{ chosen: shapeIsOutline(selected) }" :aria-pressed="shapeIsOutline(selected)" title="Only the border is drawn; the inside is see-through" @click="setShapeStyle('outline')">Outline</button></div><label>Fill <input type="color" :value="selected.fill.slice(0, 7)" :disabled="shapeIsOutline(selected)" title="Fill colour (Outline shapes have no fill)" @input="update(module => { module.fill = value($event); })"></label>
           <div class="background-presets" role="group" aria-label="Background color presets"><button v-for="preset in backgroundColorPresets" :key="preset.id" type="button" class="background-swatch" :class="{ chosen: selected.fill.toUpperCase() === preset.color }" :style="{ backgroundColor: preset.color }" :title="preset.name" :aria-label="`Use ${preset.name} background`" :aria-pressed="selected.fill.toUpperCase() === preset.color" @click="update(module => { module.fill = preset.color; })"></button></div>
         </div>
         <section v-if="selected.kind === 'timer'" class="timer-sharing text-field"><label>Source <select title="Displays sharing a source stay synchronized" :value="selected.timerId" @change="update(module => { module.timerId = value($event); })"><option v-for="(timer, index) in document.timers" :key="timer.id" :value="timer.id">{{ index + 1 }} · {{ timer.name || 'Unnamed source' }} · {{ timerDisplayCounts.get(timer.id) || 0 }} display(s)</option></select></label><button :disabled="(timerDisplayCounts.get(selected.timerId) || 0) < 2" title="Copy setup for this display only. Other displays keep their source; this copy starts stopped on Apply. Undo rejoins the original." @click="independentTimer">Independent</button></section>
@@ -162,7 +193,6 @@
       <details class="card-library folding-panel" open><summary class="workspace-panel-header">Cards <span>{{ presets.length + catalog.length }}</span></summary>
         <div class="preset-tiles" @wheel.prevent="scrollCardPreviews"><template v-if="!presets.length"><span class="preset-group-label">My cards</span><span class="preset-empty">No saved cards yet</span></template><template v-for="entry in orderedCards" :key="entry.key"><span v-if="cardGroupLabel(entry)" class="preset-group-label">{{ cardGroupLabel(entry) }}</span><button class="preset-tile" :class="{ 'is-editing': currentPresetKey === entry.key, 'is-live': outputSelected && appliedPresetOrigin?.cardId === active?.id && appliedPresetOrigin?.key === entry.key }" :aria-pressed="currentPresetKey === entry.key" :disabled="busy || (!entry.template && !connected) || !!entry.error" :draggable="!busy && !entry.error" :title="entry.error || `${entry.name} — ${entry.template ? 'start an editable copy' : 'open to edit'}; drag to rearrange`" @click="entry.template ? newCard(entry.key) : recall(entry.key)" @dragstart="draggedPreset = entry.key" @dragover.prevent @drop.prevent="movePreset(draggedPreset, entry.key); draggedPreset = ''" @dragend="draggedPreset = ''" @keydown.alt.left.prevent="stepPreset(entry.key, -1)" @keydown.alt.up.prevent="stepPreset(entry.key, -1)" @keydown.alt.right.prevent="stepPreset(entry.key, 1)" @keydown.alt.down.prevent="stepPreset(entry.key, 1)"><CardThumbnail :card="entry.card" :preset-key="entry.template ? undefined : entry.key" :revision="libraryRevision" :font-document="fontDocument" :project-bands="projectBands" /><span class="preset-tile__name">{{ entry.name }}</span><span v-if="outputSelected && appliedPresetOrigin?.cardId === active?.id && appliedPresetOrigin?.key === entry.key" class="preset-tile__live">Live</span></button></template></div>
       </details>
-      <details class="builtin-settings folding-panel"><summary class="workspace-panel-header"><span>Built-in cards</span></summary><slot name="built-in-cards" :edit="editBuiltIn" /></details>
     </div>
     <section class="card-output-state" aria-label="Card output">
       <div class="output-summary" role="status"><strong>{{ outputSelected ? 'Picture: custom card' : builtInSelected ? 'Picture: built-in card' : 'Picture: cue' }}</strong><span class="applied-name">{{ active ? `Applied: ${active.name}` : 'No card applied' }}</span></div>
@@ -192,6 +222,8 @@ import { cardFontFamilies, cardFontRevision, prepareCardFonts } from '~/utils/ca
 import { prepareCardImages } from '~/utils/cardImages';
 import { useCardStudio } from '~/composables/useCardStudio';
 import CardScene from './CardScene.vue';
+import InlineColorPicker from '../InlineColorPicker.vue';
+import { buildCardPart, type CardPartId } from '~/utils/cardParts';
 import CardAssignment from './CardAssignment.vue';
 import CardThumbnail from './CardThumbnail.vue';
 import CardTimerControls from './CardTimerControls.vue';
@@ -386,6 +418,79 @@ function addPartChoice(event: Event) {
   if (tool) { add(tool.kind, tool.options); return; }
   if (['text', 'shape', 'group'].includes(choice)) add(choice as CardModuleKind);
 }
+const partPalette = [
+  { label: 'Text', parts: [
+    { id: 'text', label: 'Text', icon: 'title', title: 'A line or block of text' },
+    { id: 'title-subtitle', label: 'Title + subtitle', icon: 'subtitles', title: 'A title with a smaller line under it' },
+    { id: 'lower-third', label: 'Lower third', icon: 'call_to_action', title: 'Name and role on a bar along the bottom' },
+    { id: 'badge', label: 'Badge', icon: 'label', title: 'A small rounded label, such as LIVE' },
+  ] },
+  { label: 'Time', parts: [
+    { id: 'timer', label: 'Countdown', icon: 'timer', title: 'Counts down from a set time' },
+    { id: 'stopwatch', label: 'Stopwatch', icon: 'timer_play', title: 'Counts up from zero' },
+    { id: 'target', label: 'Count to time', icon: 'event', title: 'Counts down to a date and time' },
+    { id: 'timer-bar', label: 'Progress bar', icon: 'linear_scale', title: 'A countdown shown as a bar' },
+    { id: 'timer-ring', label: 'Progress ring', icon: 'progress_activity', title: 'A countdown shown as a ring' },
+    { id: 'clock-24', label: 'Clock 24 h', icon: 'schedule', title: 'Time of day, 24 hour' },
+    { id: 'clock-12', label: 'Clock 12 h', icon: 'nest_clock_farsight_digital', title: 'Time of day, 12 hour' },
+    { id: 'clock-analog', label: 'Analog clock', icon: 'nest_clock_farsight_analog', title: 'A clock face with hands' },
+  ] },
+  { label: 'Shapes', parts: [
+    { id: 'box', label: 'Box', icon: 'crop_square', title: 'A filled rectangle' },
+    { id: 'rounded-box', label: 'Rounded box', icon: 'rounded_corner', title: 'A rectangle with rounded corners' },
+    { id: 'circle', label: 'Circle', icon: 'circle', title: 'A filled circle' },
+    { id: 'box-outline', label: 'Box outline', icon: 'check_box_outline_blank', title: 'A rectangle drawn as an outline' },
+    { id: 'circle-outline', label: 'Circle outline', icon: 'radio_button_unchecked', title: 'A circle drawn as an outline' },
+    { id: 'line-h', label: 'Line', icon: 'horizontal_rule', title: 'A horizontal line' },
+    { id: 'line-v', label: 'Vertical line', icon: 'more_vert', title: 'A vertical line' },
+  ] },
+  { label: 'Media and layout', parts: [
+    { id: 'media', label: 'Image / video', icon: 'image', title: 'Pick a picture or video file' },
+    { id: 'group', label: 'Group', icon: 'folder', title: 'An empty group to hold other parts' },
+  ] },
+] as const;
+const builtParts = new Set<string>(['box-outline', 'circle-outline', 'title-subtitle', 'lower-third', 'badge', 'box', 'rounded-box', 'circle', 'line-h', 'line-v']);
+function addPalettePart(id: string) {
+  if (busy.value) return;
+  if (id === 'media') { if (connected.value) media(); return; }
+  // The palette always adds a new part to the card itself, not into whatever
+  // group happens to be selected (a new group is selected as soon as it is added).
+  selectedId.value = '';
+  if (!builtParts.has(id)) { addPartChoice({ target: { value: id } } as unknown as Event); return; }
+  attempt(() => {
+    let created = '';
+    const parentId = selected.value?.kind === 'group' ? selectedId.value : '';
+    draft.edit(card => {
+      const part = buildCardPart(id as CardPartId, card);
+      const parent = parentId ? findModule(card.modules, parentId) : undefined;
+      // Inside a group, positions are relative to the group's box.
+      if (parent) { part.x = Math.max(0, Math.round((parent.width - part.width) / 2)); part.y = Math.max(0, Math.round((parent.height - part.height) / 2)); }
+      (parent?.children ?? card.modules).push(part);
+      created = part.id;
+    });
+    selectedId.value = created;
+  });
+}
+// Outline = the inside is fully see-through and only the border is drawn.
+function shapeIsOutline(module: CardModule) { return /^#[0-9a-f]{6}00$/iu.test(module.fill); }
+function setShapeStyle(style: 'solid' | 'outline') {
+  update(module => {
+    if (style === 'outline') {
+      if (shapeIsOutline(module)) return;
+      const colour = module.fill.slice(0, 7);
+      if (module.borderWidth <= 0) { module.borderWidth = Math.max(4, Math.round(Math.min(module.width, module.height) / 40)); module.borderColor = colour; }
+      module.fill = `${colour}00`;
+    } else {
+      if (!shapeIsOutline(module)) return;
+      module.fill = module.borderWidth > 0 ? module.borderColor.slice(0, 7) : module.fill.slice(0, 7);
+      module.borderWidth = 0;
+    }
+  });
+}
+function findModule(modules: CardModule[], id: string): CardModule | undefined {
+  for (const module of modules) { if (module.id === id) return module; const found = findModule(module.children, id); if (found) return found; }
+  return undefined;
+}
 let disposed = false;
 onBeforeUnmount(() => { disposed = true; });
 const value = (event: Event) => (event.target as HTMLInputElement).value;
@@ -434,6 +539,9 @@ const selectedPatternConfig = computed(() => selected.value?.kind === 'pattern' 
 function changePattern(config: TestCardConfig) {
   update(module => { module.pattern = cardPatternFromConfig(config); });
 }
+// Design = the card designer; Built-in cards = choose, preview and set up the built-in cards.
+const screenMode = ref<'design' | 'builtin'>('design');
+function editBuiltInAndDesign(config: TestCardConfig) { editBuiltIn(config); screenMode.value = 'design'; }
 function editBuiltIn(config: TestCardConfig) {
   attempt(() => stage(createVisualCard(config)));
 }
@@ -513,6 +621,8 @@ function replaceSelectedMedia() { void native(async () => {
 function media() { void native(async () => { const destination = draft; const asset = await window.cardStudio!.importMedia(); if (disposed || !asset) return; if (destination !== draft) throw new Error('Draft changed while selecting media. Import into the new draft when ready.'); const module = createCardModule(asset.mime.startsWith('image/') ? 'image' : 'video'); module.assetId = asset.id; module.name = asset.name; edit(card => { card.assets.push(asset); card.modules.push(module); }); selectedId.value = module.id; }); }
 watch(editRequest, request => {
   if (!request) return;
+  // A card sent here for editing always shows in the designer.
+  screenMode.value = 'design';
   try { initialized = true; stage(request.document, undefined, request.context); }
   catch (cause) { error.value = String(cause); }
   finally { if (editRequest.value?.token === request.token) editRequest.value = null; }
@@ -822,5 +932,53 @@ fieldset { border: 1px solid var(--color-border); padding: var(--spacing-sm); mi
   .inspector .text-appearance, .inspector .timer-color-settings { gap: 6px; }
   .inspector label { gap: 2px; }
   .inspector .timer-band-grid label { row-gap: 2px; }
+}
+/* ---- Cards page layout (2.8.16) -------------------------------------------
+   Parts palette and parts list on the left, the canvas as large as possible
+   in the middle, the selected part's settings in a full-height column on the
+   right, and the card library across the bottom. Closed panels give their
+   space back. */
+.canvas-heading, .canvas-heading:is(*) { flex-wrap: wrap; row-gap: 4px; }
+.canvas-heading > label:last-of-type { font-size: 12px; }
+.canvas-heading > span { display: none; }
+.layers { overflow-x: hidden; overflow-y: auto; }
+.parts-list { min-height: 0; overflow: visible; flex: 1 0 auto; }
+.layer-items { flex: none; min-height: 60px; overflow: visible; }
+.cards-mode-switch { display: flex; gap: 2px; padding: 2px; align-self: flex-start; border: 1px solid var(--color-border); border-radius: var(--control-radius); background: var(--color-surface); }
+.cards-mode-switch button { min-height: 28px; padding: 3px 14px; font-size: 12.5px; border: 0; box-shadow: none; background: transparent; }
+.cards-mode-switch button.chosen { background: var(--color-accent-bg); color: var(--color-text-primary); font-weight: 600; }
+.builtin-workspace { flex: 1; min-height: 0; display: flex; }
+.shape-style-toggle { display: flex; gap: 3px; grid-column: 1 / -1; margin-bottom: 6px; }
+.shape-style-toggle button { flex: 1; min-height: 28px; font-size: 12px; }
+.shape-style-toggle button.chosen { border-color: var(--color-accent); background: var(--color-accent-bg); }
+.part-palette { display: grid; gap: 6px; padding-block: 4px 6px; border-bottom: 1px solid var(--color-border); }
+.part-palette__group h5 { margin: 2px 0 3px; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--color-text-secondary); }
+.part-palette__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+.part-palette__button { justify-content: flex-start; gap: 5px; min-height: 28px; padding: 3px 6px; font-size: 11.5px; text-align: start; background: var(--color-surface-raised, var(--color-control)); }
+.part-palette__button > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.part-palette__button .material-symbols-rounded { flex: none; font-size: 16px; color: var(--color-text-secondary); }
+.workspace > .card-library[open] { height: 168px; max-height: none; }
+.workspace > .inspector { overflow-x: hidden; }
+.workspace > .builtin-settings[open] { height: 300px; max-height: 300px; overflow-y: auto; }
+.workspace > .card-library:not([open]), .workspace > .builtin-settings:not([open]) { height: auto; min-height: 0; max-height: none; }
+/* Narrower windows: canvas on top, the part's settings under it, and the
+   whole area scrolls instead of squeezing panels to nothing. */
+.workspace, .workspace:not(.has-selection) { grid-template-rows: minmax(260px, 58cqh) auto auto auto; grid-template-areas: 'parts canvas' 'parts inspector' 'library library' 'builtin builtin'; overflow-y: auto; }
+.workspace > .inspector { max-height: none; overflow: visible; }
+@container cards-editor (max-width: 999px) { .part-palette__grid { grid-template-columns: minmax(0, 1fr); } .workspace { grid-template-columns: 170px minmax(0, 1fr); } }
+@container cards-editor (min-width: 1000px) {
+  .workspace, .workspace:not(.has-selection) { grid-template-columns: 250px minmax(0, 1fr) minmax(340px, 420px); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'parts canvas inspector' 'library library library' 'builtin builtin builtin'; }
+  .workspace, .workspace:not(.has-selection) { overflow-y: hidden; }
+  .workspace > .inspector { max-height: none; overflow-y: auto; }
+  .canvas-heading { flex-wrap: wrap; gap: 4px 6px; }
+  .canvas-heading > label:last-of-type { font-size: 12px; }
+  .workspace > .inspector > .property-grid { grid-template-columns: minmax(0, 1fr); }
+  .inspector .effect-settings { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .tool-tile { border-inline-end: 0; padding-block: 4px; border-bottom: 1px solid var(--color-border); }
+  .timer-setup-inspector { grid-template-columns: minmax(0, 1fr); }
+  .duration-fields label { grid-template-columns: auto minmax(44px, 1fr); }
+}
+@container cards-editor (max-width: 560px) {
+  .workspace, .workspace:not(.has-selection) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'canvas' 'inspector' 'parts' 'library' 'builtin'; grid-template-rows: minmax(160px, 1fr) auto auto auto auto; overflow: auto; }
 }
 </style>

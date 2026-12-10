@@ -34,6 +34,8 @@ export interface CardDocument {
   slideshowSeconds?: number;
   /** Fade the card in and out on output (seconds); missing/0 = cut. */
   fadeSeconds?: number;
+  /** Background (matte) colour filling the whole card, behind every part; missing = black. */
+  background?: string;
 }
 export interface CardTimerSnapshot {
   id: string; runId: string; mode: CardTimerDefinition['mode']; running: boolean; valueMs: number;

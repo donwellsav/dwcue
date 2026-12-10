@@ -58,10 +58,8 @@ export function createCardStarter(name: CardStarterPreset) {
   const preset = cardStarterPresets.find(preset => preset.id === name);
   if (!preset) throw new Error('Unknown card starter');
   const card = createCardDocument(); card.name = preset.label;
-  const background = createCardModule('shape');
-  Object.assign(background, { name: 'Background', x: 0, y: 0, width: 1920, height: 1080, locked: true,
-    fill: name === 'chroma-green' ? '#00ff00' : name === 'chroma-blue' ? '#0000ff' : '#101827' });
-  card.modules.push(background);
+  // The card's one background colour; no separate background part.
+  card.background = name === 'chroma-green' ? '#00ff00' : name === 'chroma-blue' ? '#0000ff' : '#101827';
   if (name.startsWith('chroma-')) return validateCardDocument(card);
   function title(text: string, y: number, size: number, height: number): CardModule {
     const module = createCardModule('text');

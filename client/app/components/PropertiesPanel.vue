@@ -22,7 +22,7 @@
         </button>
       </div>
       <Btn v-if="selectedItem.type === 'card'" type="button" icon="open_in_new" text="Cards page" class="card-page-link"
-        title="Open the full Cards page" @click="openCards()" />
+        title="Open this card on the Cards page to edit it" @click="openCardForEditing()" />
       <button class="close-btn" :title="t('actions.close')" :aria-label="t('actions.close')" @click="handleClose">
         <span class="material-symbols-rounded">close</span>
       </button>
@@ -790,6 +790,11 @@ const isQuickPlayItem = computed(() => {
 
 // Tab management
 const { openCards } = useWorkspaceTab();
+// The Cards page opens with this playlist card loaded, ready to edit, not a new card.
+function openCardForEditing() {
+  if (selectedItem.value?.type === 'card') useCardEditRequest().open(`card-item:${selectedItem.value.uuid}`, false);
+  else openCards();
+}
 const activeTab = ref<'basic' | 'playback' | 'output'>(uiMode.value === 'playback' && selectedItem.value?.type === 'audio'
   ? 'playback'
   : 'basic');

@@ -146,6 +146,9 @@ export function validateCardDocument(input) {
   if (slideshow > 0) d.slideshowSeconds = slideshow;
   const fade = numeric(own(v, 'fadeSeconds', 0), 'fade time', 0, 10);
   if (fade > 0) d.fadeSeconds = fade;
+  // Background (matte) colour behind every part; black when missing.
+  const background = own(v, 'background', undefined);
+  if (background !== undefined) d.background = color(background);
   const timerIds = new Set();
   d.timers = list(v.timers, 'timers', 64).map(t => {
     object(t, 'timer');
@@ -177,6 +180,17 @@ export function validateCardDocument(input) {
   });
   const moduleIds = new Set();
   d.modules = list(v.modules, 'modules', 256).map(m => moduleData(m, 0, moduleIds));
+  // One background per card. Older cards drew it as a full-card "Background"
+  // shape at the bottom; that becomes the card's background colour (the matte),
+  // so there are never two backgrounds.
+  const first = d.modules[0];
+  if (first && first.kind === 'shape' && first.name === 'Background' && first.x <= 0 && first.y <= 0
+    && first.x + first.width >= d.width && first.y + first.height >= d.height && first.visible && first.opacity === 1
+    && first.rotation === 0 && first.borderWidth === 0 && first.warp.mode === 'none' && first.animation.kind === 'none'
+    && /^#[0-9a-f]{6}(?:ff)?$/iu.test(first.fill)) {
+    d.background = first.fill.slice(0, 7);
+    d.modules.shift();
+  }
   let needsPatterns = false;
   function references(modules) {
     for (const m of modules) {
