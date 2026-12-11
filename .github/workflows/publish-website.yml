@@ -55,6 +55,29 @@ jobs:
           test "v$(node -p 'require("./public/package.json").version')" = "$RELEASE_TAG"
           npm ci --include=optional
           NUXT_APP_BASE_URL=/ npm run generate
+      - name: Mirror published macOS installers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          version=${RELEASE_TAG#v}
+          release_url="https://github.com/donwellsav/dwcue/releases/download/$RELEASE_TAG"
+          for arch in arm64 x64; do
+            for ext in dmg zip; do
+              file="DonWells-Cue-$version-$arch.$ext"
+              curl --fail --silent --show-error --location --retry 4 --output "$RUNNER_TEMP/$file" "$release_url/$file"
+              if [ "$ext" = dmg ]; then mime="application/x-apple-diskimage"; else mime="application/zip"; fi
+              npx --yes wrangler@4 r2 object put "dwcue-site/downloads/$file" \
+                --remote --file "$RUNNER_TEMP/$file" --content-type "$mime" \
+                --content-disposition "attachment; filename=\"$file\"" \
+                --cache-control "public, max-age=31536000, immutable"
+            done
+          done
+
       - name: Verify installer URLs before changing the site
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}

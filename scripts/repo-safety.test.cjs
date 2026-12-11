@@ -265,3 +265,16 @@ test('website publication creates and verifies the source tag before creating it
   assert.ok(tag.includes(`git push origin "refs/tags/${dollar}RELEASE_TAG"`));
   assert.ok(tag.includes(`Refusing to overwrite existing ${dollar}RELEASE_TAG`));
 });
+
+test('website-only publication mirrors released Mac assets before verifying and deploying', () => {
+  const source = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-website.yml'), 'utf8');
+  const mirror = source.indexOf('- name: Mirror published macOS installers');
+  const verify = source.indexOf('- name: Verify installer URLs before changing the site');
+  const publish = source.indexOf('- name: Publish generated site files');
+  assert.ok(mirror >= 0 && mirror < verify && verify < publish);
+  const step = block(source, '      - name: Mirror published macOS installers');
+  assert.match(step, /releases\/download\/\$RELEASE_TAG/);
+  assert.match(step, /r2 object put "dwcue-site\/downloads\/\$file"/);
+  assert.match(step, /for arch in arm64 x64/);
+  assert.match(step, /for ext in dmg zip/);
+});
