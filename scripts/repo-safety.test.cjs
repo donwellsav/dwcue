@@ -251,3 +251,17 @@ test('release initiation is manual and publication is independently opt-in', () 
   const website = fs.readFileSync(path.join(ROOT, '.github/workflows/publish-website.yml'), 'utf8');
   assert.deepEqual([...block(website, 'on:').matchAll(/^  ([\w-]+):/gm)].map(match => match[1]), ['workflow_dispatch']);
 });
+
+test('website publication creates and verifies the source tag before creating its release', () => {
+  const source = fs.readFileSync(path.join(ROOT, '.github/workflows/build-release.yml'), 'utf8');
+  const release = block(source, '  release:');
+  const createTag = release.indexOf('- name: Create source tag');
+  const verify = release.indexOf('- name: Verify source tag and website credentials');
+  const createRelease = release.indexOf('- name: Create Release');
+  assert.ok(createTag >= 0 && createTag < verify && verify < createRelease);
+  const tag = block(source, '      - name: Create source tag');
+  const dollar = String.fromCharCode(36);
+  assert.ok(tag.includes(`git tag "${dollar}RELEASE_TAG" "${dollar}GITHUB_SHA"`));
+  assert.ok(tag.includes(`git push origin "refs/tags/${dollar}RELEASE_TAG"`));
+  assert.ok(tag.includes(`Refusing to overwrite existing ${dollar}RELEASE_TAG`));
+});

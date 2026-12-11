@@ -576,6 +576,17 @@ jobs:
 
           cat CHANGELOG.md
 
+      - name: Create source tag
+        env:
+          RELEASE_TAG: ${{ needs.check-version.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG"; then
+            echo "Refusing to overwrite existing $RELEASE_TAG" >&2
+            exit 1
+          fi
+          git tag "$RELEASE_TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$RELEASE_TAG"
+
       - name: Verify source tag and website credentials
         if: inputs.website_commit != ''
         env:
